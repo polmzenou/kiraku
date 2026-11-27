@@ -93,12 +93,7 @@
     "ogFree": "100% free",
     "inviteTitle": "{name} invited you to Kiraku!",
     "inviteTitleGeneric": "An invitation awaits you!",
-    "inviteDescription": "Join Kiraku: open free anime card packs and collect your favourite characters.",
-    "ogInviteKicker": "Invitation",
-    "ogInviteLine": "invited you to Kiraku!",
-    "ogInviteText": "Open free anime card packs and collect your favourite characters.",
-    "ogInviteCta": "Accept the invite",
-    "ogInviteCode": "Code {code}"
+    "inviteDescription": "Join Kiraku: open free anime card packs and collect your favourite characters."
   },
   "common": {
     "appName": "Kiraku",
@@ -427,7 +422,6 @@
     },
     "searchLabel": "Search a character or a series",
     "searchPlaceholder": "Gojo, One Piece…",
-    "searchSubmit": "Search",
     "rarityFilter": "Filter by rarity",
     "allRarities": "All",
     "sortAndFilters": "Sort & filters",
@@ -524,10 +518,8 @@
     "next": "Next",
     "loading": "Loading the wiki…",
     "attribution": "Character data: <anilist>AniList</anilist>.",
-    "back": "← Wiki",
     "number": "No. {number}",
     "outOfCatalog": "Out of the catalog: no longer in packs",
-    "rarity": "Rarity",
     "rank": "Rank",
     "rankOf": "{rank, number} of {total, number}",
     "series": "Series",
@@ -631,9 +623,7 @@
     "account": "Account",
     "admin": "Admin",
     "soon": "Soon",
-    "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "menuTitle": "Menu",
     "preferences": "Preferences",
     "friends": "Friends",
     "missions": "Missions",
@@ -1164,7 +1154,6 @@
     "deckHint": "Tap or swipe the card to flip it",
     "deckNextHint": "Tap or swipe for the next one",
     "deckLastHint": "Tap or swipe to see the recap",
-    "revealed": "Revealed cards",
     "revealSlots": "Card slots",
     "unrevealedSlot": "Card {position} of {total} to discover",
     "revealAll": "Reveal all",
@@ -1243,7 +1232,6 @@
       "players": "Players",
       "compliance": "Compliance"
     },
-    "soon": "Soon",
     "users": {
       "title": "User management",
       "intro": "Find a player to manage their account, Zeni, cards, boosters and progress. Every change is recorded in the admin log.",
@@ -2262,7 +2250,6 @@
       "cancel": "Cancel the sale",
       "confirmCancel": "Cancel and refund",
       "keep": "Keep",
-      "cancelled": "Sale cancelled.",
       "switches": "Switch",
       "rules": "Bidding rules",
       "limits": "Limits",
@@ -3429,7 +3416,6 @@
       "boosterPick": "Choose a booster",
       "boosterHint": "Without a chosen button, the banner leads to the booster on the home page. A booster that is off or over leaves the seal in its place.",
       "boosterOff": "(off)",
-      "image": "Image",
       "imageUpload": "Upload an image",
       "imageReplace": "Replace the image",
       "imageUploading": "Uploading…",
@@ -3901,7 +3887,6 @@
       "power": "Power",
       "ki": "Ki / defence",
       "series": "Series or universe",
-      "chooseSeries": "Choose a universe",
       "newSeries": "Create a universe",
       "seriesTitle": "Universe title",
       "seriesTitleEn": "English title",
@@ -5516,8 +5501,6 @@
       "keepOne": "You always keep one copy, plus those shown in your showcases.",
       "recycled": "{count, plural, one {# duplicate recycled} other {# duplicates recycled}}: +{zeni, number} Zeni.",
       "addToShowcase": "Add to a showcase",
-      "sell": "Put up for sale",
-      "soon": "Soon",
       "wiki": "Wiki page",
       "errors": {
         "NO_SESSION": "Your session expired: reload the page.",
@@ -5591,7 +5574,6 @@
   },
   "showcase": {
     "title": "Showcases",
-    "count": "{count, plural, one {# showcase} other {# showcases}}",
     "featured": "Main showcase",
     "others": "My other showcases",
     "open": "View showcase",
@@ -6837,9 +6819,7 @@
       "cta": "Find an opponent"
     },
     "ranked": {
-      "title": "Ranked",
-      "text": "Divisions from Bronze to Champion, seasons and rewards.",
-      "soon": "Soon"
+      "title": "Ranked"
     },
     "friend": {
       "title": "Friend code",
@@ -6894,13 +6874,11 @@
       "title": "Your team",
       "hint": "Pick 3 different cards. They stay locked for the whole battle.",
       "slot": "Slot {n}",
-      "empty": "Empty",
       "search": "Search a card",
       "none": "No card available: open some boosters!",
       "noMatch": "No card matches.",
       "loading": "Loading your cards…",
       "retry": "Try again",
-      "confirm": "Confirm team",
       "remove": "Remove {name}",
       "add": "Add {name}",
       "stats": "ATK {atk} · {hp} HP",
@@ -7050,7 +7028,6 @@
       "cardsBack": "Your cards are back in your collection."
     },
     "replay": {
-      "title": "Replay",
       "play": "Play",
       "pause": "Pause",
       "step": "Next action",
@@ -7405,8 +7382,6 @@
     "rank": "{tier} {division}",
     "pc": "{pc, number} RP",
     "toNext": "{count, number} RP to {target}",
-    "toGrand": "Top {top} from {min, number} RP to become Grand Champion",
-    "grand": "Grand Champion: top {top} of the ladder",
     "protection": "{count, plural, one {Protected for # more game} other {Protected for # more games}}",
     "protectionHint": "You just ranked up: a defeat won't drop you back down.",
     "season": "Season {number}",
@@ -7424,7 +7399,6 @@
       "cards": "{count, plural, one {# card} other {# cards}}"
     },
     "result": {
-      "title": "Ranked",
       "crushing": "Crushing victory",
       "crushed": "Crushing defeat",
       "promoted": "Promoted to {tier}!",
@@ -7610,7 +7584,6 @@
       "pendingTitle": "Deletion requested",
       "pendingBody": "Your account will be anonymized on {date}.",
       "cancel": "Cancel deletion",
-      "cancelled": "Deletion cancelled.",
       "pendingNotice": "Your account will be deleted on {date}.",
       "cancelLink": "Cancel"
     },
@@ -7884,8 +7857,7 @@
       "title": "The casino is open",
       "body": "Set down a fuda or take another player's table.",
       "enter": "Enter the casino",
-      "skip": "Skip",
-      "label": "Casino opening ceremony"
+      "skip": "Skip"
     }
   },
   "pwa": {
@@ -7935,7 +7907,6 @@
     "accept": "Accept",
     "decline": "Decline",
     "withdraw": "Withdraw",
-    "discuss": "Chat",
     "confirm": "Accept this trade? It's final.",
     "cancelConfirm": "Cancel",
     "yesAccept": "Yes, accept",

@@ -93,12 +93,7 @@
     "ogFree": "100 % gratuit",
     "inviteTitle": "{name} veut te parrainer sur Kiraku !",
     "inviteTitleGeneric": "Une invitation t'attend !",
-    "inviteDescription": "Rejoins Kiraku : ouvre des boosters de cartes anime gratuits et collectionne tes personnages préférés.",
-    "ogInviteKicker": "Invitation",
-    "ogInviteLine": "veut te parrainer !",
-    "ogInviteText": "Ouvre des boosters de cartes anime gratuits et collectionne tes personnages préférés.",
-    "ogInviteCta": "Accepter l'invitation",
-    "ogInviteCode": "Code {code}"
+    "inviteDescription": "Rejoins Kiraku : ouvre des boosters de cartes anime gratuits et collectionne tes personnages préférés."
   },
   "common": {
     "appName": "Kiraku",
@@ -427,7 +422,6 @@
     },
     "searchLabel": "Rechercher un personnage ou une série",
     "searchPlaceholder": "Gojo, One Piece…",
-    "searchSubmit": "Chercher",
     "rarityFilter": "Filtrer par rareté",
     "allRarities": "Toutes",
     "sortAndFilters": "Tri et filtres",
@@ -524,10 +518,8 @@
     "next": "Suivants",
     "loading": "Chargement du wiki…",
     "attribution": "Données des personnages : <anilist>AniList</anilist>.",
-    "back": "← Wiki",
     "number": "No. {number}",
     "outOfCatalog": "Hors catalogue : n'apparaît plus dans les boosters",
-    "rarity": "Rareté",
     "rank": "Rang",
     "rankOf": "{rank, number} sur {total, number}",
     "series": "Série",
@@ -631,9 +623,7 @@
     "account": "Compte",
     "admin": "Admin",
     "soon": "Bientôt",
-    "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "menuTitle": "Menu",
     "preferences": "Préférences",
     "friends": "Amis",
     "missions": "Missions",
@@ -1164,7 +1154,6 @@
     "deckHint": "Touche ou glisse la carte pour la retourner",
     "deckNextHint": "Touche ou glisse pour la suivante",
     "deckLastHint": "Touche ou glisse pour voir le récap",
-    "revealed": "Cartes révélées",
     "revealSlots": "Emplacements du tirage",
     "unrevealedSlot": "Carte {position} sur {total} à découvrir",
     "revealAll": "Tout révéler",
@@ -1243,7 +1232,6 @@
       "players": "Joueurs",
       "compliance": "Conformité"
     },
-    "soon": "Bientôt",
     "users": {
       "title": "Gestion des utilisateurs",
       "intro": "Recherche un joueur pour gérer son compte, ses Zeni, ses cartes, ses boosters et sa progression. Chaque modification est tracée dans le journal admin.",
@@ -2262,7 +2250,6 @@
       "cancel": "Annuler la vente",
       "confirmCancel": "Annuler et rembourser",
       "keep": "Garder",
-      "cancelled": "Vente annulée.",
       "switches": "Interrupteur",
       "rules": "Règles des enchères",
       "limits": "Limites",
@@ -3429,7 +3416,6 @@
       "boosterPick": "Choisir un booster",
       "boosterHint": "Sans bouton choisi, la bannière mène au booster sur l'accueil. Un booster éteint ou terminé laisse le sceau à sa place.",
       "boosterOff": "(éteint)",
-      "image": "Image",
       "imageUpload": "Téléverser une image",
       "imageReplace": "Remplacer l'image",
       "imageUploading": "Téléversement…",
@@ -3901,7 +3887,6 @@
       "power": "Puissance",
       "ki": "Ki / défense",
       "series": "Série ou univers",
-      "chooseSeries": "Choisir un univers",
       "newSeries": "Créer un univers",
       "seriesTitle": "Titre de l’univers",
       "seriesTitleEn": "Titre anglais",
@@ -5516,8 +5501,6 @@
       "keepOne": "Tu gardes toujours un exemplaire, et ceux exposés dans tes vitrines.",
       "recycled": "{count, plural, one {# doublon recyclé} other {# doublons recyclés}} : +{zeni, number} Zeni.",
       "addToShowcase": "Ajouter à une vitrine",
-      "sell": "Mettre en vente",
-      "soon": "Bientôt",
       "wiki": "Fiche du wiki",
       "errors": {
         "NO_SESSION": "Ta session a expiré : recharge la page.",
@@ -5591,7 +5574,6 @@
   },
   "showcase": {
     "title": "Vitrines",
-    "count": "{count, plural, one {# vitrine} other {# vitrines}}",
     "featured": "Vitrine principale",
     "others": "Mes autres vitrines",
     "open": "Voir la vitrine",
@@ -6837,9 +6819,7 @@
       "cta": "Trouver un adversaire"
     },
     "ranked": {
-      "title": "Classé",
-      "text": "Divisions de Bronze à Champion, saisons et récompenses.",
-      "soon": "Bientôt"
+      "title": "Classé"
     },
     "friend": {
       "title": "Code ami",
@@ -6894,13 +6874,11 @@
       "title": "Ton équipe",
       "hint": "Choisis 3 cartes différentes. Elles restent bloquées le temps de la partie.",
       "slot": "Emplacement {n}",
-      "empty": "Vide",
       "search": "Chercher une carte",
       "none": "Aucune carte disponible : ouvre des boosters !",
       "noMatch": "Aucune carte ne correspond.",
       "loading": "Chargement de tes cartes…",
       "retry": "Réessayer",
-      "confirm": "Valider l'équipe",
       "remove": "Retirer {name}",
       "add": "Ajouter {name}",
       "stats": "ATQ {atk} · {hp} PV",
@@ -7050,7 +7028,6 @@
       "cardsBack": "Tes cartes sont de retour dans ta collection."
     },
     "replay": {
-      "title": "Replay",
       "play": "Lecture",
       "pause": "Pause",
       "step": "Action suivante",
@@ -7405,8 +7382,6 @@
     "rank": "{tier} {division}",
     "pc": "{pc, number} PC",
     "toNext": "{count, number} PC avant {target}",
-    "toGrand": "Top {top} à partir de {min, number} PC pour devenir Grand Champion",
-    "grand": "Grand Champion : top {top} du classement",
     "protection": "{count, plural, one {Protégé encore # partie} other {Protégé encore # parties}}",
     "protectionHint": "Tu viens de monter de rang : une défaite ne te fera pas redescendre.",
     "season": "Saison {number}",
@@ -7424,7 +7399,6 @@
       "cards": "{count, plural, one {# carte} other {# cartes}}"
     },
     "result": {
-      "title": "Classé",
       "crushing": "Victoire écrasante",
       "crushed": "Défaite écrasante",
       "promoted": "Montée en {tier} !",
@@ -7610,7 +7584,6 @@
       "pendingTitle": "Suppression demandée",
       "pendingBody": "Ton compte sera anonymisé le {date}.",
       "cancel": "Annuler la suppression",
-      "cancelled": "Suppression annulée.",
       "pendingNotice": "Ton compte sera supprimé le {date}.",
       "cancelLink": "Annuler"
     },
@@ -7884,8 +7857,7 @@
       "title": "Le casino est ouvert",
       "body": "Pose une fuda ou relève la table d'un autre joueur.",
       "enter": "Entrer au casino",
-      "skip": "Passer",
-      "label": "Cérémonie d'ouverture du casino"
+      "skip": "Passer"
     }
   },
   "pwa": {
@@ -7935,7 +7907,6 @@
     "accept": "Accepter",
     "decline": "Refuser",
     "withdraw": "Retirer",
-    "discuss": "Discuter",
     "confirm": "Accepter cet échange ? C'est définitif.",
     "cancelConfirm": "Annuler",
     "yesAccept": "Oui, accepter",
