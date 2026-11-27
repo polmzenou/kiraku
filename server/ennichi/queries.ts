@@ -7,7 +7,7 @@ import { minuteMemo } from "@/lib/ennichi/view-memo";
 import { SETTING_SCHEMAS } from "@/lib/settings/defaults";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "../db";
-import { lotViews, type LotLine, type LotView } from "../economy/lot-view";
+import { lotLineKey, lotViews, type LotLine, type LotView } from "../economy/lot-view";
 import { recruitersWith, ticketCountWith } from "./close-core";
 import { ennichiState } from "./deps";
 import { lanternCountsWith } from "./lanterns-core";
@@ -48,8 +48,7 @@ export type EnnichiView = {
 };
 
 export const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-const lineKey = (l: LotLine) => (l.kind === "BOOSTER" ? `B:${l.look.slug}` : l.kind === "CARD" ? `C:${l.card?.cardId ?? l.name}` : `R:${l.rarity}`);
-export const mergeLotViews = (lots: readonly (LotView | null)[]) => mergeLots<LotLine, LotView>(lots, lineKey);
+export const mergeLotViews = (lots: readonly (LotView | null)[]) => mergeLots<LotLine, LotView>(lots, lotLineKey);
 
 /** Cagnotte figée au tirage (EnnichiDraw.prizes), relue prudemment : une entrée mal formée est ignorée. */
 function frozenPrizes(raw: Prisma.JsonValue | null | undefined): UnfoldedPrize[] {

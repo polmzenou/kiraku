@@ -145,11 +145,6 @@ export function layoutCapacity(layout: ShowcaseLayoutId): number {
   return SHOWCASE_LAYOUTS[layout].capacity;
 }
 
-/** Carte vedette dans cette disposition (plus grande, habillée en vedette par le thème). */
-export function isHeroSlot(layout: ShowcaseLayoutId, index: number): boolean {
-  return SHOWCASE_LAYOUTS[layout].heroes.includes(index);
-}
-
 /** Valeur CSS de grid-template-areas : `"s1 s1" "s2 s3"`. */
 export function templateAreas(grid: LayoutGrid): string {
   return grid.areas.map((row) => `"${row}"`).join(" ");

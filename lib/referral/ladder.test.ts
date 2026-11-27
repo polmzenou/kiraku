@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ladderProgress, milestonePays, nextMilestone, reachedMilestones } from "./ladder";
+import { milestonePays, nextMilestone, reachedMilestones } from "./ladder";
 import { DEFAULT_REFERRAL_V2_RULES as RULES, type ReferralMilestone } from "./rules";
 
 const M = RULES.milestones;
@@ -13,12 +13,6 @@ describe("paliers du parrain", () => {
     expect(nextMilestone(4, M)?.installed).toBe(5);
     expect(reachedMilestones(100, M)).toHaveLength(M.length);
     expect(nextMilestone(100, M)).toBeNull();
-  });
-
-  it("avancement depuis le dernier palier atteint", () => {
-    expect(ladderProgress(7, M)).toEqual({ from: 5, to: 10, have: 7 });
-    expect(ladderProgress(0, M)).toEqual({ from: 0, to: 1, have: 0 });
-    expect(ladderProgress(150, M)).toEqual({ from: 100, to: null, have: 150 });
   });
 
   it("un palier qui ne débloque qu'un badge ne verse rien ; bons, 1/1, Ambassadeur et lot versent", () => {

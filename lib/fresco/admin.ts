@@ -33,13 +33,3 @@ export function canMoveTo(from: FrescoStatus, to: FrescoStatus): boolean {
   if (to === "ARCHIVED") return from === "PUBLISHED";
   return false;
 }
-
-/** Brouillon par défaut d'une nouvelle fresque. */
-export const EMPTY_FRESCO_INPUT: FrescoInput = {
-  name: { fr: "", en: "" },
-  universeId: null,
-  spoiler: false,
-  boosterTypeIds: [],
-  dropWeight: 1,
-  lots: { piece: null, row: null, column: null, complete: null },
-};

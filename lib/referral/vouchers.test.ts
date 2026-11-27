@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseVoucherFilter, pickVoucherGroup, voucherCardProblem, voucherGroups, voucherMilestones, voucherParam } from "./vouchers";
+import { pickVoucherGroup, voucherCardProblem, voucherGroups, voucherMilestones, voucherParam } from "./vouchers";
 
 const at = (n: number) => new Date(Date.UTC(2026, 10, n));
 
@@ -40,13 +40,6 @@ describe("bons du parrainage", () => {
     expect(pickVoucherGroup([], "one")).toBeNull();
     expect(voucherParam("ONE_OF_ONE")).toBe("one");
     expect(voucherParam("MYTHIC_CHOICE")).toBe("mythic");
-  });
-
-  it("filtre de la grille, « toutes » par défaut", () => {
-    expect(parseVoucherFilter("free")).toBe("free");
-    expect(parseVoucherFilter(["series"])).toBe("series");
-    expect(parseVoucherFilter("owned")).toBe("all");
-    expect(parseVoucherFilter(undefined)).toBe("all");
   });
 
   it("paliers qui donnent un bon", () => {

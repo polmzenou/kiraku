@@ -24,9 +24,7 @@ export type OpeningSource = "FREE" | "PAID" | "CREDIT" | "SEALED";
 /** Ouvertures qui comptent pour l'étape 2 : la réserve gratuite et les boosters achetés, jamais un cadeau. */
 export const INSTALL_OPENING_SOURCES: readonly OpeningSource[] = ["FREE", "PAID"];
 
-export const STEP_COUNT = 4;
 export type StepTimes = readonly [Date | null, Date | null, Date | null, Date | null];
-export const NO_STEPS: StepTimes = [null, null, null, null];
 
 /** Un jour actif : sa clé dans le fuseau du jeu (« 2026-11-24 ») et la première ouverture de ce jour. */
 export type ActiveDay = { day: string; firstAt: Date };

@@ -1,9 +1,7 @@
-import Image, { getImageProps } from "next/image";
+import { getImageProps } from "next/image";
 import { cookies } from "next/headers";
-import { REFERRAL_IMAGES, type ReferralImage } from "@/lib/referral/assets";
+import { themedImage } from "@/lib/referral/assets";
 import { parseTheme, THEME_COOKIE, type Theme } from "@/lib/theme";
-
-const pick = (key: string): ReferralImage | null => (REFERRAL_IMAGES as Record<string, ReferralImage>)[key] ?? null;
 
 /** Point de rupture md de Tailwind : au-delà, la version ordinateur. */
 const DESKTOP = "(min-width: 48rem)";
@@ -15,8 +13,8 @@ const SHOWN: Record<Theme, string> = { yoru: "washi:hidden", washi: "hidden wash
  * chargée tout de suite et en priorité (image principale) ; sinon à l'approche, donc jamais quand elle est cachée.
  */
 function ThemePicture({ base, theme, sizes, eager, className }: { base: string; theme: Theme; sizes: string; eager: boolean; className: string }) {
-  const phone = pick(`${base}/${theme}/telephone`);
-  const desk = pick(`${base}/${theme}/ordinateur`);
+  const phone = themedImage(base, theme, "telephone");
+  const desk = themedImage(base, theme, "ordinateur");
   const main = phone ?? desk;
   if (!main) return null;
   const common = { alt: "", fill: true, sizes, ...(eager ? { loading: "eager" as const, fetchPriority: "high" as const } : {}) };
@@ -46,11 +44,4 @@ export async function ThemedArt({ base, sizes, priority = false, className = "" 
       ))}
     </>
   );
-}
-
-/** Objet du parrainage (lanterne, nœud, sceau…), une seule version. */
-export function ReferralObject({ id, alt = "", className = "", sizes = "96px" }: { id: string; alt?: string; className?: string; sizes?: string }) {
-  const img = pick(id);
-  if (!img) return null;
-  return <Image src={img.src} alt={alt} width={img.width} height={img.height} sizes={sizes} className={className} />;
 }

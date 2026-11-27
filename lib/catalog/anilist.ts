@@ -193,7 +193,6 @@ export const importedCharacterSchema = z.object({
   series: importedSeriesSchema,
 });
 
-export type ImportedSeries = z.infer<typeof importedSeriesSchema>;
 export type ImportedCharacter = z.infer<typeof importedCharacterSchema>;
 
 export type SkipReason = "invalid" | "noMedia" | "noName" | "badImage";

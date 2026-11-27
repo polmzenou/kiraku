@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   gridFit,
-  isHeroSlot,
   isLayoutId,
   layoutCapacity,
   LAYOUT_IDS,
@@ -80,9 +79,9 @@ describe("dispositions des vitrines", () => {
     for (const id of LAYOUT_IDS) {
       SHOWCASE_LAYOUTS[id].heroes.forEach((hero, i) => expect(hero).toBe(i));
     }
-    expect(isHeroSlot("TRIPTYCH", 1)).toBe(true);
-    expect(isHeroSlot("FEATURED_LEFT", 1)).toBe(false);
-    expect(isHeroSlot("GRID_3X2", 0)).toBe(false);
+    expect(SHOWCASE_LAYOUTS.TRIPTYCH.heroes).toContain(1);
+    expect(SHOWCASE_LAYOUTS.FEATURED_LEFT.heroes).not.toContain(1);
+    expect(SHOWCASE_LAYOUTS.GRID_3X2.heroes).not.toContain(0);
   });
 
   it("reconnaît les identifiants", () => {

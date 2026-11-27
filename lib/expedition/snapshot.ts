@@ -36,8 +36,6 @@ const lotSchema = z.object({
     .max(100),
 });
 
-export type SnapshotLot = z.infer<typeof lotSchema>;
-
 /** Version 1, complète : validée au lancement, avant écriture. */
 export const snapshotSchema = z.object({
   v: z.literal(1),

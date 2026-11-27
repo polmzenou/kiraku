@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { isIdle } from "@/lib/realtime/schedule";
 
 // Présence du joueur, partagée par tous les sondages et la connexion temps réel : onglet visible et
@@ -82,11 +82,4 @@ export function useHoldAwake(enabled = true) {
       if (started) update();
     };
   }, [enabled]);
-}
-
-const SERVER: Activity = { active: true };
-
-/** Le joueur est-il là (onglet visible, geste récent) ? */
-export function useActivity(): boolean {
-  return useSyncExternalStore(subscribeActivity, getActivity, () => SERVER).active;
 }

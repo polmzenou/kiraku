@@ -8,16 +8,8 @@ import { changedSettingKeys } from "@/lib/settings/form";
 import { DISCORD_SETTING_KEYS, discordSettingsSchema, type DiscordSettings } from "@/lib/settings/discord-form";
 import { updateDiscordSettings } from "@/server/actions/admin-settings";
 import { useRarities } from "@/lib/catalog/use-rarities";
-import { Field, inputClass, NumberField, SelectField, Toggle } from "./fields";
+import { Field, inputClass, NumberField, SelectField, Toggle, toLocalInput } from "./fields";
 import { SettingsSaveBar, useSettingsDraft } from "./SettingsSaveBar";
-
-/** Date ISO → valeur d'un champ datetime-local (heure locale du navigateur de l'admin). */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 /** Annonces automatiques, modal d'invitation, section de la page Social et bonus de liaison du compte Discord. */
 export function DiscordSettingsForm({ initial }: { initial: DiscordSettings }) {

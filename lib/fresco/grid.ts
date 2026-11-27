@@ -5,9 +5,8 @@
 export const FRESCO_COLS = 4;
 export const FRESCO_ROWS = 3;
 
-/** Taille de l'image entière gardée (4:3) et d'un fragment carré. */
+/** Largeur maximale de l'image entière gardée (4:3, donc 1 800 px de haut au plus) et taille minimale acceptée. */
 export const FRESCO_WIDTH = 2400;
-export const FRESCO_HEIGHT = 1800;
 export const FRESCO_MIN_WIDTH = 1200;
 export const FRESCO_MIN_HEIGHT = 900;
 
@@ -26,10 +25,6 @@ export function cellOf(position: number, grid: Grid): { row: number; col: number
 
 export function positionOf(row: number, col: number, grid: Grid): number {
   return row * grid.cols + col;
-}
-
-export function isPosition(position: number, grid: Grid): boolean {
-  return Number.isInteger(position) && position >= 0 && position < cellCount(grid);
 }
 
 /** Positions d'une ligne, d'une colonne. */

@@ -8,7 +8,7 @@ import type { StepTimes } from "@/lib/referral/steps";
 import { refereeTrust } from "@/lib/referral/trust";
 import { membersById, type MemberInfo } from "../anticheat/queries";
 import { prisma } from "../db";
-import { lotViews, type LotLine, type LotView } from "../economy/lot-view";
+import { lotLineKey, lotViews, type LotLine, type LotView } from "../economy/lot-view";
 import { installedCount } from "./payout-core";
 
 // Lectures de l'admin du parrainage v2 (étape 18) : la file « À vérifier » (design « cartes » de l'atelier équipe), les
@@ -107,8 +107,6 @@ export type QueueItem = {
 
 type Evidence = { device?: { withReferrer?: unknown; siblings?: unknown }; score?: { reasons?: unknown } };
 
-const lineKey = (l: LotLine) => (l.kind === "BOOSTER" ? `B:${l.look.slug}` : l.kind === "CARD" ? `C:${l.card?.cardId ?? l.name}` : `R:${l.rarity}`);
-
 /** File « À vérifier », du plus ancien blocage au plus récent, avec la fiche courte des comptes cités. */
 export async function referralQueue(rules: ReferralV2Rules, locale: string, take = 50): Promise<{ items: QueueItem[]; members: Map<string, MemberInfo> }> {
   const rows = await prisma.referral.findMany({
@@ -171,7 +169,7 @@ export async function referralQueue(rules: ReferralV2Rules, locale: string, take
   const side = (due: typeof parsed[number]["due"], s: "REFEREE" | "REFERRER") =>
     mergeLots<LotLine, LotView>(
       due.filter((d) => d.side === s && d.lotId).map((d) => scaleLot<LotLine, LotView>(lots.get(d.lotId!) ?? null, d.multiplier)),
-      lineKey,
+      lotLineKey,
     );
 
   const items = parsed.map(({ r, siblings, reasons, times, due, device }): QueueItem => ({
