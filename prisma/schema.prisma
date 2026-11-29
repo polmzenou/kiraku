@@ -941,8 +941,14 @@ model Showcase {
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   sortOrder Int
   name      String?        @db.VarChar(32)
+  // Une des 16 dispositions figées, ou "FREE" (vitrine libre, lib/showcase/free/)
   layout    String
   theme     String         @default("none")
+  // Vitrine libre : format de la toile ("3x4", "1x1", "16x9"…, registre lib/showcase/free/formats.ts) ; toujours
+  // présent quand layout = "FREE" (CHECK de la migration). version : relevée à chaque écriture, un enregistrement
+  // fondé sur une version périmée est refusé
+  format    String?
+  version   Int            @default(0)
   // Fresque mise en avant (mini-navigation « Cartes · Fresque » du profil) ; frescoFirst : elle s'ouvre d'abord
   frescoId    String?
   fresco      Fresco?        @relation(fields: [frescoId], references: [id], onDelete: SetNull)
@@ -950,22 +956,65 @@ model Showcase {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   items     ShowcaseItem[]
+  ornaments ShowcaseOrnament[]
 
   @@index([userId, sortOrder])
 }
 
 // Carte d'une vitrine, position 1 à la capacité de sa disposition. Un même exemplaire peut figurer
 // dans plusieurs vitrines, une fois par vitrine ; il quitte toutes les vitrines quand il change de main.
+// Vitrine libre : position = rang d'importance (1 = la plus grande carte, recalculé par le serveur) ; géométrie en
+// points de base de la toile (centre x, y, largeur w), rotation en degrés, plan z (partagé avec les ornements,
+// unique dans la vitrine) et monture. Tout ou rien (CHECK), nulle dans une vitrine figée ; une carte sans géométrie
+// dans une vitrine libre est refusée par le déclencheur kiraku_showcase_free_geometry.
 model ShowcaseItem {
   showcaseId String
   showcase   Showcase @relation(fields: [showcaseId], references: [id], onDelete: Cascade)
   position   Int
   userCardId String
   userCard   UserCard @relation(fields: [userCardId], references: [id], onDelete: Cascade)
+  x          Int?     @db.SmallInt
+  y          Int?     @db.SmallInt
+  w          Int?     @db.SmallInt
+  rot        Int?     @db.SmallInt
+  z          Int?     @db.SmallInt
+  mount      String?  @db.VarChar(32)
 
   @@id([showcaseId, position])
   @@unique([showcaseId, userCardId])
+  @@unique([showcaseId, z])
   @@index([userCardId])
+}
+
+// Ornement d'une vitrine libre : étiquette de texte saisie (TEXT), sceau à un kanji (SEAL), ruban washi (WASHI),
+// sticker (STICKER). Style : identifiant du registre lib/showcase/free/ornaments.ts. Mêmes coordonnées que les cartes,
+// même plan z (unique dans la vitrine, partagé avec ses cartes) ; flip : miroir horizontal. text : présent pour une
+// étiquette ou un sceau seulement (CHECK) ; textAt : date du texte d'une étiquette, pour la modération (index partiel
+// de la migration).
+enum OrnamentKind {
+  TEXT
+  SEAL
+  WASHI
+  STICKER
+}
+
+model ShowcaseOrnament {
+  id         String       @id @default(cuid())
+  showcaseId String
+  showcase   Showcase     @relation(fields: [showcaseId], references: [id], onDelete: Cascade)
+  kind       OrnamentKind
+  style      String       @db.VarChar(32)
+  text       String?      @db.VarChar(64)
+  x          Int          @db.SmallInt
+  y          Int          @db.SmallInt
+  w          Int          @db.SmallInt
+  rot        Int          @db.SmallInt
+  z          Int          @db.SmallInt
+  flip       Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+  textAt     DateTime?
+
+  @@unique([showcaseId, z])
 }
 
 // --- Fresques 絵 ---
@@ -1080,6 +1129,9 @@ model ShowcaseEventEntry {
   layout     String
   theme      String
   cards      Json // [{ position, cardId }]
+  // Vitrine libre : la composition photographiée (format, cartes par id de Card et ornements), lue avec tolérance ;
+  // null pour une vitrine figée. `cards` garde sa forme stricte (lue par l'ancien code)
+  composition Json?
   createdAt  DateTime            @default(now())
   votes      ShowcaseEventVote[]
 
