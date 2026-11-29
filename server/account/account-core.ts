@@ -236,11 +236,14 @@ export async function anonymizeUserWith(
 // Clés du journal de l'équipe qui recopient ce qui désigne le joueur : pseudo (renommage), e-mail, code perso de
 // parrainage. L'action, sa date, ses chiffres et le motif de l'équipe restent.
 const ADMIN_LOG_IDENTITY_KEYS = ["username", "email", "code"];
+/** Textes du joueur recopiés dans le journal quand l'équipe retire une vitrine de l'event. */
+const SHOWCASE_ENTRY_TEXT_KEYS = ["name", "composition"];
 
 /**
  * Journal de l'équipe (AdminLog) : retire de `before` et `after` (et de `after.values`, forme de la fiche joueur) les
- * copies de son identité dans les lignes qui le visent, et les textes qu'il avait saisis (note du Marché, nom d'une
- * vitrine de l'event) dans les lignes de modération qui le citent comme auteur.
+ * copies de son identité dans les lignes qui le visent, et les textes qu'il avait saisis (note du Marché, nom et
+ * composition d'une vitrine de l'event, étiquette d'une vitrine libre) dans les lignes de modération qui le citent
+ * comme auteur.
  */
 async function scrubAdminLogs(tx: Tx, userId: string) {
   await tx.$executeRaw`
@@ -256,9 +259,14 @@ async function scrubAdminLogs(tx: Tx, userId: string) {
   await tx.$executeRaw`
     UPDATE "AdminLog" SET "before" = "before" - 'note'
     WHERE "targetType" IN ('Auction', 'TradeListing') AND jsonb_typeof("before") = 'object' AND "before" ->> 'authorId' = ${userId}`;
+  // Vitrine de l'event retirée : son nom et sa composition (étiquettes de la vitrine libre)
   await tx.$executeRaw`
-    UPDATE "AdminLog" SET "before" = "before" - 'name'
+    UPDATE "AdminLog" SET "before" = "before" - ${SHOWCASE_ENTRY_TEXT_KEYS}::text[]
     WHERE "targetType" = 'ShowcaseEventEntry' AND jsonb_typeof("before") = 'object' AND "before" ->> 'userId' = ${userId}`;
+  // Étiquette d'une vitrine libre retirée par l'équipe (SHOWCASE_ORNAMENT_REMOVE : before.userId, before.text)
+  await tx.$executeRaw`
+    UPDATE "AdminLog" SET "before" = "before" - 'text'
+    WHERE "targetType" = 'ShowcaseOrnament' AND jsonb_typeof("before") = 'object' AND "before" ->> 'userId' = ${userId}`;
 }
 
 /**

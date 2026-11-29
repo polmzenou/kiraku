@@ -111,6 +111,25 @@ describe.skipIf(!url)("suppression et anonymisation du compte (base réelle)", (
         after: { values: { username: "Bob-renomme", role: "USER" }, reason: "pseudo" },
       },
     });
+    // Textes saisis dans ses vitrines, recopiés par la modération : étiquette d'une vitrine libre, vitrine de l'event
+    const ornamentLog = await prisma.adminLog.create({
+      data: {
+        adminId: a.id,
+        action: "SHOWCASE_ORNAMENT_REMOVE",
+        targetType: "ShowcaseOrnament",
+        targetId: "orn-x",
+        before: { userId: b.id, showcaseId: "s-x", style: "text-dela-shu", text: "Bob de Lyon" },
+      },
+    });
+    const entryLog = await prisma.adminLog.create({
+      data: {
+        adminId: a.id,
+        action: "SHOWCASE_EVENT_ENTRY_REMOVE",
+        targetType: "ShowcaseEventEntry",
+        targetId: "entry-x",
+        before: { userId: b.id, layout: "FREE", name: "Vitrine de Bob", composition: { format: "3x4", nodes: [] } },
+      },
+    });
     const past = new Date(Date.now() - 31 * 86_400_000);
     await requestDeletionWith(prisma, { userId: b.id, now: past, graceDays: 30 });
 
@@ -124,6 +143,8 @@ describe.skipIf(!url)("suppression et anonymisation du compte (base réelle)", (
     const scrubbed = await prisma.adminLog.findUniqueOrThrow({ where: { id: log.id } });
     expect(scrubbed.before).toEqual({ role: "USER" });
     expect(scrubbed.after).toEqual({ values: { role: "USER" }, reason: "pseudo" });
+    expect((await prisma.adminLog.findUniqueOrThrow({ where: { id: ornamentLog.id } })).before).toEqual({ userId: b.id, showcaseId: "s-x", style: "text-dela-shu" });
+    expect((await prisma.adminLog.findUniqueOrThrow({ where: { id: entryLog.id } })).before).toEqual({ userId: b.id, layout: "FREE" });
     expect(user.anonymizedAt).not.toBeNull();
     expect(await prisma.account.count({ where: { userId: b.id } })).toBe(0);
     expect(await prisma.friendship.count({ where: { OR: [{ requesterId: b.id }, { addresseeId: b.id }] } })).toBe(0);

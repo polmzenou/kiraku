@@ -26,10 +26,9 @@ import {
   styleOfKind,
   type OrnamentsSetting,
 } from "./ornaments";
-import { blockedWordHit, cleanOrnamentText, parseBlockedWords } from "./text";
+import { blockedWordHit, cleanOrnamentText, ORNAMENT_TEXT_MAX, parseBlockedWords } from "./text";
 
-/** Longueur maximale d'une étiquette en base (ShowcaseOrnament.text, VARCHAR(64)). */
-export const ORNAMENT_TEXT_MAX = 64;
+export { ORNAMENT_TEXT_MAX } from "./text";
 
 const idSchema = z.string().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/);
 const coord = z.number().int().min(0).max(BASIS);

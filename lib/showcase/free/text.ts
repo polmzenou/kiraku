@@ -6,6 +6,9 @@
 // en lettres, répétitions et séparateurs retirés.
 import { cleanPlainText } from "@/lib/text/plain";
 
+/** Longueur maximale d'une étiquette en base (ShowcaseOrnament.text, VARCHAR(64)) : plafond du réglage. */
+export const ORNAMENT_TEXT_MAX = 64;
+
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String.fromCodePoint(from + i));
 
 /** Caractères qu'une étiquette peut contenir (sans le trait d'union conditionnel U+00AD, invisible). */
