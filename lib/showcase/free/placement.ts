@@ -1,0 +1,121 @@
+// Vitrine libre : place des cartes ajoutées sans geste du joueur (ajout depuis la collection, cartes en trop d'un
+// modèle). Déterministe : mêmes entrées et même graine, mêmes places. Chaque carte va sur la case d'une grille de
+// candidats qui recouvre le moins les autres (les ornements comptent pour moitié), dans l'ordre de lecture à
+// recouvrement égal ; si toutes se recouvrent, la carte rétrécit (×0,85) jusqu'à la largeur minimale, puis se pose
+// en pile légère, inclinée de ±4°, là où elle gêne le moins.
+import { seededFloat, mixSeed } from "@/lib/rng";
+import { canvasIso, CARD_RATIO, defaultCardWidth, minCardWidth, type FreeFormat } from "./formats";
+import { overlapArea, type Box } from "./geometry";
+import { nodeBox, placementOf, settle, type Composition, type FreeCardNode, type FreeNode, type Placement } from "./model";
+import type { MountId } from "./ornaments";
+
+/** Marge de la grille de candidats, en pb de la largeur. */
+const MARGIN = 300;
+const SHRINK = 0.85;
+const PILE_TILT = 4;
+/** Recouvrement négligeable (fraction de l'aire de la carte). */
+const FREE_ENOUGH = 1e-4;
+
+type Weighted = { box: Box; weight: number };
+
+/** Centres candidats (unités isotropes) pour une carte de largeur `w`, dans l'ordre de lecture. */
+function candidates(w: number, format: FreeFormat): { x: number; y: number }[] {
+  const { w: W, h: H } = canvasIso(format);
+  const h = w * CARD_RATIO;
+  const gap = Math.max(120, w * 0.06);
+  const lattice = (stepX: number, stepY: number, offset: number) => {
+    const out: { x: number; y: number }[] = [];
+    const cols = Math.max(1, Math.floor((W - 2 * MARGIN + gap) / stepX));
+    const rows = Math.max(1, Math.floor((H - 2 * MARGIN + gap * 1.4) / stepY));
+    const x0 = (W - (cols * stepX - gap)) / 2 + w / 2;
+    const y0 = (H - (rows * stepY - gap * 1.4)) / 2 + h / 2;
+    for (let r = 0; r < rows + offset; r++) {
+      for (let c = 0; c < cols + offset; c++) {
+        const x = x0 + (c - offset / 2) * stepX;
+        const y = y0 + (r - offset / 2) * stepY;
+        if (x - w / 2 >= -1e-6 && x + w / 2 <= W + 1e-6 && y - h / 2 >= -1e-6 && y + h / 2 <= H + 1e-6) out.push({ x, y });
+      }
+    }
+    return out;
+  };
+  // Grille régulière, puis la même décalée d'une demi-case
+  const stepX = w + gap;
+  const stepY = h + gap * 1.4;
+  const list = [...lattice(stepX, stepY, 0), ...lattice(stepX, stepY, 1)];
+  return list.length > 0 ? list : [{ x: W / 2, y: H / 2 }];
+}
+
+function overlapOf(box: Box, others: readonly Weighted[]): number {
+  const area = box.w * box.h;
+  let total = 0;
+  for (const o of others) total += o.weight * overlapArea(box, o.box);
+  return total / area;
+}
+
+function bestSpot(w: number, format: FreeFormat, others: readonly Weighted[]): { box: Box; overlap: number } {
+  let best: { box: Box; overlap: number } | null = null;
+  for (const c of candidates(w, format)) {
+    const box = { cx: c.x, cy: c.y, w, h: w * CARD_RATIO, rot: 0 };
+    const overlap = overlapOf(box, others);
+    if (!best || overlap < best.overlap - 1e-9) best = { box, overlap };
+    if (best.overlap <= 0) break;
+  }
+  return best!;
+}
+
+/**
+ * Places de `count` nouvelles cartes parmi les nœuds `existing` (placements en pb, entiers, dans l'ordre d'ajout ;
+ * chaque carte placée compte pour les suivantes). `maxW` : largeur de départ au plus (cartes en trop d'un modèle,
+ * jamais plus grandes que les siennes).
+ */
+export function placeNewCards(
+  existing: readonly FreeNode[],
+  count: number,
+  format: FreeFormat,
+  seed = 0,
+  opts: { maxW?: number } = {},
+): Placement[] {
+  const others: Weighted[] = existing.map((n) => ({ box: nodeBox(n, format), weight: n.kind === "card" ? 1 : 0.5 }));
+  const rand = seededFloat(mixSeed(seed >>> 0, count));
+  const minW = minCardWidth(format);
+  const startW = Math.max(minW, Math.min(defaultCardWidth(format), opts.maxW ?? Infinity));
+  const out: Placement[] = [];
+  for (let k = 0; k < count; k++) {
+    let w = startW;
+    let spot = bestSpot(w, format, others);
+    while (spot.overlap > FREE_ENOUGH && w * SHRINK >= minW) {
+      w *= SHRINK;
+      spot = bestSpot(w, format, others);
+    }
+    if (spot.overlap > FREE_ENOUGH) {
+      // Pile légère : taille moyenne, là où elle gêne le moins, inclinée de ±4° (jamais tout à fait droite)
+      const pileW = Math.max(minW, startW * SHRINK * SHRINK);
+      const pile = bestSpot(pileW, format, others);
+      const tilt = Math.round((rand() * 2 - 1) * PILE_TILT) || (rand() < 0.5 ? -2 : 2);
+      spot = { box: { ...pile.box, rot: tilt }, overlap: pile.overlap };
+    }
+    others.push({ box: spot.box, weight: 1 });
+    const p = placementOf(spot.box, format);
+    out.push({ x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.w), rot: p.rot });
+  }
+  return out;
+}
+
+/**
+ * Cartes ajoutées au-dessus des autres, placées par placeNewCards ; une carte déjà posée n'est pas doublée.
+ * `mount` : monture de chaque nouvelle carte (la même pour toutes, ou selon son rang parmi les ajoutées).
+ */
+export function appendCards(
+  comp: Composition,
+  cardIds: readonly string[],
+  mount: MountId | ((index: number) => MountId),
+  seed = 0,
+): Composition {
+  const present = new Set(comp.nodes.flatMap((n) => (n.kind === "card" ? [n.cardId] : [])));
+  const fresh = [...new Set(cardIds)].filter((id) => !present.has(id));
+  const places = placeNewCards(comp.nodes, fresh.length, comp.format, seed);
+  const added: FreeCardNode[] = fresh.map((cardId, i) =>
+    settle({ kind: "card", cardId, ...places[i], mount: typeof mount === "function" ? mount(i) : mount }, comp.format),
+  );
+  return { format: comp.format, nodes: [...comp.nodes, ...added] };
+}

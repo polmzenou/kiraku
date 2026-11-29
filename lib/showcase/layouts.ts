@@ -141,6 +141,17 @@ export function isLayoutId(value: unknown): value is ShowcaseLayoutId {
   return typeof value === "string" && (LAYOUT_IDS as readonly string[]).includes(value);
 }
 
+/**
+ * Disposition libre (étape 19, lib/showcase/free/) : cartes placées où l'on veut. Hors de LAYOUT_IDS et de
+ * SHOWCASE_LAYOUTS (elle n'a ni cases ni capacité) : une vitrine a l'une des 16 dispositions figées ou celle-ci.
+ */
+export const FREE_LAYOUT = "FREE";
+export type LayoutChoice = ShowcaseLayoutId | typeof FREE_LAYOUT;
+
+export function isLayoutChoice(value: unknown): value is LayoutChoice {
+  return value === FREE_LAYOUT || isLayoutId(value);
+}
+
 export function layoutCapacity(layout: ShowcaseLayoutId): number {
   return SHOWCASE_LAYOUTS[layout].capacity;
 }
