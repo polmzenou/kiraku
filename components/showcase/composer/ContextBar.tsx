@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { ALIGN_MODES, type AlignMode } from "@/lib/showcase/free/align";
 import { BASIS, type FreeFormat } from "@/lib/showcase/free/formats";
 import { SCALE_STEP, ROTATE_STEP } from "@/lib/showcase/free/gestures";
 import { widthBounds, type FreeNode } from "@/lib/showcase/free/model";
@@ -9,7 +10,7 @@ import { MOUNT_IDS, type MountId } from "@/lib/showcase/free/ornaments";
 import { mountVars } from "@/lib/showcase/free/render";
 import "../free-mounts.css";
 
-export type ContextTool = "size" | "rotate";
+export type ContextTool = "size" | "rotate" | "align";
 
 const icon = (d: string) => (
   <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -27,6 +28,22 @@ const ICONS = {
   plus: icon("M5 12h14M12 5v14"),
   ccw: icon("M4 11a8 8 0 1 1 2.3 5.7M4 4v7h7"),
   cw: icon("M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"),
+  edit: icon("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"),
+  flip: icon("M12 3v18M9 7 4 17h5zM15 7l5 10h-5z"),
+  align: icon("M4 4v16M8 7h12M8 12h7M8 17h10"),
+  lock: icon("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"),
+  unlock: icon("M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"),
+};
+const ALIGN_ICONS: Record<AlignMode | "distX" | "distY" | "same", ReactNode> = {
+  left: icon("M4 3v18M8 7h9v4H8zM8 14h12v4H8z"),
+  centerX: icon("M12 3v18M7 7h10v4H7zM5 14h14v4H5z"),
+  right: icon("M20 3v18M7 7h9v4H7zM4 14h12v4H4z"),
+  top: icon("M3 4h18M7 8h4v9H7zM14 8h4v12h-4z"),
+  centerY: icon("M3 12h18M7 7h4v10H7zM14 5h4v14h-4z"),
+  bottom: icon("M3 20h18M7 7h4v9H7zM14 4h4v12h-4z"),
+  distX: icon("M4 4v16M20 4v16M10 8h4v8h-4z"),
+  distY: icon("M4 4h16M4 20h16M8 10h8v4H8z"),
+  same: icon("M4 6h7v12H4zM13 6h7v12h-7z"),
 };
 
 function Tool({ label, children, ...props }: { label: string; children: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -39,9 +56,61 @@ function Tool({ label, children, ...props }: { label: string; children: ReactNod
 }
 
 /**
- * Barre de la sélection : passer devant ou derrière, taille et rotation (curseur pour une carte, pas pour plusieurs),
- * monture, retirer. Taille et rotation ouvrent une rangée de réglage à la place des outils ; chaque glissement du
- * curseur se regroupe en un seul pas d'annulation (réducteur de l'éditeur).
+ * Aligner (gauche, centre, droite, haut, milieu, bas), répartir (à partir de trois) et même taille. Un seul nœud
+ * s'aligne sur la toile. `layout` : rangée de la barre de la sélection, ou grille de l'inspecteur.
+ */
+export function AlignTools({
+  count,
+  disabled,
+  onAlign,
+  onDistribute,
+  onSameSize,
+  layout = "row",
+}: {
+  count: number;
+  disabled: boolean;
+  onAlign: (mode: AlignMode) => void;
+  onDistribute: (axis: "x" | "y") => void;
+  onSameSize: () => void;
+  layout?: "row" | "grid";
+}) {
+  const t = useTranslations("showcase.composer.ctx");
+  const many = count >= 2;
+  const items: { key: string; label: string; hint: string; icon: ReactNode; disabled: boolean; onClick: () => void }[] = [
+    ...ALIGN_MODES.map((mode) => ({
+      key: mode,
+      label: t(`alignModes.${mode}`),
+      hint: t(`alignHints.${mode}`),
+      icon: ALIGN_ICONS[mode],
+      disabled,
+      onClick: () => onAlign(mode),
+    })),
+    ...(many
+      ? [
+          { key: "distX", label: t("distributeX"), hint: t("alignHints.distX"), icon: ALIGN_ICONS.distX, disabled: disabled || count < 3, onClick: () => onDistribute("x") },
+          { key: "distY", label: t("distributeY"), hint: t("alignHints.distY"), icon: ALIGN_ICONS.distY, disabled: disabled || count < 3, onClick: () => onDistribute("y") },
+          { key: "same", label: t("sameSize"), hint: t("alignHints.same"), icon: ALIGN_ICONS.same, disabled, onClick: onSameSize },
+        ]
+      : []),
+  ];
+  return (
+    <div role="group" aria-label={many ? t("alignMany") : t("alignCanvas")} className={layout === "grid" ? "grid grid-cols-3 gap-1" : "contents"}>
+      {items.map((it) => (
+        <button key={it.key} type="button" className="vc-tool" data-dense={layout === "grid" || undefined} disabled={it.disabled} onClick={it.onClick} title={it.hint} aria-label={it.hint}>
+          {it.icon}
+          <span aria-hidden="true">{it.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Barre de la sélection : passer devant ou derrière, taille et rotation (curseur pour un nœud, pas pour plusieurs),
+ * aligner, monture (cartes), modifier (un ornement), miroir (ornements), verrouiller, retirer. Taille, rotation et
+ * aligner ouvrent une rangée de réglage à la place des outils ; chaque glissement du curseur se regroupe en un seul
+ * pas d'annulation (réducteur de l'éditeur). Un nœud verrouillé garde sa place : taille, rotation et aligner sont
+ * grisés.
  */
 export function ContextBar({
   nodes,
@@ -49,11 +118,18 @@ export function ContextBar({
   tool,
   canForward,
   canBackward,
+  locked,
   onTool,
   onReorder,
   onScale,
   onRotate,
+  onAlign,
+  onDistribute,
+  onSameSize,
   onMount,
+  onEdit,
+  onFlip,
+  onLock,
   onRemove,
 }: {
   /** Nœuds sélectionnés. */
@@ -62,19 +138,29 @@ export function ContextBar({
   tool: ContextTool | null;
   canForward: boolean;
   canBackward: boolean;
+  /** Tous les nœuds sélectionnés sont verrouillés. */
+  locked: boolean;
   onTool: (tool: ContextTool | null) => void;
   onReorder: (to: "forward" | "backward") => void;
   /** Largeur multipliée par ce facteur. */
   onScale: (factor: number) => void;
   /** Rotation ajoutée, en degrés. */
   onRotate: (delta: number) => void;
+  onAlign: (mode: AlignMode) => void;
+  onDistribute: (axis: "x" | "y") => void;
+  onSameSize: () => void;
   onMount: () => void;
+  /** Modifier l'ornement sélectionné (texte, kanji, motif) ; null : rien à modifier. */
+  onEdit: (() => void) | null;
+  onFlip: () => void;
+  onLock: () => void;
   onRemove: () => void;
 }) {
   const t = useTranslations("showcase.composer.ctx");
   const sliderId = useId();
   const single = nodes.length === 1 ? nodes[0] : null;
   const hasCards = nodes.some((n) => n.kind === "card");
+  const hasOrnaments = nodes.some((n) => n.kind === "ornament");
 
   if (tool === "size") {
     const bounds = single ? widthBounds(single, format) : null;
@@ -148,6 +234,17 @@ export function ContextBar({
     );
   }
 
+  if (tool === "align") {
+    return (
+      <div role="toolbar" aria-label={nodes.length >= 2 ? t("alignMany") : t("alignCanvas")} className="vc-ctx items-center">
+        <AlignTools count={nodes.length} disabled={locked} onAlign={onAlign} onDistribute={onDistribute} onSameSize={onSameSize} />
+        <button type="button" className="vc-tool" onClick={() => onTool(null)}>
+          {t("done")}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div role="toolbar" aria-label={t("label", { count: nodes.length })} className="vc-ctx">
       <Tool label={t("forward")} disabled={!canForward} onClick={() => onReorder("forward")}>
@@ -156,17 +253,33 @@ export function ContextBar({
       <Tool label={t("backward")} disabled={!canBackward} onClick={() => onReorder("backward")}>
         {ICONS.backward}
       </Tool>
-      <Tool label={t("size")} onClick={() => onTool("size")}>
+      {onEdit && (
+        <Tool label={t("edit")} aria-haspopup="dialog" onClick={onEdit}>
+          {ICONS.edit}
+        </Tool>
+      )}
+      <Tool label={t("size")} disabled={locked} onClick={() => onTool("size")}>
         {ICONS.size}
       </Tool>
-      <Tool label={t("rotation")} onClick={() => onTool("rotate")}>
+      <Tool label={t("rotation")} disabled={locked} onClick={() => onTool("rotate")}>
         {ICONS.rotate}
+      </Tool>
+      <Tool label={t("align")} disabled={locked} onClick={() => onTool("align")}>
+        {ICONS.align}
       </Tool>
       {hasCards && (
         <Tool label={t("mount")} aria-haspopup="dialog" onClick={onMount}>
           {ICONS.mount}
         </Tool>
       )}
+      {hasOrnaments && (
+        <Tool label={t("flip")} onClick={onFlip}>
+          {ICONS.flip}
+        </Tool>
+      )}
+      <Tool label={locked ? t("unlock") : t("lock")} aria-pressed={locked} onClick={onLock}>
+        {locked ? ICONS.lock : ICONS.unlock}
+      </Tool>
       <Tool label={t("remove")} data-tone="shu" onClick={onRemove}>
         {ICONS.remove}
       </Tool>

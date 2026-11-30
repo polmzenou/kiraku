@@ -5677,8 +5677,8 @@
       "STYLE_LOCKED": "Cet ornement n'est pas encore disponible.",
       "TEXT_DISABLED": "Les étiquettes de texte sont fermées pour le moment.",
       "TEXT_GUEST": "Crée ton compte pour écrire une étiquette.",
-      "TEXT_INVALID": "Étiquette vide, trop longue ou avec des caractères non pris en charge.",
-      "TEXT_BLOCKED": "Cette étiquette contient un mot interdit."
+      "TEXT_INVALID": "Étiquette vide, trop longue ou avec des caractères non pris en charge : modifie-la.",
+      "TEXT_BLOCKED": "Cette étiquette contient un mot interdit : modifie-la ou retire-la."
     },
     "visitor": {
       "inCollection": "{owned} des {total} cartes sont dans ta collection",
@@ -5829,7 +5829,7 @@
       "cancel": "Annuler",
       "node": "Élément",
       "canvas": "Toile de la vitrine",
-      "canvasHelp": "Touche une carte pour la sélectionner, glisse-la pour la déplacer, tire un coin pour changer sa taille et la poignée du haut pour la tourner. Au clavier : Tab passe d'une carte à l'autre, les flèches la déplacent (Maj : plus loin), + et − changent sa taille, [ et ] la tournent, Page précédente et Page suivante changent son plan, Suppr la retire, Ctrl + Z annule, Ctrl + S enregistre.",
+      "canvasHelp": "Touche une carte ou un ornement pour le sélectionner, glisse-le pour le déplacer, tire un coin pour changer sa taille et la poignée du haut pour le tourner. Au clavier : Tab passe d'un élément à l'autre, les flèches le déplacent (Maj : plus loin), + et − changent sa taille, [ et ] le tournent, Page précédente et Page suivante changent son plan, Suppr le retire, Ctrl + Z annule, Ctrl + S enregistre.",
       "cardLabel": "{name}, plan {plane} sur {total}",
       "closePanel": "Fermer le panneau",
       "notOwned": "{count, plural, one {# carte n'est plus dans ta collection : elle quitte ta composition. Enregistre de nouveau.} other {# cartes ne sont plus dans ta collection : elles quittent ta composition. Enregistre de nouveau.}}",
@@ -5852,14 +5852,17 @@
       },
       "layers": {
         "title": "Plans de la toile",
-        "empty": "Aucune carte sur la toile.",
+        "empty": "Rien sur la toile pour l'instant.",
         "ornament": "Ornement",
         "plane": "Plan {n} sur {total}",
         "forward": "{name} : un plan devant",
-        "backward": "{name} : un plan derrière"
+        "backward": "{name} : un plan derrière",
+        "lock": "Verrouiller {name}",
+        "unlock": "Déverrouiller {name}",
+        "lockedTag": "verrouillé"
       },
       "ctx": {
-        "label": "{count, plural, one {Carte sélectionnée} other {# cartes sélectionnées}}",
+        "label": "{count, plural, one {Élément sélectionné} other {# éléments sélectionnés}}",
         "forward": "Avant",
         "backward": "Arrière",
         "size": "Taille",
@@ -5869,13 +5872,42 @@
         "smaller": "Plus petite",
         "bigger": "Plus grande",
         "width": "Largeur : {value} %",
-        "sizeMany": "{count} cartes : − et + pour toutes",
+        "sizeMany": "{count} éléments : − et + pour tous",
         "rotateLeft": "Tourner de {step}° vers la gauche",
         "rotateRight": "Tourner de {step}° vers la droite",
         "angle": "Rotation : {value}°",
-        "rotateMany": "{count} cartes : chacune tourne sur elle-même",
+        "rotateMany": "{count} éléments : chacun tourne sur lui-même",
         "straighten": "Droite",
-        "done": "OK"
+        "done": "OK",
+        "edit": "Modifier",
+        "flip": "Miroir",
+        "align": "Aligner",
+        "lock": "Verrouiller",
+        "unlock": "Déverrouiller",
+        "alignMany": "Aligner la sélection",
+        "alignCanvas": "Aligner sur la toile",
+        "alignModes": {
+          "left": "Gauche",
+          "centerX": "Centre",
+          "right": "Droite",
+          "top": "Haut",
+          "centerY": "Milieu",
+          "bottom": "Bas"
+        },
+        "alignHints": {
+          "left": "Aligner à gauche",
+          "centerX": "Centrer à l'horizontale",
+          "right": "Aligner à droite",
+          "top": "Aligner en haut",
+          "centerY": "Centrer à la verticale",
+          "bottom": "Aligner en bas",
+          "distX": "Répartir à l'horizontale, à écarts égaux",
+          "distY": "Répartir à la verticale, à écarts égaux",
+          "same": "Même largeur que le plus grand"
+        },
+        "distributeX": "Répartir ↔",
+        "distributeY": "Répartir ↕",
+        "sameSize": "Même taille"
       },
       "mounts": {
         "title": "Monture",
@@ -5911,13 +5943,16 @@
         "gold-leaf": {
           "name": "Feuille d'or",
           "hint": "Cadre de feuilles d'or"
-        }
+        },
+        "hintMany": "{count} cartes sélectionnées : elles prennent toutes cette monture."
       },
       "dock": {
         "label": "Panneaux du compositeur",
         "cards": "Cartes",
         "layers": "Calques",
-        "preview": "Aperçu"
+        "preview": "Aperçu",
+        "ornaments": "Ornements",
+        "templates": "Modèles"
       },
       "empty": {
         "title": "Ta toile est vide",
@@ -5936,8 +5971,10 @@
       },
       "format": {
         "title": "Passer en {format} ?",
-        "body": "Ta composition est réajustée au nouveau format : les cartes gardent leur place relative et rétrécissent si besoin. Tu pourras annuler.",
-        "yes": "Changer de format"
+        "body": "Ta composition est réajustée au nouveau format : chaque élément garde sa place relative et rétrécit si besoin. Tu pourras annuler.",
+        "yes": "Changer de format",
+        "before": "Maintenant : {format}",
+        "after": "Après : {format}"
       },
       "formatName": {
         "3x4": "portrait 3:4",
@@ -5965,16 +6002,16 @@
         "restore": "Reprendre"
       },
       "live": {
-        "selected": "{name} sélectionnée",
+        "selected": "Sélection : {name}",
         "selectedMany": "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}",
-        "moved": "{name} déplacée : {x} %, {y} %",
-        "movedMany": "{count} cartes déplacées",
+        "moved": "{name} : position {x} %, {y} %",
+        "movedMany": "{count} éléments déplacés",
         "resized": "{name} : {value} % de la largeur",
         "rotated": "{name} : {value}°",
         "transformed": "{name} : {value} % de la largeur, {angle}°",
         "added": "{name} posée sur la toile",
-        "removed": "{name} retirée",
-        "removedMany": "{count} cartes retirées",
+        "removed": "Retiré : {name}",
+        "removedMany": "{count} éléments retirés",
         "forward": "Un plan devant",
         "backward": "Un plan derrière",
         "front": "Au premier plan",
@@ -5985,12 +6022,241 @@
         "mount": "Monture : {mount}",
         "format": "Format : {format}",
         "theme": "Décor changé",
-        "draft": "Brouillon repris"
+        "draft": "Brouillon repris",
+        "locked": "{count, plural, one {Verrouillé} other {# éléments verrouillés}}",
+        "unlocked": "{count, plural, one {Déverrouillé} other {# éléments déverrouillés}}",
+        "ornamentAdded": "{name} posé sur la toile",
+        "ornamentEdited": "Ornement modifié",
+        "template": "Modèle « {name} » appliqué",
+        "plane": "Plan {n}",
+        "aligned": "Aligné : {mode}",
+        "distributed": "Répartis à écarts égaux",
+        "sameSize": "Même taille",
+        "flipped": "Miroir"
       },
       "preview": {
         "device": "Écran de l'aperçu",
         "phone": "Téléphone",
         "desktop": "Ordinateur"
+      },
+      "lockedLabel": "{label}, verrouillé",
+      "nodeName": {
+        "TEXT": "Étiquette « {text} »",
+        "SEAL": "Sceau {kanji} ({meaning})",
+        "WASHI": "Ruban {name}",
+        "STICKER": "Sticker {name}"
+      },
+      "textSheet": {
+        "titleNew": "Nouvelle étiquette",
+        "titleEdit": "Modifier l'étiquette",
+        "label": "Ton texte",
+        "placeholder": "Ma collection",
+        "counter": "{count} / {max}",
+        "hint": "Une ligne, {max} caractères au plus. Tous les visiteurs la verront.",
+        "charset": "Caractères non pris en charge : {chars}",
+        "tooLong": "{max} caractères au plus.",
+        "previewEmpty": "Ton étiquette apparaîtra ici.",
+        "style": "Style",
+        "color": "Couleur",
+        "place": "Poser",
+        "apply": "Appliquer",
+        "cancel": "Annuler"
+      },
+      "templates": {
+        "hint": "Range tes cartes en un geste : places, tailles et montures changent, les ornements restent. Tu pourras annuler.",
+        "empty": "Pose d'abord des cartes : un modèle les range.",
+        "arrangements": "Rangements",
+        "layouts": "Dispositions",
+        "arrange": {
+          "grid": {
+            "name": "Grille",
+            "description": "Toutes de la même taille, en rangées."
+          },
+          "collage": {
+            "name": "Collage",
+            "description": "En désordre, légèrement penchées, la première plus grande."
+          },
+          "fan": {
+            "name": "Éventail",
+            "description": "Une main de cartes autour d'un même pivot."
+          },
+          "pyramid": {
+            "name": "Pyramide",
+            "description": "Une au sommet, puis des rangées de plus en plus larges."
+          },
+          "spiral": {
+            "name": "Spirale",
+            "description": "La première au centre, les autres en spirale, de plus en plus petites."
+          }
+        },
+        "confirmTitle": "Appliquer « {name} » ?",
+        "confirmBody": "{count, plural, one {Ta carte change} other {Tes # cartes changent}} de place, de taille et de monture (celle du décor). Les ornements ne bougent pas. Tu pourras annuler.",
+        "apply": "Appliquer"
+      },
+      "inspector": {
+        "title": "Inspecteur",
+        "none": "Sélectionne une carte ou un ornement pour régler sa place au chiffre près.",
+        "format": "Format",
+        "cards": "Cartes",
+        "ornaments": "Ornements",
+        "count": "{count} / {max}",
+        "many": "{count} éléments sélectionnés",
+        "lockedHint": "Verrouillé : il garde sa place, sa taille et sa rotation.",
+        "fields": {
+          "x": "X (centre)",
+          "y": "Y (centre)",
+          "w": "Largeur",
+          "rot": "Rotation"
+        },
+        "plane": "Plan",
+        "of": "sur {total}",
+        "alignCanvas": "Sur la toile",
+        "mixed": "Différentes"
+      },
+      "ornaments": {
+        "title": "Ornements",
+        "kinds": {
+          "TEXT": "Texte",
+          "SEAL": "Sceaux",
+          "WASHI": "Washi",
+          "STICKER": "Stickers"
+        },
+        "hint": {
+          "TEXT": "Écris une étiquette, puis place-la où tu veux.",
+          "SEAL": "Choisis une forme, puis touche un kanji (ou glisse-le sur la toile).",
+          "WASHI": "Touche un ruban pour le poser, ou glisse-le sur la toile.",
+          "STICKER": "Touche un sticker pour le poser, ou glisse-le sur la toile."
+        },
+        "count": "{count} / {max}",
+        "full": "{max} ornements au plus : retire-en un pour en poser un autre.",
+        "soon": "Bientôt",
+        "lockedStyle": "{name} : bientôt disponible",
+        "place": "Poser {name}",
+        "cancel": "Annuler",
+        "apply": "Appliquer",
+        "text": {
+          "new": "Nouvelle étiquette",
+          "newIn": "Nouvelle étiquette : {family}",
+          "sample": "Kiraku",
+          "disabled": "Les étiquettes de texte sont fermées pour le moment.",
+          "guest": "Les étiquettes sont réservées aux comptes inscrits : relie ton compte à Discord pour en écrire une."
+        },
+        "families": {
+          "dela-none": "Affiche",
+          "shippori-washi": "Mincho sur washi",
+          "shippori-lacquer": "Plaque laquée",
+          "zen-700-ribbon": "Ruban",
+          "zen-500-washi": "Bande de washi"
+        },
+        "tones": {
+          "shu": "Vermillon",
+          "ai": "Indigo",
+          "kin": "Or",
+          "hisui": "Jade",
+          "sumi": "Encre",
+          "washi": "Papier"
+        },
+        "seal": {
+          "shape": "Forme",
+          "kanji": "Kanji",
+          "place": "Poser le sceau {kanji} : {meaning}",
+          "choose": "{kanji} : {meaning}",
+          "edit": "Modifier le sceau"
+        },
+        "washi": {
+          "edit": "Changer de motif"
+        },
+        "sticker": {
+          "soon": "Les stickers arrivent bientôt : leurs images sont en préparation."
+        },
+        "styles": {
+          "text-dela-shu": "Affiche · vermillon",
+          "text-dela-kin": "Affiche · or",
+          "text-dela-ai": "Affiche · indigo",
+          "text-dela-hisui": "Affiche · jade",
+          "text-mincho-washi": "Mincho sur washi · encre",
+          "text-mincho-shu": "Mincho sur washi · vermillon",
+          "text-mincho-urushi": "Plaque laquée · or",
+          "text-zen-ribbon": "Ruban · papier",
+          "text-zen-ai": "Bande de washi · indigo",
+          "text-zen-sumi": "Bande de washi · encre",
+          "text-zen-hisui": "Bande de washi · jade",
+          "seal-maru-shu": "Rond vermillon",
+          "seal-kaku-shu": "Carré vermillon",
+          "seal-daen-shu": "Ovale vermillon",
+          "seal-maru-kin": "Rond or",
+          "seal-kaku-sumi": "Carré encre",
+          "washi-asanoha": "Asanoha (chanvre)",
+          "washi-seigaiha": "Seigaiha (vagues)",
+          "washi-shippo": "Shippō (cercles)",
+          "washi-ichimatsu": "Ichimatsu (damier)",
+          "washi-yagasuri": "Yagasuri (flèches)",
+          "washi-kikko": "Kikkō (tortue)",
+          "washi-uroko": "Uroko (écailles)",
+          "washi-sakura": "Sakura (cerisier)",
+          "sticker-daruma": "Daruma",
+          "sticker-koi": "Carpe koï",
+          "sticker-orizuru": "Grue en papier",
+          "sticker-chochin": "Lanterne",
+          "sticker-kitsune": "Masque de renard",
+          "sticker-fuji": "Mont Fuji",
+          "sticker-uchiwa": "Éventail",
+          "sticker-hanabi": "Feu d'artifice",
+          "sticker-omamori": "Omamori",
+          "sticker-onigiri": "Onigiri"
+        },
+        "kanji": {
+          "love": "amour",
+          "dream": "rêve",
+          "heart": "cœur",
+          "soul": "âme",
+          "strength": "force",
+          "courage": "courage",
+          "sincerity": "sincérité",
+          "justice": "droiture",
+          "bond": "lien",
+          "friend": "ami",
+          "fate": "destin",
+          "luck": "chance",
+          "fortune": "bonne fortune",
+          "happiness": "bonheur",
+          "celebration": "fête",
+          "harmony": "harmonie",
+          "calm": "calme",
+          "way": "voie",
+          "martial": "arts martiaux",
+          "samurai": "samouraï",
+          "ninja": "ninja",
+          "sword": "épée",
+          "dragon": "dragon",
+          "tiger": "tigre",
+          "oni": "démon",
+          "fox": "renard",
+          "cat": "chat",
+          "crane": "grue",
+          "god": "divinité",
+          "heaven": "cieux",
+          "sky": "ciel",
+          "moon": "lune",
+          "star": "étoile",
+          "light": "lumière",
+          "darkness": "ténèbres",
+          "flame": "flamme",
+          "water": "eau",
+          "wind": "vent",
+          "thunder": "tonnerre",
+          "snow": "neige",
+          "flower": "fleur",
+          "sakura": "cerisier",
+          "beauty": "beauté",
+          "king": "roi",
+          "princess": "princesse",
+          "oshi": "favori",
+          "ultimate": "ultime",
+          "eternity": "éternité",
+          "treasure": "trésor",
+          "spring": "printemps"
+        }
       }
     },
     "themes": {

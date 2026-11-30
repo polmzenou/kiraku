@@ -789,8 +789,7 @@ export function ShowcaseEditor({
           theme={theme}
           content={composerContent}
           version={composerVersion}
-          formats={freeOptions.formats}
-          maxCards={freeOptions.maxCards}
+          options={freeOptions}
           onClose={() => setComposerOpen(false)}
           onThemeChange={(next) => {
             setTheme(next);

@@ -21,7 +21,7 @@ import {
   type Handle,
   type SnapOptions,
 } from "@/lib/showcase/free/gestures";
-import { widthBounds, type Composition } from "@/lib/showcase/free/model";
+import { nodeKey, widthBounds, type Composition } from "@/lib/showcase/free/model";
 import { pbToPercent } from "@/lib/showcase/free/render";
 import type { Guide } from "@/lib/showcase/free/snap";
 import { canvasTransform, panBy, pinchView, screenToCanvas, wheelZoomFactor, zoomAt, type View, type Viewport } from "@/lib/showcase/free/viewport";
@@ -38,6 +38,8 @@ export type GestureContext = {
   grid: boolean;
   /** Enregistrement en cours, aperçu : la toile ne répond plus. */
   disabled: boolean;
+  /** Nœuds verrouillés : ils ne bougent pas et le lasso les ignore ; les attraper déplace la vue (ou trace un lasso). */
+  locked: ReadonlySet<string>;
 };
 
 /** Dessins impératifs pendant un geste (aucun rendu React) : sélection, guides, lasso. */
@@ -52,7 +54,7 @@ export type GestureCallbacks = {
   setView: (view: View) => void;
 };
 
-type Target = { type: "node"; key: string } | { type: "handle"; handle: Handle } | { type: "empty" };
+type Target = { type: "node"; key: string; locked: boolean } | { type: "handle"; handle: Handle } | { type: "empty" };
 type Mods = { shift: boolean; alt: boolean; mod: boolean };
 
 type NodeWork = { keys: string[]; start: Box[]; els: (HTMLElement | null)[]; next: Box[] };
@@ -146,10 +148,14 @@ export function useCanvasGestures({
   };
   const snapOf = (mods: Mods): SnapOptions => ({ magnet: ctx.current.magnet && !mods.alt, grid: ctx.current.grid, pxPerUnit: ctx.current.view.scale });
 
+  // Carte : son emplacement (.vt-fnode) ; ornement : lui-même (.vt-forn), placé de la même façon
   const nodeEl = (key: string): HTMLElement | null =>
-    canvas.current?.querySelector<HTMLElement>(`[data-node-key="${CSS.escape(key)}"]`)?.closest<HTMLElement>(".vt-fnode") ?? null;
+    canvas.current?.querySelector<HTMLElement>(`[data-node-key="${CSS.escape(key)}"]`)?.closest<HTMLElement>(".vt-fnode, .vt-forn") ?? null;
 
-  /** Place un nœud à sa boîte du moment, par sa seule transformation (unités de la toile ajustée). */
+  /**
+   * Place un nœud à sa boîte du moment, par sa seule transformation (unités de la toile ajustée). Le miroir d'un
+   * ornement est porté par ses enfants (free-ornaments.css) : cette transformation ne le touche pas.
+   */
   const place = (el: HTMLElement | null, start: Box, next: Box) => {
     if (!el) return;
     const fit = fitOf();
@@ -160,7 +166,7 @@ export function useCanvasGestures({
 
   const work = (keys: readonly string[]): NodeWork => {
     const all = boxesByKey(ctx.current.composition);
-    const kept = keys.filter((k) => all.has(k));
+    const kept = keys.filter((k) => all.has(k) && !ctx.current.locked.has(k));
     const start = kept.map((k) => all.get(k)!.box);
     const els = kept.map(nodeEl);
     for (const el of els) if (el) el.style.willChange = "transform";
@@ -301,10 +307,10 @@ export function useCanvasGestures({
       cb.current.setView(g.next);
       return;
     }
-    // Lasso : les nœuds qu'il touche (cartes seulement dans cette version)
+    // Lasso : les nœuds qu'il touche, cartes et ornements, sauf les verrouillés
     setHidden(lasso.current, true);
     const rect = rectOf(screenToCanvas(c.view, g.start), screenToCanvas(c.view, g.end));
-    const keys = lassoKeys(c.composition, rect, (n) => n.kind === "card");
+    const keys = lassoKeys(c.composition, rect, (n) => !c.locked.has(nodeKey(n)));
     if (keys.length > 0) cb.current.select(keys, g.additive ? "add" : "replace");
     else if (!g.additive) cb.current.deselect();
   };
@@ -315,7 +321,7 @@ export function useCanvasGestures({
     suppressClick.current = true;
     const c = ctx.current;
     const t = g.target;
-    if (t.type === "node") {
+    if (t.type === "node" && !t.locked) {
       let keys = [...c.selection];
       if (!keys.includes(t.key)) {
         keys = g.mods.shift || g.mods.mod ? [...keys, t.key] : [t.key];
@@ -327,7 +333,7 @@ export function useCanvasGestures({
     }
     if (t.type === "handle") {
       const [key] = c.selection;
-      const w = work(key ? [key] : []);
+      const w = work(key && c.selection.length === 1 ? [key] : []);
       if (w.keys.length === 0) {
         gesture.current = null;
         return;
@@ -347,7 +353,7 @@ export function useCanvasGestures({
       };
       return;
     }
-    // Dans le vide : lasso à la souris, déplacement de la vue au doigt
+    // Dans le vide (ou sur un nœud verrouillé) : lasso à la souris, déplacement de la vue au doigt
     if (g.pointerType === "mouse") {
       gesture.current = { kind: "lasso", id: g.id, start: g.start, additive: g.mods.shift || g.mods.mod, end: g.start };
       return;
@@ -376,7 +382,7 @@ export function useCanvasGestures({
     const handle = node?.closest<HTMLElement>("[data-handle]")?.dataset.handle;
     if (handle && (handle === "rotate" || CORNERS.includes(handle))) return { type: "handle", handle: handle as Handle };
     const key = node?.closest<HTMLElement>("[data-node-key]")?.dataset.nodeKey;
-    return key ? { type: "node", key } : { type: "empty" };
+    return key ? { type: "node", key, locked: ctx.current.locked.has(key) } : { type: "empty" };
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -401,7 +407,8 @@ export function useCanvasGestures({
       cancel();
       suppressClick.current = true;
       const c = ctx.current;
-      const selection = firstOnSelection ? [...c.selection, ...(g?.kind === "pending" && g.target.type === "node" && !c.selection.includes(g.target.key) ? [g.target.key] : [])] : [];
+      const grabbed = firstOnSelection ? [...c.selection, ...(g?.kind === "pending" && g.target.type === "node" && !c.selection.includes(g.target.key) ? [g.target.key] : [])] : [];
+      const selection = grabbed.filter((k) => !c.locked.has(k));
       if (selection.length > 0) {
         const w = work(selection);
         const nodes = w.keys.map((k) => boxesByKey(c.composition).get(k)!.node);
@@ -425,8 +432,11 @@ export function useCanvasGestures({
     const target = targetOf(e.target);
     const mods = modsOf(e);
     const c = ctx.current;
-    // Attraper une carte non sélectionnée la sélectionne aussitôt (on peut la glisser d'un seul geste)
-    if (target.type === "node" && !mods.shift && !mods.mod && !c.selection.includes(target.key)) cb.current.select([target.key], "replace");
+    // À la souris, attraper un nœud non sélectionné le sélectionne aussitôt (on le glisse d'un seul geste) ; au doigt,
+    // la sélection attend le glissé ou l'appui (l'appui long l'ajoute à la sélection en cours) ; un nœud verrouillé ne
+    // se sélectionne qu'à l'appui (le glisser déplace la vue)
+    if (e.pointerType === "mouse" && target.type === "node" && !target.locked && !mods.shift && !mods.mod && !c.selection.includes(target.key))
+      cb.current.select([target.key], "replace");
     const pending: Extract<Gesture, { kind: "pending" }> = { kind: "pending", id: e.pointerId, start: p, target, pointerType: e.pointerType, mods, longPressed: false, timer: 0 };
     // Appui long au doigt sur une carte : elle rejoint (ou quitte) la sélection
     if (e.pointerType === "touch" && target.type === "node") {

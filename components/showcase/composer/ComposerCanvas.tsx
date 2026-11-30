@@ -1,24 +1,32 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Fuda } from "@/components/fuda/Fuda";
 import { useReducedFx } from "@/components/motion/MotionPreference";
-import type { FreeComposition, FreeShowcaseCard } from "@/lib/showcase/content";
+import type { FreeComposition, FreeShowcaseCard, FreeShowcaseOrnament } from "@/lib/showcase/content";
 import type { NodeGeometry } from "@/lib/showcase/free/editor";
 import { BASIS, freeCardSizing } from "@/lib/showcase/free/formats";
 import type { Box } from "@/lib/showcase/free/geometry";
 import { boxesByKey } from "@/lib/showcase/free/gestures";
 import type { Composition } from "@/lib/showcase/free/model";
-import { canvasTransform, fitView, stepZoom, zoomOf, type View, type Viewport } from "@/lib/showcase/free/viewport";
+import { canvasTransform, fitView, stepZoom, visibleCenter, zoomOf, type View, type Viewport } from "@/lib/showcase/free/viewport";
 import { SHOWCASE_THEMES, type ShowcaseThemeId } from "@/lib/showcase/theme-registry";
 import { FreeCanvas, type FreeSlot } from "../FreeCanvas";
+import type { OrnamentEdit } from "../FreeOrnament";
 import { Guides } from "./Guides";
 import { SelectionOverlay } from "./SelectionOverlay";
 import { useCanvasGestures, type GuidesHandle, type OverlayHandle } from "./useCanvasGestures";
 
-/** Point de dépôt d'une carte venue du bac : centre en pb de la toile, ou null hors de la zone de la toile. */
-export type CanvasHandle = { dropPoint: (clientX: number, clientY: number) => { x: number; y: number } | null; focusStage: () => void };
+/**
+ * Point de dépôt d'une carte ou d'un ornement venu d'un bac : centre en pb de la toile, ou null hors de la zone de la
+ * toile ; centre de ce qui est visible (ornement touché dans la palette) ; focus sur la toile.
+ */
+export type CanvasHandle = {
+  dropPoint: (clientX: number, clientY: number) => { x: number; y: number } | null;
+  visibleCenter: () => { x: number; y: number };
+  focusStage: () => void;
+};
 
 /** Clé d'une carte de la toile (nodeKey de l'éditeur). */
 export const cardKey = (cardId: string) => `card:${cardId}`;
@@ -34,28 +42,42 @@ const CardFace = memo(
   (a, b) => a.card.cardId === b.card.cardId && a.card.imageUrl === b.card.imageUrl && a.size === b.size && a.px === b.px,
 );
 
-/** Cartes de la toile : rendues une fois, puis seulement quand la composition ou la sélection change. */
-const CanvasLayer = memo(function CanvasLayer({ content, slots, label, decor }: { content: FreeComposition; slots: readonly FreeSlot[]; label: string; decor: boolean }) {
-  return <FreeCanvas composition={content} slots={slots} label={label} decor={decor} />;
+/** Cartes et ornements de la toile : rendus une fois, puis seulement quand la composition ou la sélection change. */
+const CanvasLayer = memo(function CanvasLayer({
+  content,
+  slots,
+  label,
+  decor,
+  ornamentEdit,
+}: {
+  content: FreeComposition;
+  slots: readonly FreeSlot[];
+  label: string;
+  decor: boolean;
+  ornamentEdit: (o: FreeShowcaseOrnament) => OrnamentEdit;
+}) {
+  return <FreeCanvas composition={content} slots={slots} label={label} decor={decor} ornamentEdit={ornamentEdit} />;
 });
 
 /**
  * Toile du compositeur : la composition à son format, sur son décor en image fixe, cartes figées (sans effet de
- * rareté ni inclinaison), vue zoomable (Ctrl + molette, deux doigts dans le vide, boutons), sélection et poignées
- * par-dessus, guides d'aimantation, lasso. Les gestes (useCanvasGestures) ne passent par React qu'au relâchement.
- * Clavier : Tab et Maj + Tab vont d'une carte à l'autre (focus itinérant, la carte prend la sélection) ; les autres
- * raccourcis sont lus par le compositeur.
+ * rareté ni inclinaison), ornements saisissables, vue zoomable (Ctrl + molette, deux doigts dans le vide, boutons),
+ * sélection et poignées par-dessus, guides d'aimantation, lasso. Les gestes (useCanvasGestures) ne passent par React
+ * qu'au relâchement. Clavier : Tab et Maj + Tab vont d'un nœud à l'autre (cartes par importance, puis ornements ;
+ * focus itinérant, le nœud prend la sélection) ; les autres raccourcis sont lus par le compositeur.
  */
 export function ComposerCanvas({
   composition,
   content,
   selection,
+  locked,
   theme,
   label,
   magnet,
   grid,
   disabled,
   cardLabel,
+  ornamentLabel,
   onSelect,
   onDeselect,
   onCommit,
@@ -65,6 +87,8 @@ export function ComposerCanvas({
   composition: Composition;
   content: FreeComposition;
   selection: readonly string[];
+  /** Nœuds verrouillés. */
+  locked: readonly string[];
   theme: ShowcaseThemeId;
   label: string;
   magnet: boolean;
@@ -72,6 +96,8 @@ export function ComposerCanvas({
   disabled: boolean;
   /** Libellé d'une carte pour les lecteurs d'écran (nom, place, sélection). */
   cardLabel: (card: FreeShowcaseCard) => string;
+  /** Libellé d'un ornement pour les lecteurs d'écran. */
+  ornamentLabel: (ornament: FreeShowcaseOrnament) => string;
   onSelect: (keys: readonly string[], mode: "replace" | "add" | "toggle") => void;
   onDeselect: () => void;
   onCommit: (nodes: NodeGeometry[], kind: "move" | "resize" | "rotate" | "pinch") => void;
@@ -96,6 +122,11 @@ export function ComposerCanvas({
   // Marge autour de la toile ajustée : de quoi attraper les poignées d'une carte au bord
   const margin = viewport && viewport.width >= 640 ? 40 : 28;
 
+  const latestView = useRef({ view, viewport, format });
+  useEffect(() => {
+    latestView.current = { view, viewport, format };
+  });
+
   // Taille de la zone : la vue repart ajustée à chaque changement (rotation de l'écran, format)
   useEffect(() => {
     const el = surface.current;
@@ -112,13 +143,14 @@ export function ComposerCanvas({
 
   const fallbackView: View = { scale: 1, ox: 0, oy: 0 };
   const currentView = view ?? fallbackView;
+  const lockedSet = useMemo(() => new Set(locked), [locked]);
   const { handlers, cancel } = useCanvasGestures({
     surface,
     canvas: canvasEl,
     overlay,
     guides,
     lasso,
-    context: { composition, selection, view: currentView, viewport: viewport ?? { width: 1, height: 1 }, margin, magnet, grid, disabled: disabled || !view },
+    context: { composition, selection, view: currentView, viewport: viewport ?? { width: 1, height: 1 }, margin, magnet, grid, disabled: disabled || !view, locked: lockedSet },
     callbacks: {
       select: onSelect,
       deselect: onDeselect,
@@ -145,6 +177,10 @@ export function ComposerCanvas({
         const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
         return { x: Math.round(clamp01((clientX - box.left) / box.width) * BASIS), y: Math.round(clamp01((clientY - box.top) / box.height) * BASIS) };
       },
+      visibleCenter: () => {
+        const v = latestView.current;
+        return v.view && v.viewport ? visibleCenter(v.view, v.viewport, v.format) : { x: BASIS / 2, y: BASIS / 2 };
+      },
       focusStage: () => surface.current?.focus(),
     }),
     [],
@@ -154,7 +190,9 @@ export function ComposerCanvas({
   const canvasWidth = tr?.width ?? 0;
 
   const selected = useMemo(() => new Set(selection), [selection]);
-  const focusKey = selection.find((k) => k.startsWith("card:")) ?? (content.cards[0] ? cardKey(content.cards[0].cardId) : null);
+  // Ordre de Tab : les cartes par importance, puis les ornements par plan
+  const order = useMemo(() => [...content.cards.map((c) => cardKey(c.cardId)), ...content.ornaments.map((o) => `ornament:${o.id}`)], [content]);
+  const focusKey = selection.find((k) => order.includes(k)) ?? order[0] ?? null;
   const slots: FreeSlot[] = useMemo(
     () =>
       content.cards.map((card) => {
@@ -170,6 +208,7 @@ export function ComposerCanvas({
               type="button"
               className="vc-card"
               data-node-key={key}
+              data-locked={lockedSet.has(key) || undefined}
               tabIndex={key === focusKey ? 0 : -1}
               aria-pressed={selected.has(key)}
               aria-label={cardLabel(card)}
@@ -183,22 +222,38 @@ export function ComposerCanvas({
           ),
         };
       }),
-    [content.cards, format, canvasWidth, selected, focusKey, cardLabel, onSelect],
+    [content.cards, format, canvasWidth, selected, focusKey, cardLabel, onSelect, lockedSet],
   );
 
-  // Boîtes des nœuds sélectionnés (cartes de cette version)
+  const ornamentEdit = useCallback(
+    (o: FreeShowcaseOrnament): OrnamentEdit => {
+      const key = `ornament:${o.id}`;
+      return {
+        nodeKey: key,
+        label: ornamentLabel(o),
+        selected: selected.has(key),
+        locked: lockedSet.has(key),
+        tabIndex: key === focusKey ? 0 : -1,
+        onFocus: (e) => {
+          if (e.currentTarget.matches(":focus-visible") && !selected.has(key)) onSelect([key], "replace");
+        },
+      };
+    },
+    [ornamentLabel, selected, lockedSet, focusKey, onSelect],
+  );
+
+  // Boîtes des nœuds sélectionnés
   const selectedBoxes = useMemo(() => {
     const all = boxesByKey(composition);
     return selection.flatMap((k): Box[] => (all.has(k) ? [all.get(k)!.box] : []));
   }, [composition, selection]);
 
-  /** Tab et Maj + Tab : de carte en carte dans l'ordre d'importance, puis hors de la toile. */
+  /** Tab et Maj + Tab : de nœud en nœud (cartes par importance, puis ornements), puis hors de la toile. */
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
     const key = (e.target as HTMLElement).closest<HTMLElement>("[data-node-key]")?.dataset.nodeKey;
     if (!key) return;
-    const keys = content.cards.map((c) => cardKey(c.cardId));
-    const next = keys[keys.indexOf(key) + (e.shiftKey ? -1 : 1)];
+    const next = order[order.indexOf(key) + (e.shiftKey ? -1 : 1)];
     if (!next) return;
     e.preventDefault();
     onSelect([next], "replace");
@@ -239,11 +294,11 @@ export function ComposerCanvas({
             // eslint-disable-next-line @next/next/no-img-element -- fichier public déjà dimensionné, sans optimisation
             <img src={decor} alt="" decoding="async" draggable={false} className="vc-decor" />
           )}
-          <CanvasLayer content={content} slots={slots} label={label} decor={decor !== null} />
+          <CanvasLayer content={content} slots={slots} label={label} decor={decor !== null} ornamentEdit={ornamentEdit} />
           {grid && magnet && <span aria-hidden="true" className="vc-gridlines" />}
         </div>
       )}
-      {view && <SelectionOverlay ref={overlay} boxes={selectedBoxes} view={view} />}
+      {view && <SelectionOverlay ref={overlay} boxes={selectedBoxes} view={view} locked={selection.length > 0 && selection.every((k) => lockedSet.has(k))} />}
       <Guides ref={guides} />
       <div ref={lasso} className="vc-lasso" hidden />
       {empty && content.cards.length === 0 && content.ornaments.length === 0 && (

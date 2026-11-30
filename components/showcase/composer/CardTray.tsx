@@ -1,20 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { createPortal } from "react-dom";
+import { useId, useRef } from "react";
 import { Fuda } from "@/components/fuda/Fuda";
 import { SEARCH_MAX_LENGTH } from "@/lib/catalog/search";
 import type { CollectionItem } from "@/lib/collection/view";
-import { DRAG_SLOP, isDrag } from "@/lib/showcase/free/gestures";
 import { RarityChips } from "../../collection/RarityChips";
 import { useCollectionPicker } from "../../profile/useCollectionPicker";
 import { Button } from "../../ui/Button";
-
-/** Appui long (doigt) avant qu'une carte du bac se détache pour être glissée sur la toile. */
-const TRAY_HOLD_MS = 320;
-
-type Drag = { id: number; item: CollectionItem; x: number; y: number; active: boolean; timer: number; el: HTMLElement };
+import { useTrayDrag } from "./useTrayDrag";
 
 /**
  * Bac de cartes du compositeur : sa collection (recherche, puces de rareté, « Voir plus »). Toucher une carte la pose
@@ -45,94 +39,16 @@ export function CardTray({
   const picker = useCollectionPicker();
   const searchId = useId();
   const full = count >= max;
-  const drag = useRef<Drag | null>(null);
-  const suppressClick = useRef(false);
-  const ghost = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  // Carte qui suit le doigt, dessinée dans la fenêtre du compositeur (hors du tiroir, qui s'efface pendant le glissé)
-  const [ghostItem, setGhostItem] = useState<{ item: CollectionItem; x: number; y: number; root: Element } | null>(null);
-
-  // Une carte détachée au doigt ne fait plus défiler le bac
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const onTouchMove = (e: TouchEvent) => {
-      if (drag.current?.active) e.preventDefault();
-    };
-    el.addEventListener("touchmove", onTouchMove, { passive: false });
-    return () => el.removeEventListener("touchmove", onTouchMove);
-  }, []);
-
-  const moveGhost = (x: number, y: number) => {
-    const el = ghost.current;
-    if (el) el.style.transform = `translate3d(${x - 38}px, ${y - 53}px, 0)`;
-  };
-
-  const activate = (d: Drag, x: number, y: number) => {
-    d.active = true;
-    suppressClick.current = true;
-    try {
-      d.el.setPointerCapture(d.id);
-    } catch {
-      // Pointeur déjà relâché
-    }
-    setGhostItem({ item: d.item, x, y, root: d.el.closest("dialog") ?? document.body });
-    onDragging(true);
-    navigator.vibrate?.(8);
-  };
-
-  const end = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d) return;
-    window.clearTimeout(d.timer);
-    if (d.active) {
-      setGhostItem(null);
-      onDragging(false);
-    }
-  };
-
-  const onPointerDown = (e: PointerEvent<HTMLButtonElement>, item: CollectionItem) => {
-    suppressClick.current = false;
-    if (full || placed.has(item.cardId) || (e.pointerType === "mouse" && e.button !== 0)) return;
-    const d: Drag = { id: e.pointerId, item, x: e.clientX, y: e.clientY, active: false, timer: 0, el: e.currentTarget };
-    if (e.pointerType !== "mouse") {
-      d.timer = window.setTimeout(() => {
-        if (drag.current !== d) return;
-        activate(d, d.x, d.y);
-      }, TRAY_HOLD_MS);
-    }
-    drag.current = d;
-  };
-
-  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    if (!d.active) {
-      const moved = isDrag(e.clientX - d.x, e.clientY - d.y, DRAG_SLOP);
-      if (!moved) return;
-      // Au doigt, bouger avant l'appui long : on fait défiler le bac
-      if (e.pointerType !== "mouse") {
-        end();
-        return;
-      }
-      activate(d, e.clientX, e.clientY);
-    }
-    moveGhost(e.clientX, e.clientY);
-  };
-
-  const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    if (d.active) onDrop(d.item, e.clientX, e.clientY);
-    end();
-  };
+  const tray = useTrayDrag<CollectionItem>({
+    scroller,
+    onDrop,
+    onDragging,
+    ghost: (item) => <Fuda card={item} series={item.series} size="sm" still tilt={false} describeImage={false} />,
+  });
 
   const choose = (item: CollectionItem) => {
-    if (suppressClick.current) {
-      suppressClick.current = false;
-      return;
-    }
+    if (tray.consumeClick()) return;
     if (placed.has(item.cardId)) onSelectPlaced(item.cardId);
     else if (!full) onAdd(item);
   };
@@ -177,13 +93,11 @@ export function CardTray({
                     data-placed={isPlaced || undefined}
                     disabled={full && !isPlaced}
                     aria-label={isPlaced ? tc("placed", { name: item.name }) : tc("add", { name: item.name })}
-                    onPointerDown={(e) => onPointerDown(e, item)}
-                    onPointerMove={onPointerMove}
-                    onPointerUp={onPointerUp}
-                    onPointerCancel={end}
-                    onLostPointerCapture={(e) => {
-                      if (drag.current?.id === e.pointerId && drag.current.active) end();
-                    }}
+                    onPointerDown={(e) => tray.down(e, item, !full && !isPlaced)}
+                    onPointerMove={(e) => tray.move(e)}
+                    onPointerUp={(e) => tray.up(e)}
+                    onPointerCancel={() => tray.cancel()}
+                    onLostPointerCapture={(e) => tray.lost(e)}
                     onContextMenu={(e) => e.preventDefault()}
                     onClick={() => choose(item)}
                   >
@@ -216,13 +130,7 @@ export function CardTray({
         </div>
       </div>
 
-      {ghostItem &&
-        createPortal(
-          <div ref={ghost} className="vc-ghost" aria-hidden="true" style={{ transform: `translate3d(${ghostItem.x - 38}px, ${ghostItem.y - 53}px, 0)` }}>
-            <Fuda card={ghostItem.item} series={ghostItem.item.series} size="sm" still tilt={false} describeImage={false} />
-          </div>,
-          ghostItem.root,
-        )}
+      {tray.ghost}
     </div>
   );
 }

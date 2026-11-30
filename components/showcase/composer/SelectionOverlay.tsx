@@ -38,9 +38,9 @@ function apply(el: HTMLDivElement | null, boxes: readonly Box[], view: View) {
  * une au-dessus pour la rotation ; points de 10 px dans des zones de 44 px, sorties d'une petite carte). Dessinée hors
  * de la toile, qu'elle ne coupe pas. Placée à chaque rendu, et image par image pendant un geste par le moteur
  * (`show`), sans rendu React ; `reset` la ramène à l'état rendu. Les poignées ne servent qu'au doigt et à la souris :
- * le clavier a ses raccourcis.
+ * le clavier a ses raccourcis. Un nœud verrouillé (`locked`) n'a pas de poignées, seulement un cadenas.
  */
-export function SelectionOverlay({ boxes, view, ref }: { boxes: readonly Box[]; view: View; ref?: Ref<OverlayHandle> }) {
+export function SelectionOverlay({ boxes, view, locked = false, ref }: { boxes: readonly Box[]; view: View; locked?: boolean; ref?: Ref<OverlayHandle> }) {
   const el = useRef<HTMLDivElement>(null);
   const rendered = useRef({ boxes, view });
   useEffect(() => {
@@ -58,8 +58,15 @@ export function SelectionOverlay({ boxes, view, ref }: { boxes: readonly Box[]; 
   const single = boxes.length === 1;
   return (
     <div className="vc-overlay" aria-hidden="true">
-      <div ref={el} className="vc-sel" data-multi={boxes.length > 1 || undefined} hidden>
-        {single && (
+      <div ref={el} className="vc-sel" data-multi={boxes.length > 1 || undefined} data-locked={locked || undefined} hidden>
+        {locked && (
+          <span className="vc-lock-badge">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+            </svg>
+          </span>
+        )}
+        {single && !locked && (
           <>
             <span className="vc-stem" />
             {CORNERS.map((c) => (

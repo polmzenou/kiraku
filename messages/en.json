@@ -5677,8 +5677,8 @@
       "STYLE_LOCKED": "This ornament isn't available yet.",
       "TEXT_DISABLED": "Text labels are closed right now.",
       "TEXT_GUEST": "Create your account to write a label.",
-      "TEXT_INVALID": "This label is empty, too long or uses unsupported characters.",
-      "TEXT_BLOCKED": "This label contains a forbidden word."
+      "TEXT_INVALID": "Label empty, too long or with unsupported characters: edit it.",
+      "TEXT_BLOCKED": "This label contains a banned word: edit or remove it."
     },
     "visitor": {
       "inCollection": "{owned} of the {total} cards are in your collection",
@@ -5829,7 +5829,7 @@
       "cancel": "Cancel",
       "node": "Item",
       "canvas": "Showcase canvas",
-      "canvasHelp": "Tap a card to select it, drag it to move it, pull a corner to resize it and the top handle to rotate it. With the keyboard: Tab goes from card to card, arrows move it (Shift: further), + and − resize it, [ and ] rotate it, Page Up and Page Down change its layer, Delete removes it, Ctrl + Z undoes, Ctrl + S saves.",
+      "canvasHelp": "Tap a card or an ornament to select it, drag it to move it, pull a corner to resize it and the top handle to rotate it. With the keyboard: Tab moves from one item to the next, the arrows move it (Shift: further), + and − resize it, [ and ] rotate it, Page Up and Page Down change its layer, Delete removes it, Ctrl + Z undoes, Ctrl + S saves.",
       "cardLabel": "{name}, layer {plane} of {total}",
       "closePanel": "Close the panel",
       "notOwned": "{count, plural, one {# card is no longer in your collection: it leaves your composition. Save again.} other {# cards are no longer in your collection: they leave your composition. Save again.}}",
@@ -5852,14 +5852,17 @@
       },
       "layers": {
         "title": "Canvas layers",
-        "empty": "No card on the canvas.",
+        "empty": "Nothing on the canvas yet.",
         "ornament": "Ornament",
         "plane": "Layer {n} of {total}",
         "forward": "{name}: one layer up",
-        "backward": "{name}: one layer down"
+        "backward": "{name}: one layer down",
+        "lock": "Lock {name}",
+        "unlock": "Unlock {name}",
+        "lockedTag": "locked"
       },
       "ctx": {
-        "label": "{count, plural, one {Selected card} other {# selected cards}}",
+        "label": "{count, plural, one {Item selected} other {# items selected}}",
         "forward": "Forward",
         "backward": "Back",
         "size": "Size",
@@ -5869,13 +5872,42 @@
         "smaller": "Smaller",
         "bigger": "Bigger",
         "width": "Width: {value}%",
-        "sizeMany": "{count} cards: − and + for all",
+        "sizeMany": "{count} items: − and + for all",
         "rotateLeft": "Rotate {step}° left",
         "rotateRight": "Rotate {step}° right",
         "angle": "Rotation: {value}°",
-        "rotateMany": "{count} cards: each turns on itself",
+        "rotateMany": "{count} items: each turns on itself",
         "straighten": "Straight",
-        "done": "OK"
+        "done": "OK",
+        "edit": "Edit",
+        "flip": "Mirror",
+        "align": "Align",
+        "lock": "Lock",
+        "unlock": "Unlock",
+        "alignMany": "Align the selection",
+        "alignCanvas": "Align on the canvas",
+        "alignModes": {
+          "left": "Left",
+          "centerX": "Center",
+          "right": "Right",
+          "top": "Top",
+          "centerY": "Middle",
+          "bottom": "Bottom"
+        },
+        "alignHints": {
+          "left": "Align left",
+          "centerX": "Center horizontally",
+          "right": "Align right",
+          "top": "Align top",
+          "centerY": "Center vertically",
+          "bottom": "Align bottom",
+          "distX": "Distribute horizontally, evenly spaced",
+          "distY": "Distribute vertically, evenly spaced",
+          "same": "Same width as the largest"
+        },
+        "distributeX": "Spread ↔",
+        "distributeY": "Spread ↕",
+        "sameSize": "Same size"
       },
       "mounts": {
         "title": "Mount",
@@ -5911,13 +5943,16 @@
         "gold-leaf": {
           "name": "Gold leaf",
           "hint": "Frame of gold leaf"
-        }
+        },
+        "hintMany": "{count} cards selected: they all take this mount."
       },
       "dock": {
         "label": "Composer panels",
         "cards": "Cards",
         "layers": "Layers",
-        "preview": "Preview"
+        "preview": "Preview",
+        "ornaments": "Ornaments",
+        "templates": "Templates"
       },
       "empty": {
         "title": "Your canvas is empty",
@@ -5936,8 +5971,10 @@
       },
       "format": {
         "title": "Switch to {format}?",
-        "body": "Your composition is refitted to the new format: cards keep their relative place and shrink if needed. You can undo it.",
-        "yes": "Change format"
+        "body": "Your composition is refitted to the new format: every item keeps its relative place and shrinks if needed. You can undo.",
+        "yes": "Change format",
+        "before": "Now: {format}",
+        "after": "After: {format}"
       },
       "formatName": {
         "3x4": "portrait 3:4",
@@ -5965,16 +6002,16 @@
         "restore": "Pick up"
       },
       "live": {
-        "selected": "{name} selected",
+        "selected": "Selected: {name}",
         "selectedMany": "{count, plural, one {# item selected} other {# items selected}}",
-        "moved": "{name} moved: {x}%, {y}%",
-        "movedMany": "{count} cards moved",
+        "moved": "{name}: position {x}%, {y}%",
+        "movedMany": "{count} items moved",
         "resized": "{name}: {value}% of the width",
         "rotated": "{name}: {value}°",
         "transformed": "{name}: {value}% of the width, {angle}°",
         "added": "{name} placed on the canvas",
-        "removed": "{name} removed",
-        "removedMany": "{count} cards removed",
+        "removed": "Removed: {name}",
+        "removedMany": "{count} items removed",
         "forward": "One layer up",
         "backward": "One layer down",
         "front": "Brought to front",
@@ -5985,12 +6022,241 @@
         "mount": "Mount: {mount}",
         "format": "Format: {format}",
         "theme": "Backdrop changed",
-        "draft": "Draft picked up"
+        "draft": "Draft picked up",
+        "locked": "{count, plural, one {Locked} other {# items locked}}",
+        "unlocked": "{count, plural, one {Unlocked} other {# items unlocked}}",
+        "ornamentAdded": "{name} placed on the canvas",
+        "ornamentEdited": "Ornament edited",
+        "template": "Template “{name}” applied",
+        "plane": "Layer {n}",
+        "aligned": "Aligned: {mode}",
+        "distributed": "Evenly spaced",
+        "sameSize": "Same size",
+        "flipped": "Mirrored"
       },
       "preview": {
         "device": "Preview screen",
         "phone": "Phone",
         "desktop": "Computer"
+      },
+      "lockedLabel": "{label}, locked",
+      "nodeName": {
+        "TEXT": "Label “{text}”",
+        "SEAL": "Seal {kanji} ({meaning})",
+        "WASHI": "Tape {name}",
+        "STICKER": "Sticker {name}"
+      },
+      "textSheet": {
+        "titleNew": "New label",
+        "titleEdit": "Edit the label",
+        "label": "Your text",
+        "placeholder": "My collection",
+        "counter": "{count} / {max}",
+        "hint": "One line, {max} characters at most. Every visitor will see it.",
+        "charset": "Unsupported characters: {chars}",
+        "tooLong": "{max} characters at most.",
+        "previewEmpty": "Your label will show here.",
+        "style": "Style",
+        "color": "Color",
+        "place": "Place",
+        "apply": "Apply",
+        "cancel": "Cancel"
+      },
+      "templates": {
+        "hint": "Arrange your cards in one go: places, sizes and mounts change, ornaments stay. You can undo.",
+        "empty": "Place some cards first: a template arranges them.",
+        "arrangements": "Arrangements",
+        "layouts": "Layouts",
+        "arrange": {
+          "grid": {
+            "name": "Grid",
+            "description": "All the same size, in rows."
+          },
+          "collage": {
+            "name": "Collage",
+            "description": "Scattered, slightly tilted, the first one bigger."
+          },
+          "fan": {
+            "name": "Fan",
+            "description": "A hand of cards around one pivot."
+          },
+          "pyramid": {
+            "name": "Pyramid",
+            "description": "One on top, then wider and wider rows."
+          },
+          "spiral": {
+            "name": "Spiral",
+            "description": "The first one in the middle, the others spiralling out, smaller and smaller."
+          }
+        },
+        "confirmTitle": "Apply “{name}”?",
+        "confirmBody": "{count, plural, one {Your card changes} other {Your # cards change}} place, size and mount (the backdrop's). Ornaments don't move. You can undo.",
+        "apply": "Apply"
+      },
+      "inspector": {
+        "title": "Inspector",
+        "none": "Select a card or an ornament to set its exact place.",
+        "format": "Format",
+        "cards": "Cards",
+        "ornaments": "Ornaments",
+        "count": "{count} / {max}",
+        "many": "{count} items selected",
+        "lockedHint": "Locked: it keeps its place, size and rotation.",
+        "fields": {
+          "x": "X (center)",
+          "y": "Y (center)",
+          "w": "Width",
+          "rot": "Rotation"
+        },
+        "plane": "Layer",
+        "of": "of {total}",
+        "alignCanvas": "On the canvas",
+        "mixed": "Mixed"
+      },
+      "ornaments": {
+        "title": "Ornaments",
+        "kinds": {
+          "TEXT": "Text",
+          "SEAL": "Seals",
+          "WASHI": "Washi",
+          "STICKER": "Stickers"
+        },
+        "hint": {
+          "TEXT": "Write a label, then place it wherever you like.",
+          "SEAL": "Pick a shape, then tap a kanji (or drag it onto the canvas).",
+          "WASHI": "Tap a tape to place it, or drag it onto the canvas.",
+          "STICKER": "Tap a sticker to place it, or drag it onto the canvas."
+        },
+        "count": "{count} / {max}",
+        "full": "{max} ornaments at most: remove one to place another.",
+        "soon": "Soon",
+        "lockedStyle": "{name}: coming soon",
+        "place": "Place {name}",
+        "cancel": "Cancel",
+        "apply": "Apply",
+        "text": {
+          "new": "New label",
+          "newIn": "New label: {family}",
+          "sample": "Kiraku",
+          "disabled": "Text labels are closed for now.",
+          "guest": "Labels are for registered accounts: link your account to Discord to write one."
+        },
+        "families": {
+          "dela-none": "Poster",
+          "shippori-washi": "Mincho on washi",
+          "shippori-lacquer": "Lacquer plate",
+          "zen-700-ribbon": "Ribbon",
+          "zen-500-washi": "Washi strip"
+        },
+        "tones": {
+          "shu": "Vermilion",
+          "ai": "Indigo",
+          "kin": "Gold",
+          "hisui": "Jade",
+          "sumi": "Ink",
+          "washi": "Paper"
+        },
+        "seal": {
+          "shape": "Shape",
+          "kanji": "Kanji",
+          "place": "Place the {kanji} seal: {meaning}",
+          "choose": "{kanji}: {meaning}",
+          "edit": "Edit the seal"
+        },
+        "washi": {
+          "edit": "Change the pattern"
+        },
+        "sticker": {
+          "soon": "Stickers are coming soon: their artwork is being made."
+        },
+        "styles": {
+          "text-dela-shu": "Poster · vermilion",
+          "text-dela-kin": "Poster · gold",
+          "text-dela-ai": "Poster · indigo",
+          "text-dela-hisui": "Poster · jade",
+          "text-mincho-washi": "Mincho on washi · ink",
+          "text-mincho-shu": "Mincho on washi · vermilion",
+          "text-mincho-urushi": "Lacquer plate · gold",
+          "text-zen-ribbon": "Ribbon · paper",
+          "text-zen-ai": "Washi strip · indigo",
+          "text-zen-sumi": "Washi strip · ink",
+          "text-zen-hisui": "Washi strip · jade",
+          "seal-maru-shu": "Round vermilion",
+          "seal-kaku-shu": "Square vermilion",
+          "seal-daen-shu": "Oval vermilion",
+          "seal-maru-kin": "Round gold",
+          "seal-kaku-sumi": "Square ink",
+          "washi-asanoha": "Asanoha (hemp leaf)",
+          "washi-seigaiha": "Seigaiha (waves)",
+          "washi-shippo": "Shippō (circles)",
+          "washi-ichimatsu": "Ichimatsu (checks)",
+          "washi-yagasuri": "Yagasuri (arrows)",
+          "washi-kikko": "Kikkō (tortoise)",
+          "washi-uroko": "Uroko (scales)",
+          "washi-sakura": "Sakura (blossom)",
+          "sticker-daruma": "Daruma",
+          "sticker-koi": "Koi carp",
+          "sticker-orizuru": "Paper crane",
+          "sticker-chochin": "Lantern",
+          "sticker-kitsune": "Fox mask",
+          "sticker-fuji": "Mount Fuji",
+          "sticker-uchiwa": "Hand fan",
+          "sticker-hanabi": "Fireworks",
+          "sticker-omamori": "Omamori",
+          "sticker-onigiri": "Onigiri"
+        },
+        "kanji": {
+          "love": "love",
+          "dream": "dream",
+          "heart": "heart",
+          "soul": "soul",
+          "strength": "strength",
+          "courage": "courage",
+          "sincerity": "sincerity",
+          "justice": "righteousness",
+          "bond": "bond",
+          "friend": "friend",
+          "fate": "fate",
+          "luck": "luck",
+          "fortune": "good fortune",
+          "happiness": "happiness",
+          "celebration": "celebration",
+          "harmony": "harmony",
+          "calm": "calm",
+          "way": "way",
+          "martial": "martial arts",
+          "samurai": "samurai",
+          "ninja": "ninja",
+          "sword": "sword",
+          "dragon": "dragon",
+          "tiger": "tiger",
+          "oni": "demon",
+          "fox": "fox",
+          "cat": "cat",
+          "crane": "crane",
+          "god": "deity",
+          "heaven": "heaven",
+          "sky": "sky",
+          "moon": "moon",
+          "star": "star",
+          "light": "light",
+          "darkness": "darkness",
+          "flame": "flame",
+          "water": "water",
+          "wind": "wind",
+          "thunder": "thunder",
+          "snow": "snow",
+          "flower": "flower",
+          "sakura": "cherry blossom",
+          "beauty": "beauty",
+          "king": "king",
+          "princess": "princess",
+          "oshi": "favourite",
+          "ultimate": "ultimate",
+          "eternity": "eternity",
+          "treasure": "treasure",
+          "spring": "spring"
+        }
       }
     },
     "themes": {

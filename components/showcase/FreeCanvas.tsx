@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { FreeComposition } from "@/lib/showcase/content";
+import type { FreeComposition, FreeShowcaseOrnament } from "@/lib/showcase/content";
 import { freeCardSizing } from "@/lib/showcase/free/formats";
 import { canvasRatio, mountVars, nodeVars } from "@/lib/showcase/free/render";
-import { FreeOrnament } from "./FreeOrnament";
+import { FreeOrnament, type OrnamentEdit } from "./FreeOrnament";
 import { CARD_RADIUS_PX, RarityHalo } from "./RarityHalo";
 import "./free-mounts.css";
 import "./showcase.css";
@@ -30,6 +30,7 @@ export function FreeCanvas({
   decor = false,
   listRef,
   slotRef,
+  ornamentEdit,
   children,
 }: {
   composition: FreeComposition;
@@ -41,6 +42,8 @@ export function FreeCanvas({
   decor?: boolean;
   listRef?: Ref<HTMLOListElement>;
   slotRef?: (index: number, el: HTMLLIElement | null) => void;
+  /** Compositeur : chaque ornement devient un bouton saisissable. */
+  ornamentEdit?: (ornament: FreeShowcaseOrnament) => OrnamentEdit;
   /** Par-dessus la toile, dans son cadre (bouton « Voir en grand »…) : jamais coupé par ses bords. */
   children?: ReactNode;
 }) {
@@ -86,7 +89,7 @@ export function FreeCanvas({
         {ornaments.length > 0 && (
           <div className="vt-forns">
             {ornaments.map((o) => (
-              <FreeOrnament key={o.id} ornament={o} />
+              <FreeOrnament key={o.id} ornament={o} edit={ornamentEdit?.(o)} />
             ))}
           </div>
         )}
