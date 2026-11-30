@@ -6,7 +6,7 @@
 import { normalizeAngle } from "./geometry";
 import { compositionKey, NEW_ORNAMENT_PREFIX, nodeKey, normalizeComposition, settle, type Composition, type FreeNode, type FreeOrnamentNode } from "./model";
 import type { MountId } from "./ornaments";
-import { appendCards } from "./placement";
+import { appendCards, appendCardsAt } from "./placement";
 
 export const HISTORY_LIMIT = 100;
 export const MERGE_WINDOW_MS = 1000;
@@ -39,7 +39,8 @@ export type EditorAction =
   | { type: "rotate"; delta: number; at: number }
   /** Fin d'un geste : la géométrie de chaque nœud touché. */
   | { type: "commit"; nodes: readonly NodeGeometry[] }
-  | { type: "addCards"; cardIds: readonly string[]; mount: MountId; seed?: number }
+  /** Cartes ajoutées au-dessus des autres : placées automatiquement, ou déposées au point `at` (pb) ; sélectionnées. */
+  | { type: "addCards"; cardIds: readonly string[]; mount: MountId; seed?: number; at?: { x: number; y: number } }
   | { type: "addOrnament"; node: Omit<FreeOrnamentNode, "id"> }
   | { type: "updateOrnament"; key: string; patch: Partial<Pick<FreeOrnamentNode, "style" | "text" | "flip">> }
   | { type: "setMount"; mount: MountId }
@@ -168,7 +169,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return change(state, { format: comp.format, nodes });
     }
     case "addCards": {
-      const next = appendCards(comp, action.cardIds, action.mount, action.seed ?? comp.nodes.length);
+      const next = action.at
+        ? appendCardsAt(comp, action.cardIds, action.mount, action.at)
+        : appendCards(comp, action.cardIds, action.mount, action.seed ?? comp.nodes.length);
       const added = next.nodes.slice(comp.nodes.length).map((n, i) => nodeKey(n, comp.nodes.length + i));
       return change(state, next, undefined, added.length > 0 ? added : state.selection);
     }

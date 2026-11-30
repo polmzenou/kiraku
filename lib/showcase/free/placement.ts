@@ -114,6 +114,26 @@ export function placeNewCards(
   return out;
 }
 
+/** Décalage (pb) entre deux cartes déposées ensemble au même point. */
+const DROP_STEP = 250;
+
+/**
+ * Cartes déposées au point `at` (pb, centre de la première), au-dessus des autres, à la largeur par défaut du format ;
+ * les suivantes en léger escalier. Une carte déjà posée n'est pas doublée.
+ */
+export function appendCardsAt(comp: Composition, cardIds: readonly string[], mount: MountFor, at: { x: number; y: number }): Composition {
+  const present = new Set(comp.nodes.flatMap((n) => (n.kind === "card" ? [n.cardId] : [])));
+  const fresh = [...new Set(cardIds)].filter((id) => !present.has(id));
+  const w = defaultCardWidth(comp.format);
+  const added: FreeCardNode[] = fresh.map((cardId, i) =>
+    settle(
+      { kind: "card", cardId, x: at.x + i * DROP_STEP, y: at.y + i * DROP_STEP, w, rot: 0, mount: typeof mount === "function" ? mount(i) : mount },
+      comp.format,
+    ),
+  );
+  return { format: comp.format, nodes: [...comp.nodes, ...added] };
+}
+
 /**
  * Cartes ajoutées au-dessus des autres, placées par placeNewCards ; une carte déjà posée n'est pas doublée.
  * `mount` : monture de chaque nouvelle carte (la même pour toutes, ou selon son rang parmi les ajoutées).
