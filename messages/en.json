@@ -1033,6 +1033,7 @@
     "noBonus": "no golden or divine pack",
     "possible": "possible characters",
     "featuredLeft": "until a guaranteed featured card",
+    "eventLeft": "until a guaranteed {event, select, noel {Christmas} halloween {Halloween} other {Easter}} card",
     "composition": "Contents",
     "slot": "Card {n}: {rarity} or better",
     "slotExact": "Card {n}: {rarity}",
@@ -1040,6 +1041,8 @@
     "chanceRow": "{rarity} or better: {value}",
     "featuredChance": "Featured",
     "featuredRow": "At least one featured card: {value}",
+    "eventChance": "{event, select, noel {Christmas} halloween {Halloween} other {Easter}} card",
+    "eventRow": "At least one {event, select, noel {Christmas} halloween {Halloween} other {Easter}} card: {value}",
     "filter": "AniList filter",
     "filterText": {
       "none": "No filter",
@@ -1180,6 +1183,7 @@
     "featuredPityTriggered": "Featured pity",
     "pityLine": "Mythic guaranteed in {count, plural, one {# booster} other {# boosters}}",
     "featuredLine": "Featured card guaranteed in {count, plural, one {# booster} other {# boosters}}",
+    "eventLine": "{event, select, noel {Christmas} halloween {Halloween} other {Easter}} card guaranteed in {count, plural, one {# pack} other {# packs}}",
     "goldenLine": "{count, plural, one {Your next pack is golden} other {Golden pack in # boosters}}",
     "spent": "{amount, number} Zeni spent",
     "openAnother": "Open another",
@@ -1233,6 +1237,12 @@
       "compliance": "Compliance"
     },
     "users": {
+    "copyDelete": "Delete this copy",
+    "copyDeleteConfirm": "This copy will be permanently deleted. The player will be notified. Discoveries and achievements remain. Enter a reason in the player editor.",
+    "copyDeleteAuction": "Auction cancelled (scheduled end: {date}): {amount} Zeni refunded to {name}.",
+    "copyDeleteExpedition": "Removed from expedition {id}, which continues with its original chances and rewards.",
+    "copyDeleteCasino": "The coin flip table will be cancelled.",
+    "copyDeleteShowcases": "Removed from {count} showcase(s).",
       "title": "User management",
       "intro": "Find a player to manage their account, Zeni, cards, boosters and progress. Every change is recorded in the admin log.",
       "search": "Find a player",
@@ -1421,6 +1431,7 @@
         "USER_BANNERPITY": "Featured pity",
         "USER_CARD": "Card collection",
         "USER_COPYHERITAGE": "Copy prestige",
+        "USER_COPYDELETE": "Copy deleted",
         "USER_COPYENGRAVING": "Copy engraving",
         "USER_DISCOVERIES": "Catalog discoveries",
         "USER_SESSIONS": "Session sign-out",
@@ -1434,6 +1445,8 @@
         "USER_NETWORK_AUTO": "Ban following the device"
       },
       "errors": {
+      "COPY_CHANGED": "This copy changed in the meantime. Reload the page and try again.",
+      "COPY_IN_BATTLE": "This copy is in battle. Try again after the battle.",
         "FORBIDDEN": "Access denied: administrator permissions are required.",
         "INVALID": "Invalid values. Check the fields and reason.",
         "RATE_LIMITED": "Too many changes. Wait a minute.",
@@ -1839,6 +1852,7 @@
       "addSlot": "Add a card",
       "removeSlot": "Remove card {n}",
       "ratesTotal": "Total: {total, number}",
+      "ratesEventHint": "Holiday rarities (Christmas, Halloween, Easter) stay at 0 here: their weight is set on their holiday pack (Booster types, \"Event cards\" section).",
       "invalid": "Some values are out of range: fix them before saving.",
       "preview": "Impact preview",
       "metric": "Metric",
@@ -2071,6 +2085,10 @@
       },
       "focus": "Series focus",
       "focusHint": "Cards from these series drop more often; the rest of the pool can still be drawn.",
+      "eventCards": "Event cards",
+      "eventCardsHint": "Holiday pack: weight of each drawn card out of ~100,000 (165 ≈ 2% per 4-card pack). Holiday cards only enter packs that give them a weight; 0 everywhere = ordinary pack. The pack stays hidden until a card of its holiday is published.",
+      "eventPity": "Holiday card guaranteed on the Nth pack without one (0 = never)",
+      "eventPityHint": "Counter per player and per pack.",
       "focusEmpty": "Pick at least one series.",
       "focusSearch": "Add a series",
       "focusCards": "{count, plural, one {# card} other {# cards}}",
@@ -2100,7 +2118,10 @@
         "kinpaku": "Kinpaku (gold squares, Gold)",
         "shuchusen": "Shūchūsen (speed lines, Manga Rare)",
         "hitodama": "Hitodama (wisps, Spirit)",
-        "prisme": "Prism (holographic, Xtreme Rare)"
+        "prisme": "Prism (holographic, Xtreme Rare)",
+        "yukiwa": "Yukiwa (snow crystals, Christmas)",
+        "kumonosu": "Kumonosu (spider web, Halloween)",
+        "mizutama": "Mizutama (pastel dots, Easter)"
       }
     },
     "banners": {
@@ -3776,12 +3797,20 @@
       "intro": "Settings that belong to no module. The required terms version changes when you publish the terms (Legal pages).",
       "gameSection": "Game",
       "accountSection": "Players' rights over their data",
+      "christmasHat": {
+        "auto": "Automatic: the whole month of December",
+        "on": "Always shown",
+        "off": "Never shown"
+      },
       "keys": {
         "economy": {
           "startingZeni": "Starting Zeni"
         },
         "game": {
           "timeZone": "Game time zone"
+        },
+        "decor": {
+          "christmasHat": "Christmas hat on the logo"
         },
         "catalog": {
           "newCardHours": "Card “New” badge (hours)"
@@ -3815,6 +3844,9 @@
         },
         "game": {
           "timeZone": "IANA name, for example Europe/Paris: mission days and birthdays."
+        },
+        "decor": {
+          "christmasHat": "Small hat on the 気楽 seal in the header, the side bar, the footer and the sign-in pages."
         },
         "catalog": {
           "newCardHours": "How long the latest card release keeps its badge, from its last publication. 0: never shown."
@@ -3991,6 +4023,7 @@
       "rarityKeyShown": "Key: {key}",
       "sortOrder": "Rarity order (ascending)",
       "rarityWeight": "Global draw weight",
+      "eventRateHint": "Holiday rarity: never a global weight (it would drop from the Standard pack). Its weight is set on its holiday pack, in Booster types.",
       "recycleValue": "Zeni per recycled duplicate",
       "keywords": "Number of battle passives",
       "gifts": "Allow gifts",
@@ -4268,6 +4301,7 @@
       "scenario": "End of the pull",
       "hint": "Pick 1, 5 or 10 boosters under the pack. The aurora only shows when the stack holds a Mythic or better. Without a published card, a rarity shows on another card for the test.",
       "scenarios": {
+        "event": "Event",
         "all": "Mythic + AR + Gold",
         "mythic": "Mythic",
         "ar": "AR",
@@ -4933,13 +4967,14 @@
     },
     "prestige": {
       "title": "Prestige",
-      "intro": "Endgame: a player who owns a share of every rarity can be reborn. They recycle their collection for Zeni, keep their heirlooms and gain a prestige level. From prestige 1, their openings can engrave numbered editions.",
+      "intro": "Endgame: a player who owns enough cards of every rarity can be reborn. They recycle their collection for Zeni, keep their heirlooms and gain a prestige level. From prestige 1, their openings can engrave numbered editions.",
       "statusOn": "Open: players have access.",
       "statusOff": "Off: only the team sees the page (preview), no button on profiles.",
       "openPage": "Open the page",
       "rebirthSection": "Rebirth",
       "printingSection": "Engraved editions",
       "unset": "unset",
+      "publishedOf": "out of {count, number} published",
       "tierUpTo": "Up to (raw Zeni)",
       "tierPct": "Share paid (%)",
       "removeTier": "Remove",
@@ -4948,7 +4983,7 @@
       "keys": {
         "enabled": "Prestige open to players",
         "staffLiveWhenDisabled": "Staff: real rebirth and consecration while prestige is off",
-        "requiredPercent": "Access threshold per rarity (%)",
+        "requiredCount": "Access threshold per rarity (number of cards)",
         "keepSlots": "Heirlooms kept",
         "minDaysBetween": "Days between two rebirths",
         "maxCopies": "Most copies allowed to be reborn",
@@ -4971,7 +5006,7 @@
       "hints": {
         "enabled": "Off: 404 for players, preview for the team, no \"Evolve\" button. Roman numerals already earned stay visible.",
         "staffLiveWhenDisabled": "Yes (as until now): ADMIN and DEV are really reborn and really consecrate even while off (collection recycled, Zeni and booster granted, global rank taken). No: preview and summary only, no button; trials then happen on a local database.",
-        "requiredPercent": "Share of the rarity's published cards the player must own (rounded up). Empty: rarity ignored; 0: ignored too.",
+        "requiredCount": "Number of distinct cards of the rarity the player must own. Above the published cards, the whole rarity is required. Empty: rarity ignored; 0: ignored too.",
         "keepSlots": "Copies the player keeps at rebirth; each gains one heritage level.",
         "minDaysBetween": "0: no wait between two rebirths.",
         "maxCopies": "Above this, the player must recycle duplicates first: the rebirth runs in a single transaction.",
@@ -4999,7 +5034,8 @@
         "published": "Published",
         "required": "Required",
         "players": "Players at threshold",
-        "requiredValue": "{count} ({pct}%)",
+        "requiredValue": "{count, number} ({pct}%)",
+        "requiredCapped": "{count, number}: all of them (setting capped)",
         "unset": "Missing from the setting, so ignored: {rarities}.",
         "closest": "Closest:"
       },
@@ -6911,6 +6947,10 @@
     "offer": "Gift"
   },
   "notifications": {
+    "teamCardRemoved": "The team removed {card} from your collection.",
+    "removedAuction": "The auction was cancelled and the highest bid refunded.",
+    "removedExpedition": "The card left your expedition, which continues with its original chances and rewards.",
+    "removedCasino": "The coin flip table was cancelled.",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
@@ -9612,7 +9652,7 @@
     },
     "access": {
       "title": "How to get there",
-      "intro": "Own a share of every rarity. The mark shows the threshold.",
+      "intro": "Own enough cards of every rarity. The mark shows the threshold.",
       "met": "✓",
       "missing": "−{count}",
       "blockersTitle": "Before your rebirth",

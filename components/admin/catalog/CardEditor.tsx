@@ -9,6 +9,8 @@ import type { CatalogScope } from "@/lib/admin/roles";
 import type { OddsScenario } from "@/lib/catalog/card-odds";
 import { CARD_IMAGE_LIMIT, CARD_IMAGE_TYPES } from "@/lib/catalog/media";
 import { suggestedStats } from "@/lib/catalog/tiers";
+import { isEventRarity } from "@/lib/catalog/rarity";
+import { admitsRarity, parseRateOverrides } from "@/lib/boosters/events";
 import { localize, parseLocalized } from "@/lib/boosters/types";
 import type { CatalogEditorOptions, LinkedCard } from "@/server/catalog/admin-queries";
 import { Field, TextField, SelectField, NumberField, OptionalNumberField, inputClass } from "../fields";
@@ -60,7 +62,7 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
   const uploaded = useRef<{ file: File; url: string } | null>(null), uploadedCutout = useRef<{ file: File; url: string } | null>(null);
   const rarity = options.rarities.find((r) => r.key === draft.rarity);
   const variantRequired = Boolean(rarity?.variantRequired);
-  const variantRarities = options.rarities.filter((r) => r.variantRequired);
+  const variantRarities = options.rarities.filter((r) => r.variantRequired || isEventRarity(r.key));
   const median = suggestedStats(draft.rarity, options.rarities, options.medians);
   useEffect(() => {
     if (!file) return;
@@ -232,7 +234,7 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
         <Section id="distribution" title={t("distribution")}>
           <NumberField label={t("dropWeight")} hint={t("weightHint")} value={draft.dropWeight} min={0} max={1_000_000} onChange={(dropWeight) => update({ dropWeight })} />
           {draft.variantOfId && <label className="mt-4 flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-5" checked={draft.boosterExclusive} onChange={(e) => update({ boosterExclusive: e.target.checked })} /><span><span className="font-bold">{t("boosterExclusive")}</span><span className="block text-xs text-text-muted">{t(draft.boosterExclusive ? "boosterExclusiveOn" : "boosterExclusiveOff")}</span></span></label>}
-          <fieldset className="mt-4"><legend className="mb-2 text-sm font-bold">{t(draft.variantOfId && !draft.boosterExclusive ? "boostersExtra" : "boosters")}</legend>{!draft.boosterExclusive && <p className="mb-2 text-xs text-text-muted">{t("boostersAutoHint")}</p>}<div className="grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2">{options.boosters.map((b) => <label key={b.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.boosterIds.includes(b.id)} onChange={(e) => update({ boosterIds: e.target.checked ? [...draft.boosterIds, b.id] : draft.boosterIds.filter((id) => id !== b.id) })} />{localize(parseLocalized(b.name, b.slug), locale)}{!b.active && ` (${t("inactive")})`}{b.includeCustom && !draft.boosterExclusive && <span className="text-xs text-text-muted">· {t("boosterAuto")}</span>}</label>)}</div></fieldset>
+          <fieldset className="mt-4"><legend className="mb-2 text-sm font-bold">{t(draft.variantOfId && !draft.boosterExclusive ? "boostersExtra" : "boosters")}</legend>{!draft.boosterExclusive && <p className="mb-2 text-xs text-text-muted">{t("boostersAutoHint")}</p>}<div className="grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2">{options.boosters.map((b) => <label key={b.id} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.boosterIds.includes(b.id)} onChange={(e) => update({ boosterIds: e.target.checked ? [...draft.boosterIds, b.id] : draft.boosterIds.filter((id) => id !== b.id) })} />{localize(parseLocalized(b.name, b.slug), locale)}{!b.active && ` (${t("inactive")})`}{b.includeCustom && !draft.boosterExclusive && admitsRarity(draft.rarity, parseRateOverrides(b.rateOverrides)) && <span className="text-xs text-text-muted">· {t("boosterAuto")}</span>}</label>)}</div></fieldset>
           <div className="mt-5 border-t border-border pt-4"><h4 className="mb-3 font-bold">{t("odds")}</h4><SelectField label={t("scenario")} value={scenario} onChange={setScenario} options={["normal", "golden", "divine", "pity"].map((v) => ({ value: v as OddsScenario, label: t(v as "normal") }))} />
             <label className="mt-3 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={featuredPity} onChange={(e) => setFeaturedPity(e.target.checked)} />{t("featuredPity")}</label>
             <p className="mt-2 text-xs text-text-muted">{t("oddsHint")}</p>

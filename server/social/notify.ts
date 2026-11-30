@@ -15,6 +15,7 @@ import type {
   ReferralRewardPayload,
   SealedPayload,
   TeamGiftPayload,
+  TeamCardRemovedPayload,
   TradePayload,
 } from "@/lib/social/notifications";
 import type { Tx } from "./lock";
@@ -31,6 +32,7 @@ type NewNotification = {
     | TradePayload
     | ListingPayload
     | TeamGiftPayload
+    | TeamCardRemovedPayload
     | SealedPayload
     | CoinFlipPayload
     | ExpeditionPayload

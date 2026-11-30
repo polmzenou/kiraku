@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useDeferredValue, useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import type { DrawRules } from "@/lib/boosters/draw";
 import { boosterChances, dropRates, mythicsPerDay } from "@/lib/boosters/odds";
-import { type Rarity } from "@/lib/catalog/rarity";
+import { isEventRarity, type Rarity } from "@/lib/catalog/rarity";
 import {
   boosterSettingsSchema,
   changedKeys,
@@ -263,7 +263,8 @@ export function BoosterSettingsForm({ initial }: { initial: BoosterSettings }) {
           <div className="flex flex-col gap-2">
             <span className="text-sm">{t("fields.rates")}</span>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {[...RARITIES].reverse().map((r) => (
+              {/* Raretés d'événement : toujours 0 ici, leur poids se règle sur le sachet de leur fête */}
+              {[...RARITIES].filter((r) => !isEventRarity(r)).reverse().map((r) => (
                 <NumberField
                   key={r}
                   label={
@@ -283,6 +284,7 @@ export function BoosterSettingsForm({ initial }: { initial: BoosterSettings }) {
               ))}
             </div>
             <span className="text-xs text-text-muted">{t("ratesTotal", { total: ratesTotal })}</span>
+            <span className="text-xs text-text-muted">{t("ratesEventHint")}</span>
           </div>
         </Fieldset>
 

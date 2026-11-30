@@ -150,6 +150,14 @@ export function featuredBoosterChance(
   return 1 - floors.reduce((none, f) => none * (1 - featuredSlotChance(rates, f, input)), 1);
 }
 
+/** P(au moins une carte d'une des raretés demandées), sans inclure les raretés supérieures. */
+export function rarityBoosterChance(rates: RarityRates, floors: readonly Rarity[], rarities: readonly string[], counts?: PoolCounts): number {
+  return 1 - floors.reduce((none, floor) => {
+    const slot = slotDistribution(rates, floor, counts);
+    return none * (1 - rarities.reduce((sum, r) => sum + (slot[r] ?? 0), 0));
+  }, 1);
+}
+
 /** Au-delà, la pitié est considérée hors d'atteinte (seuil désactivé). */
 const MAX_PITY_STATES = 100_000;
 

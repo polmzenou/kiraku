@@ -2,6 +2,7 @@ import { rarityKeySchema } from "@/lib/catalog/definitions";
 import { z } from "@/lib/zod";
 import { type Rarity } from "@/lib/catalog/rarity";
 import { boostRates, type DrawRules } from "./draw";
+import { withOverrides, type RateOverrides } from "./events";
 import type { PoolFilter } from "./pool-filter";
 
 // Types de boosters (modèle BoosterType) : familles, thème du sachet, prix et disponibilité.
@@ -51,9 +52,10 @@ export const BOOSTER_SHAPES = ["SACHET", "POCHIBUKURO", "JUBAKO"] as const;
 export type BoosterShape = (typeof BOOSTER_SHAPES)[number];
 
 /**
- * Motifs traditionnels (wagara) dessinés en CSS (classes .wagara-*), plus or, nacre et uni. Les sept
- * derniers sont les matières des boosters garantis, une par rareté de variante (BR, AR, VR, Gold, MR,
- * Esprit, XR) : aura, reflet et étiquette assortis, choisissables pour tout booster.
+ * Motifs traditionnels (wagara) dessinés en CSS (classes .wagara-*), plus or, nacre et uni. Après « none », les sept
+ * matières des boosters garantis, une par rareté de variante (BR, AR, VR, Gold, MR, Esprit, XR) : aura, reflet et
+ * étiquette assortis, choisissables pour tout booster. Puis les motifs des sachets de fête : yukiwa (cristaux de neige,
+ * Noël), kumonosu (toile d'araignée, Halloween), mizutama (pois pastel, Pâques).
  */
 export const WAGARA = [
   "asanoha",
@@ -76,6 +78,9 @@ export const WAGARA = [
   "shuchusen",
   "hitodama",
   "prisme",
+  "yukiwa",
+  "kumonosu",
+  "mizutama",
 ] as const;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -144,6 +149,11 @@ export type BoosterTypeView = {
   rateBoostFrom: Rarity | null;
   /** Booster garanti : la dernière carte est toujours de cette rareté (null pour les autres types). */
   guaranteed: Rarity | null;
+  /**
+   * Poids propres des raretés d'événement (Noël, Halloween, Pâques), à la place du réglage global (toujours 0 pour
+   * elles). Une carte d'événement n'entre que dans le pool d'un type qui lui donne un poids (lib/boosters/events.ts).
+   */
+  rateOverrides: RateOverrides;
   featuredCardIds: string[];
   featuredRate: number;
   featuredPity: number;
@@ -182,15 +192,18 @@ export function effectiveSlotFloors(own: readonly Rarity[], global: readonly Rar
   return own.length > 0 ? [...own] : [...global];
 }
 
-/** Règles de tirage d'un type : ses planchers effectifs et ses taux, boostés s'il en a un. */
+/**
+ * Règles de tirage d'un type : ses planchers effectifs et ses taux (poids propres des raretés d'événement, puis boost
+ * s'il en a un).
+ */
 export function typeDrawRules(
-  type: Pick<BoosterTypeView, "slotFloors" | "rateBoost" | "rateBoostFrom">,
+  type: Pick<BoosterTypeView, "slotFloors" | "rateBoost" | "rateBoostFrom"> & { rateOverrides?: RateOverrides },
   global: DrawRules,
 ): DrawRules {
   return {
     ...global,
     slotFloors: effectiveSlotFloors(type.slotFloors, global.slotFloors),
-    rates: boostRates(global.rates, type.rateBoostFrom, type.rateBoost, global.rarities),
+    rates: boostRates(withOverrides(global.rates, type.rateOverrides), type.rateBoostFrom, type.rateBoost, global.rarities),
   };
 }
 

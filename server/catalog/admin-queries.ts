@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { parseAppearance } from "@/lib/catalog/appearance";
+import { isEventRarity } from "@/lib/catalog/rarity";
 import { blankCard, type CardDraft } from "@/lib/catalog/admin-form";
 import { parseAdminCatalogParams, type AdminCatalogParams } from "@/lib/catalog/admin-list";
 import { normalizeSearch } from "@/lib/catalog/search";
@@ -95,7 +96,7 @@ async function statMedians() {
 export async function catalogEditorOptions() {
   const [rarities, boosters, medians] = await Promise.all([
     getRarityDefinitions(),
-    prisma.boosterType.findMany({ orderBy: [{ family: "asc" }, { sortOrder: "asc" }], select: { id: true, slug: true, name: true, active: true, includeCustom: true } }),
+    prisma.boosterType.findMany({ orderBy: [{ family: "asc" }, { sortOrder: "asc" }], select: { id: true, slug: true, name: true, active: true, includeCustom: true, rateOverrides: true } }),
     statMedians(),
   ]);
   return { rarities, boosters, medians, storageConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN && process.env.BLOB_PUBLIC_HOST) };
@@ -138,7 +139,7 @@ export async function catalogEditorDraft(id: string, duplicate = false): Promise
  */
 export async function catalogVariantDraft(baseId: string, rarity: string): Promise<CardDraft | null> {
   const [base, definitions] = await Promise.all([catalogEditorDraft(baseId, true), getRarityDefinitions()]);
-  if (!base || !definitions.some((r) => r.key === rarity && r.variantRequired)) return null;
+  if (!base || !definitions.some((r) => r.key === rarity && (r.variantRequired || isEventRarity(r.key)))) return null;
   const root = await prisma.card.findUnique({ where: { id: baseId }, select: { variantOfId: true } });
   if (root?.variantOfId) return null;
   return { ...base, rarity, imageUrl: "", appearance: {}, variantOfId: baseId, formName: null };

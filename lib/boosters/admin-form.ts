@@ -1,5 +1,6 @@
 import { rarityKeySchema } from "@/lib/catalog/definitions";
 import { z } from "@/lib/zod";
+import { eventRaritiesOf, rateOverridesSchema } from "./events";
 import { poolFilterSchema, type PoolFilter } from "./pool-filter";
 import {
   BOOSTER_FAMILIES,
@@ -57,6 +58,8 @@ export const boosterTypeFormSchema = z
     featuredCardIds: z.array(z.string().min(1).max(40)).max(50),
     featuredRate: z.number().int().min(0).max(10_000),
     featuredPity: z.number().int().min(0).max(10_000),
+    /** Sachet de fête : poids propres des raretés d'événement (Noël, Halloween, Pâques) ; vide = aucune carte de fête. */
+    rateOverrides: rateOverridesSchema.default({}),
     /** Focus série : œuvres mises en avant (ids AniList). */
     focusSeriesIds: z.array(z.number().int().positive()).max(MAX_FOCUS_SERIES),
     minPoolSize: z.number().int().min(1).max(10_000).nullable(),
@@ -71,7 +74,12 @@ export const boosterTypeFormSchema = z
   })
   // Un Focus série met au moins une œuvre en avant, et finit toujours (compte à rebours affiché)
   .refine((v) => v.kind !== "FOCUS" || v.focusSeriesIds.length > 0, { message: "Au moins une série", path: ["focusSeriesIds"] })
-  .refine((v) => v.kind !== "FOCUS" || v.endsAt !== null, { message: "Date de fin obligatoire", path: ["endsAt"] });
+  .refine((v) => v.kind !== "FOCUS" || v.endsAt !== null, { message: "Date de fin obligatoire", path: ["endsAt"] })
+  // Les cartes de la fête passent par la pitié vedette : une bannière ou un Focus la partagerait avec leurs vedettes
+  .refine((v) => (v.kind !== "BANNER" && v.kind !== "FOCUS") || eventRaritiesOf(v.rateOverrides).length === 0, {
+    message: "Pas de cartes de fête dans une bannière ou un Focus",
+    path: ["rateOverrides"],
+  });
 
 export type BoosterTypeForm = z.infer<typeof boosterTypeFormSchema>;
 
@@ -100,6 +108,7 @@ export function formFromType(type: BoosterTypeView): BoosterTypeForm {
     featuredCardIds: type.featuredCardIds,
     featuredRate: type.featuredRate,
     featuredPity: type.featuredPity,
+    rateOverrides: type.rateOverrides,
     focusSeriesIds: type.focusSeriesIds,
     minPoolSize: type.minPoolSize,
     startsAt: type.startsAt?.toISOString() ?? null,
@@ -133,6 +142,7 @@ export function newBannerForm(): BoosterTypeForm {
     featuredCardIds: [],
     featuredRate: 5000,
     featuredPity: 100,
+    rateOverrides: {},
     focusSeriesIds: [],
     minPoolSize: null,
     startsAt: null,
@@ -172,6 +182,7 @@ export function newFocusForm(now = new Date()): BoosterTypeForm {
     featuredCardIds: [],
     featuredRate: 4000,
     featuredPity: 30,
+    rateOverrides: {},
     focusSeriesIds: [],
     minPoolSize: null,
     startsAt: null,

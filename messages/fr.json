@@ -1033,6 +1033,7 @@
     "noBonus": "ni doré ni divin",
     "possible": "persos possibles",
     "featuredLeft": "avant une vedette garantie",
+    "eventLeft": "avant une carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}} garantie",
     "composition": "Composition",
     "slot": "Carte {n} : {rarity} ou mieux",
     "slotExact": "Carte {n} : {rarity}",
@@ -1040,6 +1041,8 @@
     "chanceRow": "{rarity} ou mieux : {value}",
     "featuredChance": "Vedette",
     "featuredRow": "Au moins une vedette : {value}",
+    "eventChance": "Carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}}",
+    "eventRow": "Au moins une carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}} : {value}",
     "filter": "Filtre AniList",
     "filterText": {
       "none": "Aucun filtre",
@@ -1180,6 +1183,7 @@
     "featuredPityTriggered": "Pitié vedette",
     "pityLine": "Mythique garantie dans {count, plural, one {# booster} other {# boosters}}",
     "featuredLine": "Vedette garantie dans {count, plural, one {# booster} other {# boosters}}",
+    "eventLine": "Carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}} garantie dans {count, plural, one {# sachet} other {# sachets}}",
     "goldenLine": "{count, plural, one {Le prochain sachet est doré} other {Sachet doré dans # boosters}}",
     "spent": "{amount, number} Zeni dépensés",
     "openAnother": "Ouvrir un autre",
@@ -1233,6 +1237,12 @@
       "compliance": "Conformité"
     },
     "users": {
+    "copyDelete": "Supprimer cet exemplaire",
+    "copyDeleteConfirm": "Cet exemplaire sera supprimé définitivement. Le joueur sera prévenu. Les découvertes et succès restent acquis. Renseigne le motif dans la fiche du joueur.",
+    "copyDeleteAuction": "Vente annulée (fin prévue : {date}) : {amount} Zeni rendus à {name}.",
+    "copyDeleteExpedition": "Retirée de l’expédition {id}, qui continue avec ses chances et gains de départ.",
+    "copyDeleteCasino": "La table de pile ou face sera annulée.",
+    "copyDeleteShowcases": "Retirée de {count} vitrine(s).",
       "title": "Gestion des utilisateurs",
       "intro": "Recherche un joueur pour gérer son compte, ses Zeni, ses cartes, ses boosters et sa progression. Chaque modification est tracée dans le journal admin.",
       "search": "Rechercher un joueur",
@@ -1421,6 +1431,7 @@
         "USER_BANNERPITY": "Pitié vedette",
         "USER_CARD": "Collection de cartes",
         "USER_COPYHERITAGE": "Prestige d'un exemplaire",
+        "USER_COPYDELETE": "Suppression d’un exemplaire",
         "USER_COPYENGRAVING": "Gravure d'un exemplaire",
         "USER_DISCOVERIES": "Catalogue découvert",
         "USER_SESSIONS": "Déconnexion des sessions",
@@ -1434,6 +1445,8 @@
         "USER_NETWORK_AUTO": "Ban qui suit l'appareil"
       },
       "errors": {
+      "COPY_CHANGED": "Cet exemplaire a changé entre-temps. Recharge la fiche et réessaie.",
+      "COPY_IN_BATTLE": "Cet exemplaire est en combat. Réessaie après le combat.",
         "FORBIDDEN": "Accès refusé : les droits administrateur sont requis.",
         "INVALID": "Valeurs refusées. Vérifie les champs et le motif.",
         "RATE_LIMITED": "Trop de modifications : attends une minute.",
@@ -1839,6 +1852,7 @@
       "addSlot": "Ajouter une carte",
       "removeSlot": "Retirer la carte {n}",
       "ratesTotal": "Total : {total, number}",
+      "ratesEventHint": "Les raretés des fêtes (Noël, Halloween, Pâques) restent à 0 ici : leur poids se règle sur le sachet de leur fête (Types de boosters, section « Cartes d'événement »).",
       "invalid": "Certaines valeurs sont hors limites : corrige-les avant d'enregistrer.",
       "preview": "Aperçu de l'impact",
       "metric": "Indicateur",
@@ -2071,6 +2085,10 @@
       },
       "focus": "Focus série",
       "focusHint": "Les cartes de ces œuvres sortent plus souvent ; le reste du pool reste tirable.",
+      "eventCards": "Cartes d'événement",
+      "eventCardsHint": "Sachet de fête : poids de chaque carte tirée sur ~100 000 (165 ≈ 2 % par sachet de 4 cartes). Les cartes de la fête n'entrent que dans les sachets qui leur donnent un poids ; 0 partout = sachet ordinaire. Le sachet reste caché tant qu'aucune carte de sa fête n'est publiée.",
+      "eventPity": "Carte de la fête garantie au N-ième sachet sans (0 = jamais)",
+      "eventPityHint": "Compteur propre à chaque joueur et à ce sachet.",
       "focusEmpty": "Choisis au moins une série.",
       "focusSearch": "Ajouter une série",
       "focusCards": "{count, plural, one {# carte} other {# cartes}}",
@@ -2100,7 +2118,10 @@
         "kinpaku": "Kinpaku (carrés d'or, Gold)",
         "shuchusen": "Shūchūsen (lignes de vitesse, Manga Rare)",
         "hitodama": "Hitodama (lueurs, Esprit)",
-        "prisme": "Prisme (holographique, Xtreme Rare)"
+        "prisme": "Prisme (holographique, Xtreme Rare)",
+        "yukiwa": "Yukiwa (cristaux de neige, Noël)",
+        "kumonosu": "Kumonosu (toile d'araignée, Halloween)",
+        "mizutama": "Mizutama (pois pastel, Pâques)"
       }
     },
     "banners": {
@@ -3776,12 +3797,20 @@
       "intro": "Réglages qui n'appartiennent à aucun module. La version exigée des CGU se change en publiant les CGU (Pages légales).",
       "gameSection": "Jeu",
       "accountSection": "Droits des joueurs sur leurs données",
+      "christmasHat": {
+        "auto": "Automatique : tout le mois de décembre",
+        "on": "Toujours affiché",
+        "off": "Jamais affiché"
+      },
       "keys": {
         "economy": {
           "startingZeni": "Zeni de départ"
         },
         "game": {
           "timeZone": "Fuseau horaire du jeu"
+        },
+        "decor": {
+          "christmasHat": "Bonnet de Noël sur le logo"
         },
         "catalog": {
           "newCardHours": "Badge « Nouveau » des cartes (heures)"
@@ -3815,6 +3844,9 @@
         },
         "game": {
           "timeZone": "Nom IANA, par exemple Europe/Paris : jours des missions et anniversaires."
+        },
+        "decor": {
+          "christmasHat": "Petit bonnet sur le sceau 気楽 de l'en-tête, de la barre latérale, du pied de page et des pages de connexion."
         },
         "catalog": {
           "newCardHours": "Durée du badge sur la dernière sortie de cartes, à partir de sa dernière publication. 0 : jamais affiché."
@@ -3991,6 +4023,7 @@
       "rarityKeyShown": "Clé : {key}",
       "sortOrder": "Ordre de rareté (croissant)",
       "rarityWeight": "Poids global de tirage",
+      "eventRateHint": "Rareté d'une fête : jamais de poids global (elle sortirait du Standard). Son poids se règle sur le sachet de sa fête, dans Types de boosters.",
       "recycleValue": "Zeni par doublon recyclé",
       "keywords": "Nombre de passifs en combat",
       "gifts": "Autoriser les cadeaux",
@@ -4268,6 +4301,7 @@
       "scenario": "Fin du tirage",
       "hint": "Choisis 1, 5 ou 10 boosters sous le sachet. L'aurore n'apparaît que si la pile contient une Mythique ou mieux. Sans carte publiée, une rareté s'affiche sur une autre carte, le temps de l'essai.",
       "scenarios": {
+        "event": "Événement",
         "all": "Mythique + AR + Gold",
         "mythic": "Mythique",
         "ar": "AR",
@@ -4933,13 +4967,14 @@
     },
     "prestige": {
       "title": "Prestige",
-      "intro": "Fin de partie : un joueur qui possède une part de chaque rareté peut renaître. Il recycle sa collection contre des Zeni, garde ses héritières et monte d'un prestige. À partir du prestige 1, ses ouvertures peuvent graver des éditions numérotées.",
+      "intro": "Fin de partie : un joueur qui possède assez de cartes de chaque rareté peut renaître. Il recycle sa collection contre des Zeni, garde ses héritières et monte d'un prestige. À partir du prestige 1, ses ouvertures peuvent graver des éditions numérotées.",
       "statusOn": "Ouvert : les joueurs y ont accès.",
       "statusOff": "Coupé : seule l'équipe voit la page (aperçu), aucun bouton sur les profils.",
       "openPage": "Ouvrir la page",
       "rebirthSection": "Renaissance",
       "printingSection": "Éditions gravées",
       "unset": "absente",
+      "publishedOf": "sur {count, number} publiées",
       "tierUpTo": "Jusqu'à (Zeni bruts)",
       "tierPct": "Part versée (%)",
       "removeTier": "Retirer",
@@ -4948,7 +4983,7 @@
       "keys": {
         "enabled": "Prestige ouvert aux joueurs",
         "staffLiveWhenDisabled": "Équipe : renaissance et consécration réelles quand le prestige est coupé",
-        "requiredPercent": "Seuil d'accès par rareté (%)",
+        "requiredCount": "Seuil d'accès par rareté (nombre de cartes)",
         "keepSlots": "Héritières gardées",
         "minDaysBetween": "Jours entre deux renaissances",
         "maxCopies": "Exemplaires au plus pour renaître",
@@ -4971,7 +5006,7 @@
       "hints": {
         "enabled": "Coupé : 404 pour les joueurs, aperçu pour l'équipe, aucun bouton « Évoluer ». Les chiffres romains déjà gagnés restent affichés.",
         "staffLiveWhenDisabled": "Oui (comme jusqu'ici) : ADMIN et DEV renaissent et consacrent pour de vrai même coupé (collection recyclée, Zeni et booster versés, rang global pris). Non : aperçu et récapitulatif seulement, sans bouton ; les essais se font alors sur une base locale.",
-        "requiredPercent": "Part des cartes publiées de la rareté que le joueur doit posséder (arrondie au supérieur). Vide : rareté ignorée ; 0 : ignorée aussi.",
+        "requiredCount": "Nombre de cartes distinctes de la rareté que le joueur doit posséder. Au-delà des cartes publiées, il faut toute la rareté. Vide : rareté ignorée ; 0 : ignorée aussi.",
         "keepSlots": "Exemplaires que le joueur garde à la renaissance ; chacun monte d'un niveau d'héritage.",
         "minDaysBetween": "0 : aucune attente entre deux renaissances.",
         "maxCopies": "Au-delà, le joueur doit d'abord recycler ses doublons : la renaissance se fait en une seule transaction.",
@@ -4999,7 +5034,8 @@
         "published": "Publiées",
         "required": "Exigées",
         "players": "Joueurs au seuil",
-        "requiredValue": "{count} ({pct} %)",
+        "requiredValue": "{count, number} ({pct} %)",
+        "requiredCapped": "{count, number} : toutes (réglage plafonné)",
         "unset": "Absentes du réglage, donc ignorées : {rarities}.",
         "closest": "Les plus proches :"
       },
@@ -6911,6 +6947,10 @@
     "offer": "Offrir"
   },
   "notifications": {
+    "teamCardRemoved": "L’équipe a retiré {card} de ta collection.",
+    "removedAuction": "La vente a été annulée et la meilleure mise remboursée.",
+    "removedExpedition": "La carte a quitté ton expédition, qui continue avec ses chances et ses gains de départ.",
+    "removedCasino": "La table de pile ou face a été annulée.",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",
@@ -9612,7 +9652,7 @@
     },
     "access": {
       "title": "Comment y accéder",
-      "intro": "Possède une part de chaque rareté. Le trait marque le seuil.",
+      "intro": "Possède assez de cartes de chaque rareté. Le trait marque le seuil.",
       "met": "✓",
       "missing": "−{count}",
       "blockersTitle": "Avant de renaître",

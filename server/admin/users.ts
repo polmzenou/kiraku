@@ -212,10 +212,24 @@ export async function getAdminUserCopies(userId: string, cardId: string): Promis
       where,
       orderBy: [{ heritage: "desc" }, { printing: { sort: "asc", nulls: "last" } }, { obtainedAt: "desc" }, { id: "asc" }],
       take: ADMIN_USER_COPIES_LIMIT,
-      select: { id: true, status: true, heritage: true, keptByOwner: true, printing: true, serial: true, obtainedAt: true, edition: { select: { size: true } } },
+      select: { id: true, status: true, heritage: true, keptByOwner: true, printing: true, serial: true, obtainedAt: true, edition: { select: { size: true } },
+        auctions: { where: { status: "ACTIVE" }, select: { id: true, currentBid: true, endsAt: true, currentBidder: { select: { username: true } } } },
+        _count: { select: { showcaseItems: true } } },
     }),
     prisma.userCard.count({ where }),
     prisma.cardPrinting.findMany({ where: { cardId }, orderBy: { printing: "asc" }, select: { printing: true, size: true, taken: true } }),
   ]);
-  return { copies: rows.map(({ edition, ...c }) => ({ ...c, size: edition?.size ?? null })), total, printings };
+  const ids = rows.map((r) => r.id);
+  const [expeditions, tables] = await Promise.all([
+    prisma.expedition.findMany({ where: { userId, status: "ACTIVE", userCardIds: { hasSome: ids } }, select: { id: true, userCardIds: true } }),
+    prisma.coinFlip.findMany({ where: { creatorId: userId, status: "OPEN", creatorUserCardId: { in: ids } }, select: { id: true, creatorUserCardId: true } }),
+  ]);
+  return { copies: rows.map(({ edition, auctions, _count, ...c }) => {
+    const a = auctions[0];
+    return { ...c, size: edition?.size ?? null,
+      auction: a ? { id: a.id, bid: a.currentBid, bidder: a.currentBidder?.username ?? null, endsAt: a.endsAt } : null,
+      expedition: expeditions.find((e) => e.userCardIds.includes(c.id)) ? { id: expeditions.find((e) => e.userCardIds.includes(c.id))!.id } : null,
+      casino: tables.find((f) => f.creatorUserCardId === c.id) ? { id: tables.find((f) => f.creatorUserCardId === c.id)!.id } : null,
+      showcases: _count.showcaseItems };
+  }), total, printings };
 }

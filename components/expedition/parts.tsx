@@ -23,6 +23,9 @@ const WAGARA: Record<string, string> = {
   MR: "wagara-kin",
   SR: "wagara-kumo",
   XR: "wagara-raden",
+  NOEL: "wagara-yukiwa",
+  HALLOWEEN: "wagara-kumonosu",
+  PAQUES: "wagara-mizutama",
 };
 
 /** Motif et teinte d'un palier de rareté (laissez-passer, bandeau du voyage). */

@@ -160,6 +160,16 @@ async function lockCopies(tx: Tx, userId: string, cardIds: readonly string[]): P
  * Rend les exemplaires partis. Aucun autre chemin ne prend un exemplaire EXPEDITION (retrait admin, recyclage, marché
  * et reprise d'un parrainage ne touchent qu'à COLLECTION) : un manque est une anomalie, signalée sans bloquer.
  */
+/** Retire un exemplaire sous le verrou du joueur, sans modifier les chances ni les gains figés au départ. */
+export async function removeExpeditionCopyInTx(tx: Tx, userId: string, userCardId: string): Promise<string | null> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    UPDATE "Expedition" SET "userCardIds" = array_remove("userCardIds", ${userCardId})
+    WHERE "userId" = ${userId} AND status = 'ACTIVE' AND ${userCardId} = ANY("userCardIds") RETURNING id`;
+  if (rows.length !== 1) return null;
+  const moved = await tx.userCard.updateMany({ where: { id: userCardId, ownerId: userId, status: "EXPEDITION" }, data: { status: "COLLECTION" } });
+  return moved.count === 1 ? rows[0].id : null;
+}
+
 async function releaseCopies(tx: Tx, userId: string, userCardIds: readonly string[], expeditionId: string) {
   if (userCardIds.length === 0) return;
   const back = await tx.userCard.updateMany({
@@ -352,8 +362,13 @@ export async function settleDueForWith(db: PrismaClient, userId: string, now: Da
   const due = await db.expedition.findMany({ where: { userId, status: "ACTIVE", endsAt: { lte: now } }, select: { id: true } });
   const results: SettleResult[] = [];
   for (const { id } of due) {
-    const r = await settleExpeditionWith(db, id, now, deps, onNotified);
-    if (r) results.push(r);
+    try {
+      const r = await settleExpeditionWith(db, id, now, deps, onNotified);
+      if (r) results.push(r);
+    } catch (error) {
+      console.error(`[expedition] clôture de ${id} impossible (joueur ${userId})`, error);
+      throw error;
+    }
   }
   return results;
 }

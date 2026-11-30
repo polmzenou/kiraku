@@ -21,7 +21,7 @@ export function NavRail({ features, alerts = {}, badges = {} }: { features: NavF
       className="fixed inset-y-0 left-0 z-40 hidden w-24 flex-col border-r border-border/60 bg-bg/95 lg:nav-rail:flex"
     >
       <Link prefetch={false} href="/" aria-label={t("home")} className="flex h-16 shrink-0 items-center justify-center">
-        <SealMark glyphs="気楽" size={36} />
+        <SealMark glyphs="気楽" size={36} hat />
       </Link>
       <div className="flex-1 overflow-y-auto px-2 pb-4 [scrollbar-width:thin]">
         {RAIL_GROUPS.map((group, index) => {

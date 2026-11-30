@@ -8,6 +8,15 @@ import { stillDrawable } from "@/lib/boosters/drawable";
 import { includesCustomByDefault } from "@/lib/boosters/types";
 
 describe("seed ciblé de booster", () => {
+  it("installe les dates et la pitié de Noël sans écraser un sachet déjà réglé", async () => {
+    const boosterType = { findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn() };
+    await upsertBoosterSeeds({ boosterType } as unknown as PrismaClient, BOOSTER_SEEDS, { slugs: ["noel"] });
+    expect(boosterType.create).toHaveBeenCalledWith({ data: expect.objectContaining({ slug: "noel", rateOverrides: { NOEL: 165 }, featuredPity: 60,
+      startsAt: new Date("2026-11-30T23:00:00Z"), endsAt: new Date("2026-12-31T23:00:00Z") }), select: { id: true } });
+    boosterType.findMany.mockResolvedValue([{ slug: "noel" }] as never);
+    await upsertBoosterSeeds({ boosterType } as unknown as PrismaClient, BOOSTER_SEEDS, { slugs: ["noel"] });
+    expect(boosterType.update).not.toHaveBeenCalled();
+  });
   it("ajoute Antagonistes dans Par personnage sans réécrire les autres types", async () => {
     const boosterType = { findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn() };
     const result = await upsertBoosterSeeds({ boosterType } as unknown as PrismaClient, BOOSTER_SEEDS, { slugs: ["antagonistes"] });

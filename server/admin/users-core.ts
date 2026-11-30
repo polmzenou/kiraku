@@ -21,7 +21,9 @@ import { notify, notifyingTransaction, type OnNotified } from "../social/notify"
 import { writeAdminLog } from "./log";
 import { consumeWishlist } from "../collection/wishlist-core";
 import { recordDiscoveries } from "../collection/discovery";
-import { withdrawCasinoFor } from "../casino/coinflip-core";
+import { lockFlip, returnStake, withdrawCasinoFor } from "../casino/coinflip-core";
+import { adminCancelAuctionInTx, lockAuction } from "../market/auction-core";
+import { removeExpeditionCopyInTx } from "../expedition/expedition-core";
 import { withdrawMarketFor } from "../market/withdraw";
 import { requeueLinkedDiscordRoleWith } from "../discord/linked-role-queue";
 
@@ -171,6 +173,7 @@ export async function setAmbassadorInTx(tx: Tx, user: AmbassadorUser, ambassador
 }
 
 export async function mutateAdminUserWith(db: PrismaClient, adminId: string, input: AdminUserMutation, onNotified?: OnNotified) {
+  if (input.kind === "copyDelete") return deleteAdminCopyWith(db, adminId, input, onNotified);
   await mutateUnderLock(db, adminId, input, onNotified);
   // Bannissement : ses tables de pile ou face se ferment après coup (verrou des tables avant celui des joueurs).
   // Entre-temps, un joueur banni ne pose plus et ses tables ne se relèvent plus.
@@ -181,7 +184,48 @@ export async function mutateAdminUserWith(db: PrismaClient, adminId: string, inp
   }
 }
 
-async function mutateUnderLock(db: PrismaClient, adminId: string, input: AdminUserMutation, onNotified?: OnNotified) {
+/** L'objet engagé est verrouillé avant les joueurs, comme à l'achat ou au casino. */
+async function deleteAdminCopyWith(db: PrismaClient, adminId: string, input: Extract<AdminUserMutation, { kind: "copyDelete" }>, onNotified?: OnNotified) {
+  return notifyingTransaction(db, async (tx) => {
+    const first = await tx.userCard.findFirst({ where: { id: input.userCardId, ownerId: input.userId } });
+    if (!first) throw new AdminUserMutationError("NOT_FOUND");
+    const auctionRef = first.status === "AUCTION" ? await tx.auction.findFirst({ where: { userCardId: first.id, status: "ACTIVE" }, select: { id: true } }) : null;
+    const flipRef = first.status === "CASINO" ? await tx.coinFlip.findFirst({ where: { creatorUserCardId: first.id, status: "OPEN" }, select: { id: true } }) : null;
+    const auction = auctionRef ? await lockAuction(tx, auctionRef.id) : null;
+    const flip = flipRef ? await lockFlip(tx, flipRef.id) : null;
+    await lockPlayers(tx, [adminId, input.userId, ...(auction?.currentBidderId ? [auction.currentBidderId] : [])]);
+    const actor = await tx.user.findUnique({ where: { id: adminId }, select: { role: true, bannedAt: true } });
+    if (!actor || actor.role !== "ADMIN" || actor.bannedAt) throw new AdminUserMutationError("FORBIDDEN");
+    const copy = await tx.userCard.findFirst({ where: { id: first.id, ownerId: input.userId }, include: { owners: true } });
+    if (!copy || copy.status !== first.status || copy.cardId !== first.cardId) throw new AdminUserMutationError("COPY_CHANGED");
+    if (copy.status === "BATTLE") throw new AdminUserMutationError("COPY_IN_BATTLE");
+    const now = new Date();
+    let refunded = 0;
+    let expeditionId: string | null = null;
+    if (copy.status === "AUCTION") {
+      // Une autre vente a pu reprendre cet exemplaire avant le verrou des joueurs.
+      if (!auction || auction.status !== "ACTIVE" || auction.userCardId !== copy.id || auction.sellerId !== input.userId) throw new AdminUserMutationError("COPY_CHANGED");
+      refunded = await adminCancelAuctionInTx(tx, auction, { adminId, now, notifySeller: false });
+    } else if (copy.status === "CASINO") {
+      if (!flip || flip.status !== "OPEN" || flip.creatorUserCardId !== copy.id || flip.creatorId !== input.userId) throw new AdminUserMutationError("COPY_CHANGED");
+      await returnStake(tx, flip, "CANCELLED", now);
+    } else if (copy.status === "EXPEDITION") {
+      expeditionId = await removeExpeditionCopyInTx(tx, input.userId, copy.id);
+      if (!expeditionId) throw new AdminUserMutationError("COPY_CHANGED");
+    }
+    const showcases = await tx.showcaseItem.deleteMany({ where: { userCardId: copy.id } });
+    const removed = await tx.userCard.deleteMany({ where: { id: copy.id, ownerId: input.userId, status: "COLLECTION" } });
+    if (removed.count !== 1) throw new AdminUserMutationError("COPY_CHANGED");
+    await notify(tx, { userId: input.userId, actorId: adminId, type: "TEAM_CARD_REMOVED", refId: copy.cardId,
+      payload: { cardId: copy.cardId, auctionCancelled: !!auction, expeditionRemoved: !!expeditionId, casinoCancelled: !!flip }, now });
+    await writeAdminLog(tx, { adminId, action: "USER_COPYDELETE", targetType: "User", targetId: input.userId,
+      before: json(copy), after: json({ userCardId: copy.id, reason: input.reason, auctionId: auction?.id ?? null,
+        refunded, refundedTo: auction?.currentBidderId ?? null, expeditionId, casinoId: flip?.id ?? null, showcases: showcases.count }) });
+    return { auctionId: auction?.id ?? null };
+  }, { maxWait: 10_000, timeout: 20_000 }, onNotified);
+}
+
+async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude<AdminUserMutation, { kind: "copyDelete" }>, onNotified?: OnNotified) {
   return notifyingTransaction(db, async (tx) => {
     await lockPlayers(tx, [adminId, input.userId]);
     // Le rôle est revérifié sous verrou : une session ouverte ne conserve pas les droits retirés.

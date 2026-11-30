@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useSyncExternalStore } from "react";
 import type { OpenChoice } from "@/lib/boosters/catalog";
 import type { OpenedBoosterView, OpenedCardView } from "@/lib/boosters/view";
-import { type Rarity } from "@/lib/catalog/rarity";
+import { type EventKind, type Rarity } from "@/lib/catalog/rarity";
 import type { SoundName } from "@/lib/sound/synth";
 import type { BoosterState } from "@/server/boosters/state";
 import { RARITY_BG } from "../boosters/format";
@@ -27,7 +27,7 @@ type Props = {
   state: BoosterState;
   reduced: boolean;
   play: (name: SoundName, haptic?: number | number[]) => void;
-  counters: { pity: boolean; golden: boolean; featured: { left: number; threshold: number } | null };
+  counters: { pity: boolean; golden: boolean; featured: { left: number; threshold: number; event?: EventKind | null } | null };
   zeniSpent: number;
   choice: OpenChoice;
   maxCount: number;
@@ -220,7 +220,11 @@ export function Recap({ name, emblem, boosters, state, reduced, play, counters, 
               {counters.pity && <li>{t("pityLine", { count: state.pityLeft })}</li>}
               {counters.golden && state.goldenIn !== null && <li className="text-kin">{t("goldenLine", { count: state.goldenIn })}</li>}
               {counters.featured && counters.featured.threshold > 0 && (
-                <li className="text-kin">{t("featuredLine", { count: counters.featured.left })}</li>
+                <li className="text-kin">
+                  {counters.featured.event
+                    ? t("eventLine", { event: counters.featured.event, count: counters.featured.left })
+                    : t("featuredLine", { count: counters.featured.left })}
+                </li>
               )}
               {zeniSpent > 0 && (
                 <li className="flex items-center gap-1.5 text-text-muted">

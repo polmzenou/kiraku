@@ -19,8 +19,8 @@ function render(locale: "fr" | "en", self = false, empty = false) {
     discoveries: 20, catalogTotal: 100, ownedCatalogCards: 5, sessions: 2,
     selectedCard: empty ? null : { id: "card", anilistId: 1, name: "Levi", imageUrl: "https://s4.anilist.co/card.jpg", rarity: "MYTHIC", rank: null, series: "Attack on Titan" },
     selectedCopies: empty ? null : { total: 3, printings: [{ printing: 1, size: 50, taken: [7, 2] }], copies: [
-      { id: "heir", status: "COLLECTION", heritage: 3, keptByOwner: 1, printing: null, serial: null, size: null, obtainedAt: new Date("2026-11-01T12:00:00Z") },
-      { id: "engraved", status: "AUCTION", heritage: 0, keptByOwner: 0, printing: 1, serial: 7, size: 50, obtainedAt: new Date("2026-11-02T12:00:00Z") },
+      { auction: null, expedition: null, casino: null, showcases: 2, id: "heir", status: "COLLECTION", heritage: 3, keptByOwner: 1, printing: null, serial: null, size: null, obtainedAt: new Date("2026-11-01T12:00:00Z") },
+      { auction: { id: "auction", bid: 1200, bidder: "Bidder", endsAt: new Date("2026-12-10T12:00:00Z") }, expedition: null, casino: null, showcases: 0, id: "engraved", status: "AUCTION", heritage: 0, keptByOwner: 0, printing: 1, serial: 7, size: 50, obtainedAt: new Date("2026-11-02T12:00:00Z") },
     ] },
     heritageMax: 5,
     printing: { sizes: { MYTHIC: 25 }, current: 1 },

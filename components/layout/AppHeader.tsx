@@ -92,7 +92,7 @@ export async function AppHeader({ theme }: { theme: Theme }) {
         <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-2 px-4 md:h-16 md:gap-4">
           {/* En barre latérale, le sceau du logo passe en haut du rail */}
           <Link prefetch={false} href="/" aria-label={t("nav.home")} className="flex min-h-11 min-w-0 shrink-0 items-center gap-2 lg:nav-rail:hidden">
-            <SealMark glyphs="気楽" size={32} />
+            <SealMark glyphs="気楽" size={32} hat />
             <span className="hidden font-title text-xl font-extrabold tracking-wide sm:inline">{t("common.appName")}</span>
           </Link>
 

@@ -25,6 +25,7 @@ import { homeGraph } from "@/lib/seo/structured-data";
 import { appUrl } from "@/server/env";
 import { contentsLabel } from "@/lib/boosters/catalog";
 import { poolCounts } from "@/lib/boosters/draw";
+import { drawFeaturedIds, eventRaritiesOf } from "@/lib/boosters/events";
 import { boosterPanelData, wishlistInPool, type WishlistInPool } from "@/lib/boosters/panel";
 import { isRotatingFamily } from "@/lib/boosters/rotation";
 import { currentFocus, initialSelection } from "@/lib/boosters/showcase";
@@ -184,12 +185,14 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
       let featuredCounts: Record<Rarity, number> | undefined;
       let wishlist: WishlistInPool | null = null;
       const featuredIds = featuredIdsOf(offer.type);
-      if (featuredIds.length > 0 || wished.length > 0) {
+      // Sachet de fête : les cartes de la fête du pool sont ses vedettes (chance et pitié d'événement)
+      const festive = eventRaritiesOf(offer.type.rateOverrides).length > 0;
+      if (featuredIds.length > 0 || festive || wished.length > 0) {
         const entry = await getBoosterTypeEntry(offer.type.slug);
         const pool = entry ? await getDisplayPool(entry) : null;
         if (pool && wished.length > 0) wishlist = wishlistInPool(pool, wished);
-        if (pool && featuredIds.length > 0) {
-          const wanted = new Set(featuredIds);
+        if (pool && (featuredIds.length > 0 || festive)) {
+          const wanted = new Set(drawFeaturedIds(featuredIds, offer.type.rateOverrides, pool));
           featuredCounts = poolCounts(
             Object.fromEntries(RARITIES.map((r) => [r, pool[r].filter((id) => wanted.has(id))])) as Record<Rarity, string[]>,
           );

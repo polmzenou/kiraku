@@ -1,3 +1,4 @@
+import { eventRaritiesOf } from "@/lib/boosters/events";
 // Ouverture atomique de boosters. Le client Prisma est injecté (serveur ou test de concurrence) :
 // pas de server/db.ts ici. Le serveur décide de tout : stock ou prix, tirage, cartes, pitiés.
 import { randomUUID } from "node:crypto";
@@ -56,7 +57,13 @@ export class OpenError extends Error {
 export type OpenType = Pick<
   BoosterTypeView,
   "id" | "slug" | "kind" | "usesFreeStock" | "priceZeni" | "countsForPity" | "resetsPity" | "bonusEligible" | "includeCustom" | "guaranteed"
->;
+> & {
+  /** Poids propres des raretés d'événement : sans eux, une carte d'événement tirée est refusée. */
+  rateOverrides?: BoosterTypeView["rateOverrides"];
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  active?: boolean;
+};
 
 export type OpenInput = {
   userId: string;
@@ -178,7 +185,7 @@ async function persistDraw(
   tx: Tx,
   input: {
     userId: string;
-    type: Pick<OpenType, "id" | "slug" | "includeCustom"> & { kind?: OpenType["kind"] };
+    type: Pick<OpenType, "id" | "slug" | "includeCustom" | "rateOverrides"> & { kind?: OpenType["kind"] };
     rules: DrawRules;
     pool: CardPool;
     now: Date;
@@ -206,7 +213,7 @@ async function persistDraw(
   // Une variante qui suit sa carte de base, ou une création admise d'office par le type, n'est pas cochée :
   // elle passe si elle (ou sa base) est au pool
   const poolIds = new Set(Object.values(input.pool).flat());
-  const ctx = { typeId: type.id, includeCustom: type.includeCustom, inPool: (id: string) => poolIds.has(id) };
+  const ctx = { typeId: type.id, includeCustom: type.includeCustom, inPool: (id: string) => poolIds.has(id), rateOverrides: type.rateOverrides };
   if (input.drawn.some((b) => b.cards.some((c) =>
     !stillDrawable(liveCards.get(c.cardId), { rarity: c.rarity, weight: rules.cardWeights?.[c.cardId] ?? 1 }, ctx),
   ))) throw new OpenError("NOT_FOR_SALE");
@@ -345,6 +352,8 @@ export async function openBoostersWith(db: PrismaClient, input: OpenInput): Prom
       if (user.bannedAt) throw new OpenError("BANNED");
 
       const now = new Date();
+      // Même un crédit de fête reste soumis à sa période, y compris si l'ouverture attendait un verrou à minuit.
+      if (eventRaritiesOf(type.rateOverrides).length > 0 && (type.active === false || (type.startsAt && now < type.startsAt) || (type.endsAt && now >= type.endsAt))) throw new OpenError("NOT_FOR_SALE");
       // Stock max lu sous le verrou : un rôle Ambassadeur retiré entre-temps ne laisse pas dépasser
       const stockRules = stockRulesFor(rules.stock, user.ambassadorSince !== null);
       const current = computeStock(user.boosterStock, user.boosterAnchor, now, stockRules);

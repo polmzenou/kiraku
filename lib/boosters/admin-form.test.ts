@@ -8,6 +8,13 @@ describe("formulaire d'un type de booster", () => {
     expect(boosterTypeFormSchema.safeParse(valid).success).toBe(true);
   });
 
+  it("réserve les poids des fêtes aux sachets sans bannière ni Focus", () => {
+    expect(boosterTypeFormSchema.safeParse({ ...valid, kind: "FILTERED", rateOverrides: { NOEL: 165 }, featuredPity: 60 }).success).toBe(true);
+    expect(boosterTypeFormSchema.safeParse({ ...valid, rateOverrides: { NOEL: 165 } }).success).toBe(false);
+    expect(boosterTypeFormSchema.safeParse({ ...valid, rateOverrides: { MYTHIC: 165 } }).success).toBe(false);
+    expect(boosterTypeFormSchema.safeParse({ ...valid, kind: "FILTERED", rateOverrides: { NOEL: -1 } }).success).toBe(false);
+  });
+
   it("retire les champs vides du filtre avant de le valider", () => {
     const parsed = boosterTypeFormSchema.parse({ ...valid, filter: { tags: [], genres: ["Sports"], studio: "", currentSeason: false } });
     expect(parsed.filter).toEqual({ genres: ["Sports"] });

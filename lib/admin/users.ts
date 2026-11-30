@@ -11,7 +11,7 @@ export const MAX_ADMIN_QUANTITY = 1_000;
 export const USER_FILTERS = ["all", "registered", "guests", "admins", "ambassadors", "banned"] as const;
 export const USER_STATS = ["boosterStock", "rankPoints", "pityCount", "standardCount"] as const;
 export const USER_ADMIN_ACTIONS = [
-  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE",
+  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYDELETE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE",
   // Bans réseau (server/anticheat/network-ban-core.ts) : pose, levée, ban automatique rendu définitif, ban qui suit l'appareil
   "USER_NETWORK_BAN", "USER_NETWORK_UNBAN", "USER_NETWORK_KEEP", "USER_NETWORK_AUTO",
 ] as const;
@@ -55,6 +55,7 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   }).strict(),
   // Prestige (héritage) d'un exemplaire précis du joueur ; 0 le rend ordinaire, sauf s'il est gravé
   z.object({ ...base, kind: z.literal("copyHeritage"), userCardId: id, heritage }).strict(),
+  z.object({ ...base, kind: z.literal("copyDelete"), userCardId: id }).strict(),
   // Gravure d'un exemplaire précis : posée, changée (nouveau numéro) ou retirée (null). Un numéro quitté ne ressort jamais.
   z.object({ ...base, kind: z.literal("copyEngraving"), userCardId: id, engraving: engraving.nullable() }).strict(),
   z.object({ ...base, kind: z.literal("discoveries"), value: z.number().int().min(0).max(50_000) }).strict(),
@@ -73,7 +74,7 @@ export type AdminUserMutation = z.infer<typeof adminUserMutationSchema>;
 export type AdminUserError =
   | "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "NOT_FOUND" | "USERNAME_TAKEN" | "SELF_PROTECTED" | "INSUFFICIENT" | "LIMIT" | "CARDS_LOCKED" | "DISCOVERY_MIN"
   // Numéro de gravure déjà sorti, hors du tirage, ou tirage complet
-  | "SERIAL_UNAVAILABLE";
+  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED" | "COPY_IN_BATTLE";
 export type AdminUserResult = { ok: true } | { ok: false; error: AdminUserError };
 
 export function adjustedValue(current: number, mode: "SET" | "ADD" | "REMOVE", amount: number): number {
@@ -125,6 +126,10 @@ export type AdminCardCandidate = {
 /** Exemplaire du joueur pour la carte ouverte dans sa fiche admin (prestige modifiable un par un). */
 export type AdminUserCopy = {
   id: string; status: "COLLECTION" | "AUCTION" | "BATTLE" | "EXPEDITION" | "CASINO"; heritage: number; keptByOwner: number; printing: number | null; serial: number | null; size: number | null; obtainedAt: Date;
+  auction: { id: string; bid: number | null; bidder: string | null; endsAt: Date } | null;
+  expedition: { id: string } | null;
+  casino: { id: string } | null;
+  showcases: number;
 };
 
 /** Tirage gravé d'une carte (compteur CardPrinting) : taille figée et numéros déjà sortis, qui ne ressortent jamais. */
