@@ -146,10 +146,30 @@ function showcaseCard(position: number, copy: ShownCopy, locale: string, seals: 
   };
 }
 
-/** Vitrine libre proposée au propriétaire (création, passage en libre, compositeur) ; null tant qu'elle est coupée. */
-export async function freeShowcaseOptions(): Promise<FreeOptions | null> {
-  const [enabled, formats, maxCards] = await Promise.all([getSetting("showcase.free.enabled"), getSetting("showcase.free.formats"), getSetting("showcase.free.maxCards")]);
-  return enabled ? { formats: [...formats], maxCards } : null;
+/**
+ * Vitrine libre proposée au propriétaire (création, passage en libre, compositeur) ; null tant qu'elle est coupée.
+ * `isGuest` : compte invité du propriétaire (étiquettes réservées aux comptes inscrits si l'admin le veut). La liste
+ * des mots bloqués n'est jamais envoyée : le serveur la vérifie à l'enregistrement (TEXT_BLOCKED).
+ */
+export async function freeShowcaseOptions(isGuest: boolean): Promise<FreeOptions | null> {
+  const [enabled, formats, maxCards, maxOrnaments, ornaments, textEnabled, maxLength, registeredOnly] = await Promise.all([
+    getSetting("showcase.free.enabled"),
+    getSetting("showcase.free.formats"),
+    getSetting("showcase.free.maxCards"),
+    getSetting("showcase.free.maxOrnaments"),
+    getSetting("showcase.free.ornaments"),
+    getSetting("showcase.free.text.enabled"),
+    getSetting("showcase.free.text.maxLength"),
+    getSetting("showcase.free.text.registeredOnly"),
+  ]);
+  if (!enabled) return null;
+  return {
+    formats: [...formats],
+    maxCards,
+    maxOrnaments,
+    ornaments: { ...ornaments },
+    text: { enabled: textEnabled, maxLength, allowed: !registeredOnly || !isGuest },
+  };
 }
 
 /**

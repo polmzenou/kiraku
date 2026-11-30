@@ -82,7 +82,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
     hasPublishedFresco(),
     ownFree ? getSetting("showcase.free.maxCards") : undefined,
     // Vitrine libre proposée au propriétaire (création, passage en libre, compositeur)
-    access.isOwner ? freeShowcaseOptions() : null,
+    access.isOwner ? freeShowcaseOptions(owner.isGuest) : null,
     ownFree ? getSetting("showcase.free.text.enabled") : true,
   ]);
   if (!content) notFound();

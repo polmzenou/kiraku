@@ -3,7 +3,7 @@
 // Sans Zod ni base : importé côté client. Toutes les valeurs sont décidées par le serveur.
 import type { ShowcaseCard } from "../collection/view";
 import type { FreeFormat } from "./free/formats";
-import type { MountId, OrnamentKind } from "./free/ornaments";
+import type { MountId, OrnamentKind, OrnamentsSetting } from "./free/ornaments";
 import type { ShowcaseLayoutId } from "./layouts";
 
 /** Géométrie d'un nœud de la toile : centre (x, y) et largeur en points de base, rotation en degrés, plan z. */
@@ -33,10 +33,24 @@ export type FreeContent = FreeComposition & { kind: "free"; version: number };
 export type ShowcaseContent = SlotsContent | FreeContent;
 
 /**
- * Vitrine libre proposée à son propriétaire (création, passage en libre, compositeur) : formats ouverts par l'admin
- * (showcase.free.formats) et cartes au plus (showcase.free.maxCards). Absente tant que l'interrupteur est coupé.
+ * Étiquettes de texte pour ce joueur : ouvertes par l'admin (showcase.free.text.enabled), longueur au plus
+ * (showcase.free.text.maxLength), et permises à ce compte (`allowed` : faux pour un invité quand l'admin les réserve
+ * aux comptes inscrits, showcase.free.text.registeredOnly). La liste des mots bloqués reste sur le serveur.
  */
-export type FreeOptions = { formats: readonly FreeFormat[]; maxCards: number };
+export type FreeTextOptions = { enabled: boolean; maxLength: number; allowed: boolean };
+
+/**
+ * Vitrine libre proposée à son propriétaire (création, passage en libre, compositeur) : formats ouverts par l'admin
+ * (showcase.free.formats), cartes et ornements au plus (showcase.free.maxCards, maxOrnaments), statut de chaque style
+ * d'ornement (showcase.free.ornaments) et étiquettes. Absente tant que l'interrupteur est coupé.
+ */
+export type FreeOptions = {
+  formats: readonly FreeFormat[];
+  maxCards: number;
+  maxOrnaments: number;
+  ornaments: OrnamentsSetting;
+  text: FreeTextOptions;
+};
 
 /** Nœud de la vignette d'une vitrine libre (étagère, onglets, choix de la vitrine de l'event), dans l'ordre des plans. */
 export type FreeThumbNode =

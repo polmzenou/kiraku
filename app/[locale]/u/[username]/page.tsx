@@ -129,7 +129,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     // Prestige : bandeau et record pour un joueur qui a renaît
     getSetting("prestige.enabled"),
     // Vitrine libre proposée au propriétaire (feuille de création)
-    access.isOwner ? freeShowcaseOptions() : null,
+    access.isOwner ? freeShowcaseOptions(owner.isGuest) : null,
   ]);
   const [mainContent, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
     showcases[0] ? getShowcaseContent(showcases[0].id, owner.id, locale) : null,
