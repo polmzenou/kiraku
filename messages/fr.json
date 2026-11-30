@@ -5786,6 +5786,18 @@
         "description": "Place, agrandis et superpose tes cartes où tu veux."
       }
     },
+    "viewer": {
+      "open": "Voir en grand",
+      "title": "{name}, en grand",
+      "close": "Fermer",
+      "controls": "Zoom",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire",
+      "zoom": "{zoom, number, ::percent}",
+      "fit": "Zoom à {zoom, number, ::percent}. Revenir à la vue entière",
+      "hintTouch": "Pince ou touche deux fois pour zoomer, glisse pour te déplacer.",
+      "hintMouse": "Ctrl + molette, ou + et −, pour zoomer ; glisse pour te déplacer ; 0 pour revenir."
+    },
     "themes": {
       "none": {
         "name": "Sans décor"

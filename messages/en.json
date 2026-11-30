@@ -5786,6 +5786,18 @@
         "description": "Place, enlarge and overlap your cards wherever you like."
       }
     },
+    "viewer": {
+      "open": "View full screen",
+      "title": "{name}, full screen",
+      "close": "Close",
+      "controls": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoom": "{zoom, number, ::percent}",
+      "fit": "Zoom at {zoom, number, ::percent}. Back to the whole view",
+      "hintTouch": "Pinch or double-tap to zoom, drag to move around.",
+      "hintMouse": "Ctrl + wheel, or + and −, to zoom; drag to move around; 0 to reset."
+    },
     "themes": {
       "none": {
         "name": "No decor"
