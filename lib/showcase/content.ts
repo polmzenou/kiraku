@@ -32,6 +32,12 @@ export type FreeContent = FreeComposition & { kind: "free"; version: number };
 
 export type ShowcaseContent = SlotsContent | FreeContent;
 
+/**
+ * Vitrine libre proposée à son propriétaire (création, passage en libre, compositeur) : formats ouverts par l'admin
+ * (showcase.free.formats) et cartes au plus (showcase.free.maxCards). Absente tant que l'interrupteur est coupé.
+ */
+export type FreeOptions = { formats: readonly FreeFormat[]; maxCards: number };
+
 /** Nœud de la vignette d'une vitrine libre (étagère, onglets, choix de la vitrine de l'event), dans l'ordre des plans. */
 export type FreeThumbNode =
   | { kind: "card"; x: number; y: number; w: number; rot: number }

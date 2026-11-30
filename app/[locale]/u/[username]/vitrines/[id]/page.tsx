@@ -21,7 +21,7 @@ import { accessFor, anonymousAccess, findProfileOwner } from "@/server/collectio
 import { loadProfile } from "@/server/collection/profile-page";
 import { ownedCardIds } from "@/server/collection/owned";
 import { getSetting } from "@/server/settings";
-import { getShowcaseContent, listShowcases } from "@/server/showcase/queries";
+import { freeShowcaseOptions, getShowcaseContent, listShowcases } from "@/server/showcase/queries";
 import { hasPublishedFresco, playerFrescoes, showcaseFresco } from "@/server/fresco/queries";
 import { FrescoPlate } from "@/components/fresco/FrescoPlate";
 import { FrescoStage } from "@/components/fresco/FrescoStage";
@@ -70,15 +70,20 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
   // Seule la vitrine principale (la première) est publique ; les autres n'existent que pour leur propriétaire
   if (index < 0 || (index !== 0 && !access.isOwner)) notFound();
   const current = showcases[index];
-  const [t, tAccount, tFresco, content, fresco, frescoOn, freeMaxCards] = await Promise.all([
+  const ownFree = current.layout === FREE_LAYOUT && access.isOwner;
+  const [t, tAccount, tFresco, content, fresco, frescoOn, freeMaxCards, freeOptions, textShown] = await Promise.all([
     getTranslations("showcase"),
     getTranslations("account"),
     getTranslations("fresco"),
-    getShowcaseContent(current.id, owner.id, locale),
+    // Propriétaire d'une vitrine libre : ses étiquettes même coupées par l'admin, que le compositeur réenregistre
+    getShowcaseContent(current.id, owner.id, locale, ownFree),
     // Fragments du propriétaire seulement ; l'image entière une fois la fresque complète
     showcaseFresco(owner.id, current, locale),
     hasPublishedFresco(),
-    current.layout === FREE_LAYOUT && access.isOwner ? getSetting("showcase.free.maxCards") : undefined,
+    ownFree ? getSetting("showcase.free.maxCards") : undefined,
+    // Vitrine libre proposée au propriétaire (création, passage en libre, compositeur)
+    access.isOwner ? freeShowcaseOptions() : null,
+    ownFree ? getSetting("showcase.free.text.enabled") : true,
   ]);
   if (!content) notFound();
   // Choix de la fresque (propriétaire) : rien tant qu'aucune fresque n'est publiée
@@ -118,7 +123,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
           ownerName={ownerName}
           tabs={tabs}
           currentId={current.id}
-          extra={<CreateShowcaseButton username={owner.username} count={showcases.length} max={max} compact />}
+          extra={<CreateShowcaseButton username={owner.username} count={showcases.length} max={max} compact free={freeOptions} />}
         />
       )}
 
@@ -137,6 +142,10 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
           // Vitrine libre : sa composition (cartes par ordre d'importance, ornements)
           composition={content.kind === "free" ? { format: content.format, cards: content.cards, ornaments: content.ornaments } : null}
           {...(freeMaxCards === undefined ? {} : { freeMaxCards })}
+          version={content.version}
+          freeOptions={freeOptions}
+          startComposer={query.composer === "1"}
+          hideText={!textShown}
           showcaseIds={showcases.map((s) => s.id)}
           isMain={index === 0}
           startEditing={query.modifier === "1"}

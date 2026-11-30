@@ -5,7 +5,7 @@ import { seriesTitle } from "@/lib/catalog/display";
 import type { Rarity } from "@/lib/catalog/rarity";
 import type { ShowcaseCard } from "@/lib/collection/view";
 import { fudaCopyOf } from "@/lib/prestige/printing";
-import type { FreeShowcaseCard, FreeShowcaseOrnament, FreeThumb, FreeThumbNode, ShowcaseContent } from "@/lib/showcase/content";
+import type { FreeOptions, FreeShowcaseCard, FreeShowcaseOrnament, FreeThumb, FreeThumbNode, ShowcaseContent } from "@/lib/showcase/content";
 import type { FreeFormat } from "@/lib/showcase/free/formats";
 import { DEFAULT_MOUNT, isMountId, isOrnamentKind } from "@/lib/showcase/free/ornaments";
 import { FREE_LAYOUT, layoutCapacity, type LayoutChoice } from "@/lib/showcase/layouts";
@@ -144,6 +144,12 @@ function showcaseCard(position: number, copy: ShownCopy, locale: string, seals: 
     series: seriesTitle(c.series, locale),
     copy: fudaCopyOf({ heritage, printing, serial, size: edition?.size ?? null }, seals),
   };
+}
+
+/** Vitrine libre proposée au propriétaire (création, passage en libre, compositeur) ; null tant qu'elle est coupée. */
+export async function freeShowcaseOptions(): Promise<FreeOptions | null> {
+  const [enabled, formats, maxCards] = await Promise.all([getSetting("showcase.free.enabled"), getSetting("showcase.free.formats"), getSetting("showcase.free.maxCards")]);
+  return enabled ? { formats: [...formats], maxCards } : null;
 }
 
 /**

@@ -35,7 +35,7 @@ import { displayName, USERNAME_REGEX } from "@/lib/username";
 import { anonymousAccess, findProfileOwner } from "@/server/collection/profile";
 import { loadProfile } from "@/server/collection/profile-page";
 import { getCollectionSummary } from "@/server/collection/queries";
-import { getShowcaseContent, listShowcases } from "@/server/showcase/queries";
+import { freeShowcaseOptions, getShowcaseContent, listShowcases } from "@/server/showcase/queries";
 import { showcaseFresco } from "@/server/fresco/queries";
 import { getProfileSales, getWishlist } from "@/server/collection/profile-cards";
 import { ownedCardIds } from "@/server/collection/owned";
@@ -112,7 +112,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
 
   // Lectures indépendantes en parallèle ; ne restent après que celles qui attendent la vitrine principale, le
   // barème du recyclage ou le prestige
-  const [values, decor, showcases, themesSetting, maxShowcases, customize, wrappedYear, achievements, tShowcase, tWrapped, prestigeOn] = await Promise.all([
+  const [values, decor, showcases, themesSetting, maxShowcases, customize, wrappedYear, achievements, tShowcase, tWrapped, prestigeOn, freeOptions] = await Promise.all([
     getSetting("collection.recycleValues"),
     getProfileDecor(owner.id, locale),
     listShowcases(owner.id),
@@ -128,6 +128,8 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     getTranslations("wrapped"),
     // Prestige : bandeau et record pour un joueur qui a renaît
     getSetting("prestige.enabled"),
+    // Vitrine libre proposée au propriétaire (feuille de création)
+    access.isOwner ? freeShowcaseOptions() : null,
   ]);
   const [mainContent, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
     showcases[0] ? getShowcaseContent(showcases[0].id, owner.id, locale) : null,
@@ -264,7 +266,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
         mainContent={mainView}
         owned={owned}
         linkBase={access.isOwner ? "/collection" : "/wiki"}
-        create={access.isOwner ? <CreateShowcaseButton username={owner.username} count={showcases.length} max={maxShowcases} /> : undefined}
+        create={access.isOwner ? <CreateShowcaseButton username={owner.username} count={showcases.length} max={maxShowcases} free={freeOptions} /> : undefined}
         mainFresco={mainFresco}
       />
       {/* Prestige : sanctuaire des cartes consacrées, puis rouleaux des cycles (rien avant la première renaissance) */}
