@@ -8,6 +8,7 @@ import type { NotificationView } from "@/server/social/queries";
 
 /** Kanji du sceau de chaque type de notification. */
 export function notificationSeal(type: NotificationType): string {
+  if (type === "TEAM_CARD_REMOVED") return "札";
   if (type === "GIFT_RECEIVED" || type === "TEAM_GIFT" || type === "LOT_GRANTED") return "贈";
   if (type === "SEALED_OPENED") return "封";
   if (type === "AMBASSADOR_GRANTED") return "使";

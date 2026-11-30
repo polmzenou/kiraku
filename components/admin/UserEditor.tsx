@@ -11,6 +11,7 @@ import { MAX_MOVEMENT } from "@/lib/economy/amount";
 import { printingSize } from "@/lib/prestige/printing";
 import { mutateAdminUserAction, searchAdminCards } from "@/server/actions/admin-users";
 import { Button } from "../ui/Button";
+import { ConfirmAction } from "./ConfirmAction";
 import { NoteField } from "../ui/NoteField";
 import { Field, FormMessage, inputClass, NumberField, SelectField, TextField, Toggle } from "./fields";
 
@@ -284,6 +285,7 @@ function CopyEngravingForm({ copy, printings, newSize, current }: { copy: AdminU
 
 function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserCopy; max: number; printings: AdminPrinting[]; newSize: number; current: number }) {
   const t = useTranslations("admin.users");
+  const context = useContext(EditorContext);
   const format = useFormatter();
   const marks = [
     copy.status !== "COLLECTION" ? t(`copyStatuses.${copy.status}`) : null,
@@ -296,6 +298,22 @@ function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserC
       {marks.length > 0 && <p className="text-xs text-text-muted">{marks.join(" · ")}</p>}
       <CopyHeritageForm copy={copy} max={max} />
       <CopyEngravingForm copy={copy} printings={printings} newSize={newSize} current={current} />
+      {copy.status === "BATTLE" ? <p className="text-xs text-text-muted">{t("errors.COPY_IN_BATTLE")}</p> : <ConfirmAction
+        label={t("copyDelete")} title={t("copyDelete")} confirmLabel={t("copyDelete")}
+        description={<>
+          <p>{t("copyDeleteConfirm")}</p>
+          {copy.auction && <p>{t("copyDeleteAuction", { amount: format.number(copy.auction.bid ?? 0), name: copy.auction.bidder ?? "—", date: format.dateTime(copy.auction.endsAt, { dateStyle: "short", timeStyle: "short" }) })}</p>}
+          {copy.expedition && <p>{t("copyDeleteExpedition", { id: copy.expedition.id })}</p>}
+          {copy.casino && <p>{t("copyDeleteCasino")}</p>}
+          {copy.showcases > 0 && <p>{t("copyDeleteShowcases", { count: copy.showcases })}</p>}
+        </>}
+        onConfirm={async () => {
+          const input = { kind: "copyDelete", userCardId: copy.id, userId: context.userId, reason: context.reason };
+          if (!adminUserMutationSchema.safeParse(input).success) return t("errors.INVALID");
+          const result = await mutateAdminUserAction(input);
+          context.report(result);
+          return result.ok ? null : t(`errors.${result.error}`);
+        }} />}
     </div>
   );
 }

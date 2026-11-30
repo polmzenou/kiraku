@@ -14,6 +14,7 @@ import type {
   ReferralRewardPayload,
   SealedPayload,
   TeamGiftPayload,
+  TeamCardRemovedPayload,
   TradePayload,
 } from "./notifications";
 
@@ -31,6 +32,7 @@ export type DescribableNotification = {
   offeredCard?: { name: string } | null;
   /** Cadeau de l'équipe depuis la fiche du joueur (la carte est dans `card`). */
   team?: (TeamGiftPayload & { boosterSlug: string | null }) | null;
+  removed?: TeamCardRemovedPayload | null;
   /** Sachet scellé offert puis ouvert par l'ami (la meilleure carte est dans `card`). */
   sealed?: SealedPayload | null;
   /** Table de pile ou face (la carte du créateur est dans `card`). */
@@ -77,6 +79,10 @@ export type DescribeTranslators = {
       | "auctionLocked"
       | "battleInvite"
       | "teamGift"
+      | "teamCardRemoved"
+      | "removedAuction"
+      | "removedExpedition"
+      | "removedCasino"
       | "teamGiftCards"
       | "teamGiftBoosters"
       | "teamGiftIncense"
@@ -165,6 +171,11 @@ export function describeNotification(n: DescribableNotification, tr: DescribeTra
     case "LOT_GRANTED":
       // Cadeau de l'équipe : l'admin qui l'envoie n'est jamais nommé
       return { text: t("teamGift"), href: "/compte/historique" };
+    case "TEAM_CARD_REMOVED":
+      return { text: [t("teamCardRemoved", { card: n.card?.name ?? t("aCard") }),
+        n.removed?.auctionCancelled ? t("removedAuction") : "",
+        n.removed?.expeditionRemoved ? t("removedExpedition") : "",
+        n.removed?.casinoCancelled ? t("removedCasino") : ""].filter(Boolean).join(" "), href: "/collection" };
     case "TEAM_GIFT":
       if (n.team?.kind === "BOOSTER") {
         const slug = n.team.boosterSlug;

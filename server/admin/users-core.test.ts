@@ -38,17 +38,21 @@ function setup({ role = "ADMIN", banned = false, exists = true, player = {} as P
     sealedDrop: { findMany: vi.fn().mockResolvedValue([{ id: "d1" }, { id: "d2" }]), createMany: vi.fn(), deleteMany: vi.fn() },
     card: { findUnique: vi.fn().mockResolvedValue({ id: "card" }), count: vi.fn().mockResolvedValue(100) },
     userCard: {
-      count: vi.fn().mockResolvedValue(3), createMany: vi.fn(), findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn(),
+      count: vi.fn().mockResolvedValue(3), createMany: vi.fn(), findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       findFirst: vi.fn().mockResolvedValue(null as { id: string; cardId: string; heritage: number; keptByOwner: number; printing: number | null } | null),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     userCardOwner: { createMany: vi.fn(), create: vi.fn(), count: vi.fn().mockResolvedValue(0) },
+    auction: { findFirst: vi.fn().mockResolvedValue(null), update: vi.fn() },
+    coinFlip: { findFirst: vi.fn().mockResolvedValue(null), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    discordPost: { updateMany: vi.fn() },
+    showcaseItem: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) },
     discovery: { createMany: vi.fn(), count: vi.fn().mockResolvedValue(3) },
     // Retrouvailles du prestige (server/collection/discovery.ts)
     $executeRaw: vi.fn().mockResolvedValue(0),
     wishlistEntry: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn() },
     teamGift: { create: vi.fn().mockResolvedValue({ id: "gift" }) },
-    notification: { create: vi.fn().mockResolvedValue({ id: "notif" }) },
+    notification: { create: vi.fn().mockResolvedValue({ id: "notif" }), deleteMany: vi.fn() },
     gameSetting: { findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn().mockResolvedValue({ value: 1000 }) },
     // Seul le cadre porté est réservé aux ambassadeurs
     cosmetic: { findMany: vi.fn().mockResolvedValue([{ id: "frame-hisui" }]) },
@@ -405,5 +409,72 @@ describe("classement des collectionneurs", () => {
     expect(log.action).toBe("USER_LEADERBOARDMALUS");
     expect(log.before).toEqual({ malus: 0, mythicMalus: 0 });
     expect(log.after.values).toEqual({ malus: 750, mythicMalus: 12 });
+  });
+});
+
+
+describe("suppression admin d’un exemplaire", () => {
+  const input = { ...base, kind: "copyDelete" as const, userCardId: "copy" };
+  const copy = { id: "copy", cardId: "card", ownerId: "player", status: "COLLECTION", heritage: 2, keptByOwner: 1, printing: 1, serial: 7, owners: [{ ownerId: "player", via: "GIFT" }] };
+
+  it("retire les vitrines, conserve les traces au journal et notifie après validation", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findFirst.mockResolvedValue(copy);
+    const notified = vi.fn();
+    await mutateAdminUserWith(db, "admin", input, notified);
+    expect(tx.showcaseItem.deleteMany).toHaveBeenCalledWith({ where: { userCardId: "copy" } });
+    expect(tx.userCard.deleteMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player", status: "COLLECTION" } });
+    expect(tx.adminLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: "USER_COPYDELETE", before: copy, after: expect.objectContaining({ showcases: 2, reason: "Correction" }) }) });
+    expect(tx.notification.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: "TEAM_CARD_REMOVED", userId: "player" }) }));
+    expect(notified).toHaveBeenCalledWith(["notif"]);
+    expect(tx.discovery.createMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["BATTLE", "CHANGED", "FORBIDDEN"])("refuse %s sans supprimer ni notifier", async (state) => {
+    const { tx, db } = setup(state === "FORBIDDEN" ? { role: "DEV" } : {});
+    tx.userCard.findFirst.mockResolvedValueOnce({ ...copy, status: state === "BATTLE" ? "BATTLE" : "COLLECTION" })
+      .mockResolvedValueOnce({ ...copy, status: state === "BATTLE" ? "BATTLE" : state === "CHANGED" ? "BATTLE" : "COLLECTION" });
+    const notified = vi.fn();
+    await expect(mutateAdminUserWith(db, "admin", input, notified)).rejects.toMatchObject({ code: state === "BATTLE" ? "COPY_IN_BATTLE" : state === "CHANGED" ? "COPY_CHANGED" : "FORBIDDEN" });
+    expect(tx.userCard.deleteMany).not.toHaveBeenCalled();
+    expect(tx.notification.create).not.toHaveBeenCalled();
+    expect(notified).not.toHaveBeenCalled();
+  });
+
+  it("annule la vente et rembourse son meneur en verrouillant l’enchère avant les joueurs", async () => {
+    const { tx, db } = setup();
+    const auction = { id: "auction", userCardId: "copy", sellerId: "player", cardId: "card", status: "ACTIVE", currentBid: 1200, currentBidderId: "bidder" };
+    tx.userCard.findFirst.mockResolvedValue({ ...copy, status: "AUCTION" });
+    tx.auction.findFirst.mockResolvedValue({ id: "auction" });
+    const original = tx.$queryRaw.getMockImplementation()!;
+    tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('FROM "Auction"') ? [auction] as never : original(strings, ...values));
+    const effects = await mutateAdminUserWith(db, "admin", input);
+    expect(effects).toEqual({ auctionId: "auction" });
+    expect(tx.$queryRaw.mock.calls[0][0].join("")).toContain('FROM "Auction"');
+    expect(tx.coinTransaction.createMany).toHaveBeenCalledWith(expect.objectContaining({ data: [expect.objectContaining({ userId: "bidder", amount: 1200, reason: "BID_REFUND", refId: "auction" })] }));
+    expect(tx.notification.create.mock.calls.map(([args]) => args.data.type)).toEqual(["AUCTION_CANCELLED", "TEAM_CARD_REMOVED"]);
+  });
+
+  it("retire la copie de l’expédition sans modifier la photo ni les cartes du catalogue", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findFirst.mockResolvedValue({ ...copy, status: "EXPEDITION" });
+    const original = tx.$queryRaw.getMockImplementation()!;
+    tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('UPDATE "Expedition"') ? [{ id: "expedition" }] as never : original(strings, ...values));
+    await mutateAdminUserWith(db, "admin", input);
+    const query = tx.$queryRaw.mock.calls.find(([sql]) => sql.join("").includes('UPDATE "Expedition"'))![0].join("");
+    expect(query).toContain('array_remove("userCardIds"');
+    expect(query).not.toContain('"cardIds" =');
+    expect(query).not.toContain('snapshot');
+  });
+
+  it("annule une table ouverte sans annoncer un retour de carte", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findFirst.mockResolvedValue({ ...copy, status: "CASINO" });
+    tx.coinFlip.findFirst.mockResolvedValue({ id: "flip" });
+    const original = tx.$queryRaw.getMockImplementation()!;
+    tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('FROM "CoinFlip"') ? [{ id: "flip", creatorId: "player", creatorUserCardId: "copy", status: "OPEN" }] as never : original(strings, ...values));
+    await mutateAdminUserWith(db, "admin", input);
+    expect(tx.coinFlip.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "CANCELLED" }) }));
+    expect(tx.notification.create.mock.calls.map(([args]) => args.data.type)).toEqual(["TEAM_CARD_REMOVED"]);
   });
 });

@@ -1250,6 +1250,7 @@ model Gift {
 }
 
 enum NotificationType {
+  TEAM_CARD_REMOVED
   FRIEND_REQUEST
   FRIEND_ACCEPTED
   GIFT_RECEIVED
