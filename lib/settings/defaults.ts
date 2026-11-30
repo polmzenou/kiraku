@@ -2,6 +2,10 @@ import { z } from "@/lib/zod";
 import { rarityKeySchema } from "@/lib/catalog/definitions";
 import { RARITIES, VARIANT_RARITIES } from "@/lib/catalog/rarity";
 import { THEMES_DEFAULT, themesSettingSchema } from "@/lib/showcase/themes";
+import { FREE_FORMATS } from "@/lib/showcase/free/formats";
+import { FREE_MAX_CARDS, FREE_MAX_ORNAMENTS } from "@/lib/showcase/free/model";
+import { blockedWordsSchema, freeFormatsSettingSchema, ORNAMENTS_DEFAULT, ornamentsSettingSchema } from "@/lib/showcase/free/settings";
+import { ORNAMENT_TEXT_MAX } from "@/lib/showcase/free/text";
 import { rotationPinSchema } from "@/lib/boosters/rotation";
 import { slugSchema } from "@/lib/boosters/types";
 import { KEYWORDS, LEGACY_KEYWORDS, TECHNIQUES, ULTIMATES } from "@/lib/battle/types";
@@ -309,6 +313,19 @@ export const SETTING_SCHEMAS = {
   // Vitrines du profil : nombre par joueur, statut et condition de déblocage de chaque thème
   "showcase.maxPerPlayer": z.number().int().min(1).max(20),
   "showcase.themes": themesSettingSchema,
+  // Vitrine libre (étape 19, lib/showcase/free/) : interrupteur, formats de la toile proposés, cartes et ornements au
+  // plus, cartes qui font une vitrine « pleine » (succès SHOWCASES_FULL), étiquettes de texte (ouvertes, longueur,
+  // comptes inscrits seulement, mots bloqués) et statut de chaque style d'ornement
+  "showcase.free.enabled": z.boolean(),
+  "showcase.free.formats": freeFormatsSettingSchema,
+  "showcase.free.maxCards": z.number().int().min(1).max(FREE_MAX_CARDS),
+  "showcase.free.fullAt": z.number().int().min(1).max(FREE_MAX_CARDS),
+  "showcase.free.maxOrnaments": z.number().int().min(0).max(FREE_MAX_ORNAMENTS),
+  "showcase.free.text.enabled": z.boolean(),
+  "showcase.free.text.maxLength": z.number().int().min(1).max(ORNAMENT_TEXT_MAX),
+  "showcase.free.text.registeredOnly": z.boolean(),
+  "showcase.free.blockedWords": blockedWordsSchema,
+  "showcase.free.ornaments": ornamentsSettingSchema,
   // Event vitrines (/event) : visible ou caché, édition (inscriptions et votes rangés par édition), fenêtre
   // où l'on s'inscrit et vote, minimum de cartes de la vitrine engagée, vitrines par page de la galerie
   "event.showcase.enabled": z.boolean(),
@@ -804,6 +821,16 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, XR: 2250 },
   "showcase.maxPerPlayer": 6,
   "showcase.themes": THEMES_DEFAULT,
+  "showcase.free.enabled": false, // cachée tant que l'admin ne l'allume pas (quand : deploy/README.md, « Vitrine libre »)
+  "showcase.free.formats": [...FREE_FORMATS],
+  "showcase.free.maxCards": 20,
+  "showcase.free.fullAt": 6, // comme une vitrine de 6 cases remplie
+  "showcase.free.maxOrnaments": 24,
+  "showcase.free.text.enabled": true,
+  "showcase.free.text.maxLength": 32,
+  "showcase.free.text.registeredOnly": true, // texte visible de tous : jamais un compte invité
+  "showcase.free.blockedWords": [],
+  "showcase.free.ornaments": ORNAMENTS_DEFAULT, // stickers « bientôt » tant que leurs images manquent
   "event.showcase.enabled": false, // caché tant que l'admin ne l'allume pas
   "event.showcase.edition": "vitrines-1",
   "event.showcase.startsAt": "2026-12-01T18:00:00.000Z", // 19h à Paris

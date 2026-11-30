@@ -5,8 +5,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { countByRarity, type Rarity } from "@/lib/catalog/rarity";
 import { publishedFromCounts } from "@/lib/catalog/visible-rarities";
 import { seriesTitle } from "@/lib/catalog/display";
-import type { WikiCatalogParams, WikiFilterOptions, WikiParams } from "@/lib/catalog/wiki-params";
-import { emptyWikiCollection, selectWikiPage, type CatalogSearchIndex } from "@/lib/catalog/wiki-state";
+import type { WikiCatalogParams, WikiFilterOptions } from "@/lib/catalog/wiki-params";
+import type { CatalogSearchIndex } from "@/lib/catalog/wiki-state";
 import { spoilerKeyOf } from "@/lib/spoiler";
 import { getRarities } from "./rarities";
 import { readCatalogVersion } from "./version";
@@ -252,11 +252,4 @@ export async function getCatalogSummaries(ids: readonly number[], { shared = tru
 
 export async function getRelatedCatalogCards(seriesId: string, exclude: number) {
   return loadRelated(seriesId, exclude, await getCatalogVersion());
-}
-
-/** Public page, useful as the unpersonalized Suspense fallback. */
-export async function searchCatalog(params: WikiCatalogParams & Pick<WikiParams, "after">) {
-  const index = await getCatalogSearchIndex(params);
-  const page = selectWikiPage(index, { after: params.after, ownership: "all" }, emptyWikiCollection());
-  return { cards: await getCatalogSummaries(page.ids), nextAfter: page.nextAfter };
 }

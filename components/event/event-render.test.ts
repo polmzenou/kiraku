@@ -26,6 +26,17 @@ const player = { id: "u-akane", username: "Akane", image: null, decor: { frame: 
 const entry: ShowcaseEntryView = {
   id: "e1", player, name: "Nuées d'or", layout: "GRID_3X2", theme: "gold",
   cards: [card("a"), null, card("spoil", true), null, null, null],
+  composition: null,
+};
+// Vitrine libre : ses cartes par ordre d'importance et la composition photographiée
+const freeEntry: ShowcaseEntryView = {
+  ...entry, id: "e2", layout: "FREE",
+  cards: [card("a"), card("b"), card("c")].map((c, i) => ({ ...c, position: i + 1 })),
+  composition: {
+    format: "3x4",
+    cards: ["a", "b", "c"].map((id, i) => ({ ...card(id), position: i + 1, x: 2500 + i * 2500, y: 5000, w: 2400 - i * 200, rot: 0, z: i + 1, mount: "shadow" as const })),
+    ornaments: [],
+  },
 };
 
 // Enfants passés en argument de createElement (règle react/no-children-prop) : le type les rend facultatifs
@@ -50,6 +61,29 @@ describe("vitrine de l'event", () => {
     expect(html).not.toContain("rarity-halo");
     expect(html.match(/<img[^>]*data-spoiler/g)).toHaveLength(1);
     expect(html.match(/class="vt-empty"/g)).toHaveLength(4);
+  });
+
+  it("vitrine libre : sa composition photographiée, en galerie (image fixe, ni vidéo ni effet), avec « Voir en grand »", () => {
+    const html = renderToStaticMarkup(createElement(EntryCard, { entry: freeEntry }));
+    expect(html).toContain('data-kind="free" data-format="3x4"');
+    expect(html.match(/class="vt-fnode"/g)).toHaveLength(3);
+    expect(html).toContain("--x:50%;--y:50%;--w:22%;--rot:0deg;--z:2");
+    expect(html).not.toContain("vt-empty");
+    expect(html).toContain(`src="${SHOWCASE_THEMES.gold.media!.mobile.still}"`);
+    expect(html).toContain('loading="lazy"');
+    expect(html).not.toContain("<video");
+    expect(html).not.toContain("vt-halo");
+    expect(html).not.toContain("kf-tilt");
+    expect(html).toContain('aria-label="Voir en grand"');
+    expect(html).toContain("Nuées d&#x27;or, 3 cartes");
+  });
+
+  it("vitrine libre à la composition illisible : ses cartes rangées en grille dans la toile, rien de vide", () => {
+    const html = renderToStaticMarkup(createElement(EntryCard, { entry: { ...freeEntry, composition: null } }));
+    expect(html).toContain('data-kind="free" data-format="3x4"');
+    expect(html.match(/class="vt-fnode"/g)).toHaveLength(3);
+    expect(html.match(/data-mount="shadow"/g)).toHaveLength(3);
+    expect(html).not.toContain("vt-forn");
   });
 
   it("vitrine choisie : « Ton vote » et « Retirer mon vote »", () => {

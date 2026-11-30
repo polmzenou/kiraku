@@ -1,4 +1,4 @@
-// Puces de filtre : pilule laquée, pilule claire quand active, pastille de couleur facultative.
+// Puces de filtre : pilule laquée, pilule claire quand active.
 
 export function chipClasses(active: boolean, className = "") {
   return (
@@ -7,9 +7,4 @@ export function chipClasses(active: boolean, className = "") {
     (active ? "bg-text font-bold text-bg" : "lacquer text-text hover:border-text-muted/50") +
     ` ${className}`
   );
-}
-
-/** Pastille de couleur d'une puce (rareté, statut). */
-export function ChipDot({ color }: { color: string }) {
-  return <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: color }} />;
 }

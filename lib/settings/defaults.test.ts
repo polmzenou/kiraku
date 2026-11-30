@@ -96,6 +96,36 @@ describe("réglages des vitrines", () => {
     expect(parseSetting("showcase.themes", { eclat: { status: "OPEN", condition: { type: "ALWAYS" } } })).toEqual(SETTING_DEFAULTS["showcase.themes"]);
   });
 
+  it("vitrine libre : coupée par défaut, trois formats, 20 cartes, 24 ornements, pleine à 6, texte de 32 signes pour les inscrits", () => {
+    expect(SETTING_DEFAULTS["showcase.free.enabled"]).toBe(false);
+    expect(SETTING_DEFAULTS["showcase.free.formats"]).toEqual(["3x4", "1x1", "16x9"]);
+    expect(SETTING_DEFAULTS["showcase.free.maxCards"]).toBe(20);
+    expect(SETTING_DEFAULTS["showcase.free.fullAt"]).toBe(6);
+    expect(SETTING_DEFAULTS["showcase.free.maxOrnaments"]).toBe(24);
+    expect(SETTING_DEFAULTS["showcase.free.text.enabled"]).toBe(true);
+    expect(SETTING_DEFAULTS["showcase.free.text.maxLength"]).toBe(32);
+    expect(SETTING_DEFAULTS["showcase.free.text.registeredOnly"]).toBe(true);
+    expect(SETTING_DEFAULTS["showcase.free.blockedWords"]).toEqual([]);
+    // Stickers sans images : « bientôt » ; styles dessinés par le code : disponibles
+    expect(SETTING_DEFAULTS["showcase.free.ornaments"]["sticker-daruma"]).toBe("SOON");
+    expect(SETTING_DEFAULTS["showcase.free.ornaments"]["washi-seigaiha"]).toBe("AVAILABLE");
+  });
+
+  it("vitrine libre : bornes des réglages", () => {
+    expect(parseSetting("showcase.free.maxCards", 21)).toBe(20);
+    expect(parseSetting("showcase.free.maxCards", 8)).toBe(8);
+    expect(parseSetting("showcase.free.maxOrnaments", 0)).toBe(0);
+    expect(parseSetting("showcase.free.maxOrnaments", 49)).toBe(24);
+    expect(parseSetting("showcase.free.text.maxLength", 65)).toBe(32);
+    expect(parseSetting("showcase.free.text.maxLength", 64)).toBe(64);
+    expect(parseSetting("showcase.free.formats", ["16x9"])).toEqual(["16x9"]);
+    for (const bad of [[], ["4x5"], ["3x4", "3x4"]]) expect(parseSetting("showcase.free.formats", bad)).toEqual(["3x4", "1x1", "16x9"]);
+    expect(parseSetting("showcase.free.blockedWords", ["  =con ", "abc"])).toEqual(["=con", "abc"]);
+    expect(parseSetting("showcase.free.blockedWords", ["", "abc"])).toEqual([]);
+    expect(parseSetting("showcase.free.ornaments", { "washi-seigaiha": "HIDDEN", "ancien-style": "SOON" })).toEqual({ "washi-seigaiha": "HIDDEN", "ancien-style": "SOON" });
+    expect(parseSetting("showcase.free.ornaments", { "washi-seigaiha": "OPEN" })).toEqual(SETTING_DEFAULTS["showcase.free.ornaments"]);
+  });
+
   it("le formulaire Collection ne contient plus que le recyclage", () => {
     expect(collectionSettingsSchema.safeParse({ "collection.recycleValues": SETTING_DEFAULTS["collection.recycleValues"] }).success).toBe(true);
   });

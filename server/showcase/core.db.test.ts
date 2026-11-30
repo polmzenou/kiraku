@@ -118,7 +118,7 @@ describe.skipIf(!url)("vitrines multiples (base réelle)", () => {
     for (const c of cards.slice(0, 4)) await give(a, c);
     const id = await createShowcaseWith(prisma, a, { ...blank, layout: "GRID_3X2" }, 6);
     await setShowcaseCardsWith(prisma, a, id, [cards[0], null, cards[1], null, cards[2], cards[3]]);
-    expect(await updateShowcaseWith(prisma, a, id, { layout: "TRIO", name: "Trio" })).toEqual([cards[0], cards[1], cards[2]]);
+    expect((await updateShowcaseWith(prisma, a, id, { layout: "TRIO", name: "Trio" })).slots).toEqual([cards[0], cards[1], cards[2]]);
     const showcase = await prisma.showcase.findUniqueOrThrow({ where: { id }, select: { layout: true, name: true } });
     expect(showcase).toEqual({ layout: "TRIO", name: "Trio" });
     expect(await prisma.showcaseItem.count({ where: { showcaseId: id } })).toBe(3);
@@ -128,9 +128,26 @@ describe.skipIf(!url)("vitrines multiples (base réelle)", () => {
     const a = await player();
     for (const c of cards.slice(0, 3)) await give(a, c);
     const id = await createShowcaseWith(prisma, a, { ...blank, layout: "DUO" }, 6);
-    expect(await addShowcaseCardsWith(prisma, a, id, [cards[0], cards[1]])).toEqual([cards[0], cards[1]]);
+    expect((await addShowcaseCardsWith(prisma, a, id, [cards[0], cards[1]])).slots).toEqual([cards[0], cards[1]]);
     expect(await code(addShowcaseCardsWith(prisma, a, id, [cards[2]]))).toBe("FULL");
-    expect(await removeShowcaseCardWith(prisma, a, id, cards[0])).toEqual([null, cards[1]]);
+    expect((await removeShowcaseCardWith(prisma, a, id, cards[0])).slots).toEqual([null, cards[1]]);
+  }, 60_000);
+
+  it("chaque écriture relève la version, sauf le rang des vitrines ; une écriture sans effet la laisse", async () => {
+    const a = await player();
+    for (const c of cards.slice(0, 2)) await give(a, c);
+    const id = await createShowcaseWith(prisma, a, { ...blank, layout: "GRID_2X2" }, 6);
+    const version = async () => (await prisma.showcase.findUniqueOrThrow({ where: { id }, select: { version: true } })).version;
+    expect(await version()).toBe(0);
+    expect((await setShowcaseCardsWith(prisma, a, id, [cards[0]])).version).toBe(1);
+    expect((await addShowcaseCardsWith(prisma, a, id, [cards[1]])).version).toBe(2);
+    // Déjà là : rien n'est écrit
+    expect((await addShowcaseCardsWith(prisma, a, id, [cards[1]])).version).toBe(2);
+    expect((await removeShowcaseCardWith(prisma, a, id, cards[0])).version).toBe(3);
+    expect((await removeShowcaseCardWith(prisma, a, id, cards[0])).version).toBe(3);
+    expect((await updateShowcaseWith(prisma, a, id, { theme: "gold" })).version).toBe(4);
+    await reorderShowcasesWith(prisma, a, [id]);
+    expect(await version()).toBe(4);
   }, 60_000);
 
   it("ne touche jamais à la vitrine d'un autre joueur", async () => {

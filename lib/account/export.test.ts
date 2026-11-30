@@ -85,6 +85,17 @@ describe("export des données", () => {
     expect(out.ennichiTierGrants).toEqual([{ edition: 1, tier: 2, granted: { zeni: 100 }, createdAt: now.toISOString() }]);
   });
 
+  it("exporte les vitrines libres : format, version, géométrie des cartes, ornements et textes, composition de l'event", () => {
+    const cards = [{ position: 1, userCardId: "uc1", x: 5000, y: 4000, w: 2600, rot: -8, z: 2, mount: "kakejiku" }];
+    const ornaments = [{ kind: "TEXT", style: "text-dela-shu", text: "Mes favoris", x: 5000, y: 900, w: 4200, rot: 0, z: 1, flip: false, createdAt: now.toISOString(), textAt: now.toISOString() }];
+    const showcase = { id: "s1", name: null, layout: "FREE", format: "3x4", version: 7, theme: "tokonoma", sortOrder: 0, cards, ornaments, frescoId: null, createdAt: now, updatedAt: now };
+    const composition = { format: "3x4", nodes: [{ kind: "card", cardId: "k1", x: 5000, y: 4000, w: 2600, rot: -8, mount: "kakejiku" }] };
+    const entry = { id: "e1", edition: "vitrines-2", showcaseId: "s1", name: null, layout: "FREE", theme: "none", cards: [{ position: 1, cardId: "k1" }], composition, createdAt: now };
+    const out = buildDataExport(input({ showcases: [{ ...showcase, userId: "u1" }], showcaseEventEntries: [{ ...entry, userId: "u1" }] }), now);
+    expect(out.showcases).toEqual([{ ...showcase, createdAt: now.toISOString(), updatedAt: now.toISOString() }]);
+    expect(out.showcaseEventEntries).toEqual([{ ...entry, createdAt: now.toISOString() }]);
+  });
+
   it("nomme le fichier par la date", () => {
     expect(exportFileName(now)).toBe("kiraku-donnees-2026-10-16.json");
   });

@@ -4,9 +4,6 @@
 
 export const segmentedTrackClass = "lacquer inline-flex max-w-full items-center gap-0.5 rounded-pill p-1";
 
-/** À ajouter quand la piste peut déborder (petits écrans) : défilement horizontal sans barre. */
-export const segmentedScrollClass = "overflow-x-auto [scrollbar-width:none]";
-
 // min-h-11 : 44 px, la zone tactile minimale de la règle 6 (la piste ajoute 4 px autour)
 const segmentedItemBase =
   "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-pill text-sm font-bold whitespace-nowrap text-text-muted " +

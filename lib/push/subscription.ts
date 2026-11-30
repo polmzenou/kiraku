@@ -31,8 +31,6 @@ export const pushSubscriptionSchema = z.object({
   keys: z.object({ p256dh: base64url(80, 100), auth: base64url(16, 32) }),
 });
 
-export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
-
 export const pushEndpointSchema = z.object({ endpoint: z.string().min(20).max(1024) });
 
 /** Contenu chiffré envoyé au service worker : texte déjà rendu et chemin interne. */

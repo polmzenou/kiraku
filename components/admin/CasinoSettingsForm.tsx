@@ -6,16 +6,8 @@ import { CASINO_FORM_KEYS, casinoSettingsSchema, type CasinoSettings } from "@/l
 import { changedSettingKeys, numberBounds } from "@/lib/settings/form";
 import { updateCasinoSettings } from "@/server/actions/admin-settings";
 import { Button } from "../ui/Button";
-import { Field, inputClass, NumberField, SelectField, Toggle } from "./fields";
+import { Field, inputClass, NumberField, SelectField, Toggle, toLocalInput } from "./fields";
 import { SettingsSaveBar, useSettingsDraft } from "./SettingsSaveBar";
-
-/** Date ISO → valeur d'un champ datetime-local (heure locale du navigateur de l'admin). */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 type NumberKey = Exclude<
   keyof CasinoSettings,

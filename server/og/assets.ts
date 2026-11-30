@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { GOLD_TONE } from "@/lib/og/gold";
+import { imageWidth } from "@/lib/og/image-size";
 import { loadSharp } from "@/server/media/sharp";
 
 // Ressources des images de partage : polices TrueType (scripts/og-fonts.mts), sceau 気楽, et images
@@ -55,16 +56,25 @@ const CONVERTED = new Set(["image/webp"]);
 /** Largeur maximale d'une illustration passée à Satori (les fuda des images font au plus ~400 px). */
 const MAX_WIDTH = 640;
 
+/** Réglages d'une illustration : teinte Gold, largeur maximale, JPEG plutôt que PNG pour une image sans transparence. */
+export type ImageOptions = { gold?: boolean; maxWidth?: number; jpeg?: boolean };
+
 /**
- * Illustration retravaillée pour Satori : WebP converti en PNG, réduite, et teinte Gold du site appliquée
- * si demandé (Satori ignore les filtres CSS). Null si sharp manque et que le format l'exige.
+ * Illustration retravaillée pour Satori : WebP converti en PNG, réduite à `maxWidth`, et teinte Gold du site appliquée
+ * si demandé (Satori ignore les filtres CSS). Un JPEG, PNG ou GIF assez étroit (largeur lue dans son en-tête) passe tel
+ * quel, sans sharp. `jpeg` : une image retravaillée sans transparence sort en JPEG (cinq à dix fois plus léger qu'en
+ * PNG dans la data URI et pour le moteur de rendu). Null si sharp manque et que le format l'exige.
  */
-export async function processImage(body: Buffer, type: string, gold: boolean): Promise<{ body: Buffer; type: string } | null> {
-  if (!gold && !CONVERTED.has(type)) return { body, type };
+export async function processImage(body: Buffer, type: string, opts: ImageOptions = {}): Promise<{ body: Buffer; type: string } | null> {
+  const maxWidth = opts.maxWidth ?? MAX_WIDTH;
+  const width = imageWidth(body, type);
+  const tooWide = width !== null && width > maxWidth;
+  if (!opts.gold && !CONVERTED.has(type) && !tooWide) return { body, type };
   const sharp = await loadSharp();
   if (!sharp) return CONVERTED.has(type) ? null : { body, type };
-  let image = sharp(body).rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true });
-  if (gold) image = image.recomb(GOLD_TONE.matrix.map((row) => [...row]) as [[number, number, number], [number, number, number], [number, number, number]]).linear(GOLD_TONE.slope, GOLD_TONE.intercept);
+  let image = sharp(body).rotate().resize({ width: maxWidth, withoutEnlargement: true });
+  if (opts.gold) image = image.recomb(GOLD_TONE.matrix.map((row) => [...row]) as [[number, number, number], [number, number, number], [number, number, number]]).linear(GOLD_TONE.slope, GOLD_TONE.intercept);
+  if (opts.jpeg && !(await image.metadata()).hasAlpha) return { body: await image.jpeg({ quality: 82 }).toBuffer(), type: "image/jpeg" };
   return { body: await image.png().toBuffer(), type: "image/png" };
 }
 
@@ -94,9 +104,10 @@ export function localImage(publicPath: string, maxWidth = 1200): Promise<string 
 
 /**
  * Image distante en data URI, ou null (hôte inconnu, format que Satori ne lit pas, délai dépassé).
- * Les avatars Discord sont demandés en PNG : Satori ne décode pas le WebP.
+ * Les avatars Discord sont demandés en PNG : Satori ne décode pas le WebP. `opts.maxWidth` : largeur au-delà de
+ * laquelle l'image est réduite (taille de la fuda qui l'affiche ; 640 px par défaut).
  */
-export async function remoteImage(raw: string | null | undefined, timeoutMs = 3_000, opts: { gold?: boolean } = {}): Promise<string | null> {
+export async function remoteImage(raw: string | null | undefined, timeoutMs = 3_000, opts: ImageOptions = {}): Promise<string | null> {
   if (!raw) return null;
   let url: URL;
   try {
@@ -115,7 +126,7 @@ export async function remoteImage(raw: string | null | undefined, timeoutMs = 3_
     if (!res.ok || !(TYPES.has(type) || CONVERTED.has(type))) return null;
     const body = Buffer.from(await res.arrayBuffer());
     if (body.length > MAX_BYTES) return null;
-    const image = await processImage(body, type, opts.gold === true);
+    const image = await processImage(body, type, opts);
     return image ? `data:${image.type};base64,${image.body.toString("base64")}` : null;
   } catch {
     return null;

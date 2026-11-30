@@ -49,12 +49,6 @@ export function pickVoucherGroup(groups: readonly VoucherGroup[], wanted: unknow
 /** Valeur de ?bon= pour un type de bon. */
 export const voucherParam = (kind: VoucherKindKey) => (kind === "ONE_OF_ONE" ? "one" : "mythic");
 
-/** Filtre lu dans l'adresse ou envoyé par la grille ; « toutes » par défaut. */
-export function parseVoucherFilter(raw: unknown): VoucherFilter {
-  const v = first(raw);
-  return (VOUCHER_FILTERS as readonly unknown[]).includes(v) ? (v as VoucherFilter) : "all";
-}
-
 /** Paliers du parrainage qui donnent un bon (pour dire au joueur sans bon où en trouver). */
 export function voucherMilestones(milestones: readonly { installed: number; choiceVouchers: number; oneOfOne: boolean }[]): number[] {
   return milestones.filter((m) => m.choiceVouchers > 0 || m.oneOfOne).map((m) => m.installed);

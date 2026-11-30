@@ -1,0 +1,179 @@
+/* Montures des cartes d'une vitrine libre : une par carte (champ mount, MOUNTS de lib/showcase/free/ornaments.ts).
+   Dessinées sur .vt-fm, posé sous la carte dans sa case (.vt-fnode), en unités de conteneur : 1cqw = 1 % de la
+   largeur de la carte (sa hauteur fait 140cqw), si bien qu'elles suivent sa taille et sa rotation. .vt-fm couvre la
+   carte et ses marges (--m-t, --m-r, --m-b, --m-l, en fraction de sa largeur) : rien ne déborde au-delà, sauf une
+   ombre douce. Sobres : liserés fins, matières discrètes ; ni lueur, ni bordure épaisse. Les habillages des thèmes
+   (theme-mounts.css) ne s'appliquent jamais ici. Rien ne bouge. */
+
+.vt-fm {
+  position: absolute;
+  top: calc(var(--m-t) * -100cqw);
+  right: calc(var(--m-r) * -100cqw);
+  bottom: calc(var(--m-b) * -100cqw);
+  left: calc(var(--m-l) * -100cqw);
+  pointer-events: none;
+}
+.vt-fm::before,
+.vt-fm::after {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* --- Ombre : la carte posée, rien autour --- */
+.vt-fmount[data-mount="shadow"] > .vt-fm {
+  border-radius: var(--fc-r);
+  box-shadow:
+    0 1.6cqw 4.2cqw rgb(0 0 0 / 0.42),
+    0 0.4cqw 1cqw rgb(0 0 0 / 0.28);
+}
+
+/* --- Boîte laquée : un compartiment de laque rouge, filet d'or intérieur --- */
+.vt-fmount[data-mount="urushi-box"] > .vt-fm {
+  border-radius: calc(var(--fc-r) + 4cqw);
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgb(255 160 130 / 0.18), transparent 70%),
+    linear-gradient(180deg, #8f2119, #5e110b);
+  box-shadow:
+    inset 0 1.2cqw 3cqw rgb(0 0 0 / 0.55),
+    inset 0 0 0 max(1px, 0.45cqw) rgb(217 181 86 / 0.5),
+    0 2cqw 5cqw rgb(0 0 0 / 0.4);
+}
+
+/* --- Passe-partout byōbu : laque noire cerclée d'or, un filet d'or à mi-chemin de la carte. Plus étroit que sa marge
+   (8cqw sur 12) : un cadre fin, pas un aplat noir. --- */
+.vt-fmount[data-mount="byobu-mat"] > .vt-fm {
+  margin: 4cqw;
+  border-radius: calc(var(--fc-r) + 3.5cqw);
+  background: linear-gradient(160deg, #2a1d15, #110a07);
+  box-shadow:
+    0 0 0 max(1px, 0.45cqw) rgb(217 181 86 / 0.62),
+    inset 0 0.5cqw 0 rgb(255 236 190 / 0.1),
+    0 2.5cqw 6cqw rgb(0 0 0 / 0.45);
+}
+.vt-fmount[data-mount="byobu-mat"] > .vt-fm::before {
+  content: "";
+  inset: 4cqw;
+  border-radius: calc(var(--fc-r) + 1.5cqw);
+  box-shadow: 0 0 0 max(1px, 0.3cqw) rgb(217 181 86 / 0.42);
+}
+
+/* --- Feuille d'or : cadre fin de feuilles d'or carrées, liseré sombre contre la carte --- */
+.vt-fmount[data-mount="gold-leaf"] > .vt-fm {
+  border-radius: calc(var(--fc-r) + 2.5cqw);
+  background:
+    repeating-linear-gradient(90deg, rgb(120 84 20 / 0.16) 0 0.3cqw, transparent 0.3cqw 16cqw),
+    repeating-linear-gradient(0deg, rgb(120 84 20 / 0.16) 0 0.3cqw, transparent 0.3cqw 16cqw),
+    linear-gradient(135deg, #f4de95, #c9a24a 38%, #f1d684 52%, #b98f33 78%, #e9cd7c);
+  box-shadow:
+    inset 0 0 0 max(1px, 0.3cqw) rgb(255 244 205 / 0.35),
+    0 1.8cqw 4.5cqw rgb(0 0 0 / 0.4);
+}
+.vt-fmount[data-mount="gold-leaf"] > .vt-fm::before {
+  content: "";
+  inset: calc(5cqw - max(1px, 0.7cqw));
+  border-radius: calc(var(--fc-r) + 0.7cqw);
+  background: #3a2a10;
+}
+
+/* --- Shikishi : carton de papier crème pailleté d'or, bordé d'un filet doré --- */
+.vt-fmount[data-mount="shikishi"] > .vt-fm {
+  border-radius: 1.2cqw;
+  background:
+    radial-gradient(circle at 30% 40%, rgb(201 162 74 / 0.4) 0 0.45cqw, transparent 0.65cqw) 0 0 / 13cqw 11cqw,
+    radial-gradient(circle at 70% 70%, rgb(201 162 74 / 0.3) 0 0.35cqw, transparent 0.55cqw) 0 0 / 17cqw 15cqw,
+    linear-gradient(180deg, #f6efdf, #e9ddc4);
+  box-shadow:
+    inset 0 0 0 max(1px, 0.8cqw) #c4a052,
+    inset 0 0 0 max(2px, 1.2cqw) rgb(90 62 20 / 0.22),
+    0 2cqw 5cqw rgb(0 0 0 / 0.38);
+}
+
+/* --- Étagère : la carte debout sur une planche de bois, son ombre portée sur la planche --- */
+.vt-fmount[data-mount="shelf"] > .vt-fm::before {
+  content: "";
+  left: 0;
+  right: 0;
+  top: calc(140cqw + 0.6cqw);
+  height: 7cqw;
+  border-radius: 0.6cqw;
+  background:
+    linear-gradient(180deg, rgb(255 228 186 / 0.32), rgb(255 228 186 / 0) 1.2cqw),
+    repeating-linear-gradient(90deg, rgb(60 35 15 / 0.14) 0 0.4cqw, transparent 0.4cqw 14cqw),
+    linear-gradient(180deg, #b0855b, #74492c);
+  box-shadow: 0 2.2cqw 3.2cqw rgb(0 0 0 / 0.42);
+}
+.vt-fmount[data-mount="shelf"] > .vt-fm::after {
+  content: "";
+  left: 10cqw;
+  right: 10cqw;
+  top: calc(140cqw - 1.2cqw);
+  height: 3cqw;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.5), transparent);
+}
+
+/* --- Kakejiku : rouleau suspendu. Cordon et clou, baguette du haut, brocart bleu et or, papier et bandes dorées
+   autour de la carte, rouleau lesté aux embouts d'ivoire. Une ombre qui suit sa silhouette (filtre sur .vt-fm,
+   jamais sur la carte). Marges : 32 % au-dessus (cordon 9cqw, baguette 2,6cqw), 42 % au-dessous (rouleau 5cqw). */
+.vt-fmount[data-mount="kakejiku"] > .vt-fm {
+  --kj-w: calc(100% - 6cqw);
+  background:
+    /* cordon : du clou aux deux bouts de la baguette */
+    radial-gradient(circle, #f0d98c 0 0.6cqw, #b8912f 0.7cqw 1.3cqw, transparent 1.5cqw) 50% 0 / 4cqw 4cqw no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.35cqw), #c9a25a calc(50% - 0.35cqw) calc(50% + 0.35cqw), transparent calc(50% + 0.35cqw)) 33.33% 1.4cqw / 25% 7.6cqw no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.35cqw), #c9a25a calc(50% - 0.35cqw) calc(50% + 0.35cqw), transparent calc(50% + 0.35cqw)) 66.67% 1.4cqw / 25% 7.6cqw no-repeat,
+    /* baguette du haut */
+    linear-gradient(180deg, #5a4330, #1c130c) 50% 9cqw / var(--kj-w) 2.6cqw no-repeat,
+    /* rouleau du bas et ses embouts d'ivoire */
+    linear-gradient(180deg, #f6eedc, #c9bb9c) 0 100% / 3.2cqw 5cqw no-repeat,
+    linear-gradient(180deg, #f6eedc, #c9bb9c) 100% 100% / 3.2cqw 5cqw no-repeat,
+    linear-gradient(180deg, #3a281b, #0e0906) 0 100% / 100% 5cqw no-repeat,
+    /* brocart : trame d'or sur bleu ai */
+    repeating-linear-gradient(45deg, rgb(217 181 86 / 0.28) 0 0.45cqw, transparent 0.45cqw 3.4cqw) 50% 11.6cqw / var(--kj-w) calc(100% - 16.6cqw) no-repeat,
+    repeating-linear-gradient(-45deg, rgb(217 181 86 / 0.2) 0 0.45cqw, transparent 0.45cqw 3.4cqw) 50% 11.6cqw / var(--kj-w) calc(100% - 16.6cqw) no-repeat,
+    linear-gradient(180deg, #2a3f66, #1e3557) 50% 11.6cqw / var(--kj-w) calc(100% - 16.6cqw) no-repeat;
+  filter: drop-shadow(0 1.8cqw 2.6cqw rgb(0 0 0 / 0.45));
+}
+/* Papier autour de la carte, bandes dorées (ichimonji) au-dessus et au-dessous */
+.vt-fmount[data-mount="kakejiku"] > .vt-fm::before {
+  content: "";
+  top: calc(var(--m-t) * 100cqw - 8cqw);
+  bottom: calc(var(--m-b) * 100cqw - 8cqw);
+  left: calc(var(--m-l) * 100cqw - 3.5cqw);
+  right: calc(var(--m-r) * 100cqw - 3.5cqw);
+  background:
+    linear-gradient(180deg, #e9cf7f, #b8902f) 0 0 / 100% 2.2cqw no-repeat,
+    linear-gradient(180deg, #e9cf7f, #b8902f) 0 100% / 100% 2.2cqw no-repeat,
+    #efe6d3;
+  box-shadow: inset 0 0 0 max(1px, 0.25cqw) rgb(10 18 34 / 0.35);
+}
+
+/* --- Ema : tablette votive de bois au toit pointu, pendue à un clou par un cordon rouge passé dans deux trous.
+   Marges : 30 % au-dessus (cordon 9cqw, toit), 12 % autour. Ombre qui suit la silhouette (filtre sur .vt-fm). --- */
+.vt-fmount[data-mount="ema"] > .vt-fm {
+  filter: drop-shadow(0 1.6cqw 2.4cqw rgb(0 0 0 / 0.45));
+}
+.vt-fmount[data-mount="ema"] > .vt-fm::before {
+  content: "";
+  inset: 9cqw 0 0;
+  clip-path: polygon(50% 0, 100% 8%, 100% 100%, 0 100%, 0 8%);
+  background:
+    radial-gradient(circle, #2a1a0e 0 0.7cqw, transparent 0.9cqw) 37.8% 4cqw / 3cqw 3cqw no-repeat,
+    radial-gradient(circle, #2a1a0e 0 0.7cqw, transparent 0.9cqw) 62.2% 4cqw / 3cqw 3cqw no-repeat,
+    linear-gradient(180deg, rgb(255 232 196 / 0.2), transparent 30%),
+    repeating-linear-gradient(90deg, rgb(70 40 18 / 0.13) 0 0.4cqw, transparent 0.4cqw 6cqw),
+    linear-gradient(180deg, #c39566, #9a6c44);
+  box-shadow: inset 0 0 0 max(1px, 0.6cqw) rgb(70 40 18 / 0.35);
+}
+/* Clou d'or et cordon, au-dessus de la tablette jusqu'à ses trous */
+.vt-fmount[data-mount="ema"] > .vt-fm::after {
+  content: "";
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 14.6cqw;
+  background:
+    radial-gradient(circle, #f6e3a1 0 0.6cqw, #d9b556 0.7cqw 1.4cqw, #8a6a1f 1.5cqw 1.7cqw, transparent 1.9cqw) 50% 0 / 4.4cqw 4.4cqw no-repeat,
+    linear-gradient(to top left, transparent calc(50% - 0.4cqw), #c8372d calc(50% - 0.4cqw) calc(50% + 0.4cqw), transparent calc(50% + 0.4cqw)) 43.05% 2cqw / 12.2% 12.5cqw no-repeat,
+    linear-gradient(to top right, transparent calc(50% - 0.4cqw), #c8372d calc(50% - 0.4cqw) calc(50% + 0.4cqw), transparent calc(50% + 0.4cqw)) 56.95% 2cqw / 12.2% 12.5cqw no-repeat;
+}

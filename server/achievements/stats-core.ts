@@ -9,7 +9,8 @@ import { BOARD_TIERS } from "@/lib/battle/tiers";
 import { missionsShown } from "@/lib/economy/mission-rotation";
 import { SPEND_REASONS } from "@/lib/economy/missions";
 import type { ProfileStats } from "@/lib/profile/conditions";
-import { isLayoutId, layoutCapacity } from "@/lib/showcase/layouts";
+import { FREE_LAYOUT, isLayoutId, layoutCapacity } from "@/lib/showcase/layouts";
+import { marketSpend } from "../economy/mission-progress";
 import { installedReferralWhere } from "../referral/installed";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -20,6 +21,8 @@ export type StatsContext = {
   now: Date;
   /** Statistiques du profil (server/profile/progress.ts), chargées seulement si une métrique en a besoin. */
   loadProfile: () => Promise<ProfileStats>;
+  /** Cartes qui font une vitrine libre « pleine » (réglage showcase.free.fullAt). */
+  freeFullAt: number;
 };
 
 const DAY_MS = 86_400_000;
@@ -230,7 +233,8 @@ export async function getAchievementStatsWith(db: Db, userId: string, needed: Re
         FROM "CoinTransaction" WHERE "userId" = ${userId}`.then(async ([r]) => {
         set("RECYCLES", r?.recycles);
         set("RECYCLE_ZENI", r?.recycle_zeni);
-        set("ZENI_SPENT", r?.spent);
+        // Avis remplis et ventes remportées : absents du journal de l'acheteur, qui n'y a que leur séquestre
+        set("ZENI_SPENT", want("ZENI_SPENT") ? num(r?.spent) + (await marketSpend(db, userId)) : r?.spent);
         const user = await userTask;
         set("MAX_BALANCE", Math.max(num(r?.max_balance), user?.coins ?? 0));
       }),
@@ -341,7 +345,10 @@ export async function getAchievementStatsWith(db: Db, userId: string, needed: Re
   if (want("SHOWCASES_FULL")) {
     tasks.push(
       db.showcase.findMany({ where: { userId }, select: { layout: true, _count: { select: { items: true } } } }).then((rows) => {
-        set("SHOWCASES_FULL", rows.filter((s) => isLayoutId(s.layout) && s._count.items >= layoutCapacity(s.layout)).length);
+        // Disposition figée : toutes ses cases ; vitrine libre : au moins showcase.free.fullAt cartes (elle n'a pas de cases)
+        const full = (s: (typeof rows)[number]) =>
+          s.layout === FREE_LAYOUT ? s._count.items >= ctx.freeFullAt : isLayoutId(s.layout) && s._count.items >= layoutCapacity(s.layout);
+        set("SHOWCASES_FULL", rows.filter(full).length);
       }),
     );
   }

@@ -16,6 +16,7 @@ import { BADGE_KANJI } from "@/lib/profile/badges";
 import { FRAME_KANJI } from "@/lib/profile/frames";
 import { SEAL_GLYPHS } from "@/lib/seal-glyphs";
 import { SETTING_DEFAULTS } from "@/lib/settings/defaults";
+import { SEAL_ORNAMENT_KANJI } from "@/lib/showcase/free/ornaments";
 import { SHOWCASE_THEMES } from "@/lib/showcase/theme-registry";
 
 // Un kanji absent du sous-ensemble de Yuji Syuku s'affiche dans une police de secours : chaque sceau doit être
@@ -40,6 +41,7 @@ describe("police des sceaux", () => {
     ["sceaux des tirages (défaut et 1/1)", Object.values(SETTING_DEFAULTS["prestige.printing.seals"]).join("") + ONE_OF_ONE_SEAL],
     ["import Kyara", KYARA_SEAL],
     ["réseau banni", NETWORK_BAN_KANJI],
+    ["sceaux de la vitrine libre", SEAL_ORNAMENT_KANJI.map((k) => k.kanji).join("")],
   ])("trace les sceaux : %s", (_, glyphs) => {
     expect(glyphs.length).toBeGreaterThan(0);
     expect(missing(glyphs)).toEqual([]);

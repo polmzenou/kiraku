@@ -1,0 +1,232 @@
+/* Ornements d'une vitrine libre (FreeOrnament.tsx, registre lib/showcase/free/ornaments.ts) : étiquettes de texte,
+   sceaux, rubans washi, stickers. Chaque ornement est placé par son centre sur la toile, au plan --z (le même
+   contexte d'empilement que les cartes), dans une boîte au format de son style (--ar) ; il est le conteneur de son
+   contenu (1cqw = 1 % de sa largeur) : lettres, kanji et motifs suivent sa taille. Le miroir (data-flip) retourne
+   le support seulement. Couleurs : celles de Yoru sur un décor ; sans décor, celles du thème du site (Washi : encres
+   plus sombres, ombres plus légères). Rien ne bouge. */
+
+.vt-forn {
+  --orn-shu: #e0533f;
+  --orn-ai: #7fa3d1;
+  --orn-kin: #d9b556;
+  --orn-hisui: #5bbf8b;
+  --orn-sumi: #1f1b17;
+  --orn-washi: #f1e9da;
+  --orn-paper: #f3ecdf;
+  --orn-shadow: rgb(0 0 0 / 0.55);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: var(--z);
+  width: var(--w);
+  aspect-ratio: var(--ar);
+  container-type: inline-size;
+  transform: translate(-50%, -50%) rotate(var(--rot));
+}
+[data-theme="washi"] .vt-free-frame:not([data-decor]) .vt-forn {
+  --orn-shu: #c8372d;
+  --orn-ai: #1e3557;
+  --orn-kin: #b08a2e;
+  --orn-hisui: #25673f;
+  --orn-shadow: rgb(60 40 20 / 0.28);
+}
+.vt-forn[data-tone="shu"] {
+  --orn-c: var(--orn-shu);
+}
+.vt-forn[data-tone="ai"] {
+  --orn-c: var(--orn-ai);
+}
+.vt-forn[data-tone="kin"] {
+  --orn-c: var(--orn-kin);
+}
+.vt-forn[data-tone="hisui"] {
+  --orn-c: var(--orn-hisui);
+}
+.vt-forn[data-tone="sumi"] {
+  --orn-c: var(--orn-sumi);
+}
+.vt-forn[data-tone="washi"] {
+  --orn-c: var(--orn-washi);
+}
+.vt-forn-bg,
+.vt-forn-pattern,
+.vt-forn-img {
+  position: absolute;
+  inset: 0;
+}
+.vt-forn-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vt-forn[data-flip] > :is(.vt-forn-bg, .vt-forn-pattern, .vt-forn-img) {
+  transform: scaleX(-1);
+}
+
+/* --- Étiquettes : une ligne, taille ajustée à la largeur (--orn-fs, lib/showcase/free/render.ts : labelFit). La marge
+   est portée par le texte, jamais par l'étiquette : les unités cqw se mesurent sur la boîte de son contenu. --- */
+.vt-forn[data-kind="TEXT"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--orn-c);
+  line-height: 1.15;
+}
+.vt-forn-text {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  padding-inline: var(--orn-pad);
+  font-size: var(--orn-fs);
+  white-space: nowrap;
+}
+.vt-forn[data-font="dela"] {
+  font-family: var(--font-heading);
+  font-weight: 400;
+}
+.vt-forn[data-font="shippori"] {
+  font-family: var(--font-title);
+  font-weight: 800;
+}
+.vt-forn[data-font="zen-500"] {
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+.vt-forn[data-font="zen-700"] {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+/* Lettres seules : une ombre courte qui les détache du fond */
+.vt-forn[data-backing="none"] {
+  text-shadow:
+    0 0.06em 0.18em var(--orn-shadow),
+    0 0 0.04em var(--orn-shadow);
+}
+/* Supports : une ombre qui suit leur forme (bords déchirés, pointes du ruban) */
+.vt-forn[data-backing]:not([data-backing="none"]) {
+  filter: drop-shadow(0 0.8cqw 1.4cqw rgb(0 0 0 / 0.32));
+}
+/* Sur un support de papier clair : les encres sombres de Washi, quel que soit le thème */
+.vt-forn[data-backing="washi"] {
+  --orn-shu: #c8372d;
+  --orn-ai: #1e3557;
+  --orn-kin: #8a6a1f;
+  --orn-hisui: #25673f;
+}
+/* Bande de papier washi, fibres légères, bords à peine déchirés */
+.vt-forn[data-backing="washi"] > .vt-forn-bg {
+  background:
+    repeating-linear-gradient(100deg, rgb(120 100 70 / 0.06) 0 0.3cqw, transparent 0.3cqw 2.3cqw),
+    repeating-linear-gradient(10deg, rgb(120 100 70 / 0.05) 0 0.2cqw, transparent 0.2cqw 3.1cqw),
+    var(--orn-paper);
+  clip-path: polygon(0.6% 2%, 99.2% 0, 100% 24%, 99.3% 52%, 100% 78%, 99.4% 100%, 0.4% 98%, 0 74%, 0.7% 47%, 0 20%);
+}
+/* Plaque de laque noire et rouge, filet d'or */
+.vt-forn[data-backing="lacquer"] > .vt-forn-bg {
+  border-radius: 2.4cqw;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 140 110 / 0.14), transparent 70%),
+    linear-gradient(180deg, #2c0f0b, #120504);
+  box-shadow:
+    inset 0 0 0 max(1px, 0.45cqw) rgb(217 181 86 / 0.6),
+    inset 0 0.5cqw 0 rgb(255 255 255 / 0.06);
+}
+/* Ruban vermillon aux bouts fendus */
+.vt-forn[data-backing="ribbon"] > .vt-forn-bg {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18) 0 0.7cqw, transparent 0.7cqw calc(100% - 0.7cqw), rgb(0 0 0 / 0.2) calc(100% - 0.7cqw)),
+    linear-gradient(180deg, #d4473a, #a92a20);
+  clip-path: polygon(0 0, 100% 0, 95.5% 50%, 100% 100%, 0 100%, 4.5% 50%);
+}
+
+/* --- Sceaux : empreinte pleine (hakubun), filet intérieur et kanji en réserve, couleur du papier --- */
+.vt-forn[data-kind="SEAL"] {
+  --orn-ink: #f6efe2;
+  display: grid;
+  place-items: center;
+}
+.vt-forn[data-kind="SEAL"][data-tone="kin"] {
+  --orn-ink: #2a1d0c;
+}
+.vt-forn[data-kind="SEAL"] > .vt-forn-bg {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.14), transparent 55%),
+    var(--orn-c);
+  box-shadow:
+    inset 0 0 0 5cqw var(--orn-c),
+    inset 0 0 0 7cqw var(--orn-ink),
+    0 0.8cqw 2.4cqw rgb(0 0 0 / 0.35);
+}
+.vt-forn[data-kind="SEAL"][data-shape="square"] > .vt-forn-bg {
+  border-radius: 7%;
+}
+.vt-forn-kanji {
+  position: relative;
+  color: var(--orn-ink);
+  font-family: var(--font-seal);
+  font-size: 58cqw;
+  line-height: 1;
+}
+
+/* --- Rubans washi : papier teinté translucide, motif dessiné (masque SVG), bouts déchirés --- */
+.vt-forn[data-kind="WASHI"] {
+  --washi-edge: polygon(1% 0, 99% 0, 100% 9%, 98.6% 21%, 99.7% 33%, 98.4% 46%, 99.8% 58%, 98.7% 71%, 99.6% 84%, 98.8% 100%, 1.2% 100%, 0.2% 88%, 1.5% 75%, 0.3% 62%, 1.4% 50%, 0.2% 37%, 1.3% 25%, 0.1% 12%);
+  /* Taille d'une tuile du motif : un quart de la hauteur du ruban environ par 10 unités */
+  --washi-unit: 0.62cqw;
+  opacity: 0.88;
+  filter: drop-shadow(0 0.5cqw 0.8cqw rgb(0 0 0 / 0.22));
+}
+.vt-forn[data-kind="WASHI"] > .vt-forn-bg {
+  background: color-mix(in oklab, var(--orn-c) 16%, #f4eddf);
+  clip-path: var(--washi-edge);
+}
+.vt-forn[data-kind="WASHI"] > .vt-forn-pattern {
+  background: var(--orn-c);
+  opacity: 0.85;
+  clip-path: var(--washi-edge);
+  -webkit-mask: var(--washi-mask) 0 0 / calc(var(--washi-tile-w) * var(--washi-unit)) calc(var(--washi-tile-h) * var(--washi-unit)) repeat;
+  mask: var(--washi-mask) 0 0 / calc(var(--washi-tile-w) * var(--washi-unit)) calc(var(--washi-tile-h) * var(--washi-unit)) repeat;
+}
+/* Motifs (tuiles SVG, noir = encre) */
+.vt-forn[data-pattern="asanoha"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='34.6' viewBox='0 0 20 34.6'%3E%3Cpath d='M0 0L20 0M0 17.3L20 17.3M0 34.6L20 34.6M0 0L20 34.6M20 0L0 34.6M0 0L10 5.8M20 0L10 5.8M10 17.3L10 5.8M0 0L0 11.5M10 17.3L0 11.5M-10 17.3L0 11.5M20 0L20 11.5M30 17.3L20 11.5M10 17.3L20 11.5M10 17.3L10 28.9M0 34.6L10 28.9M20 34.6L10 28.9M-10 17.3L0 23.1M10 17.3L0 23.1M0 34.6L0 23.1M10 17.3L20 23.1M30 17.3L20 23.1M20 34.6L20 23.1' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --washi-tile-w: 20;
+  --washi-tile-h: 34.6;
+}
+.vt-forn[data-pattern="seigaiha"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M9.8 -2L9.9 -1.3L10 -0.7L10 0M7.1 -1.9L7.3 -1.4L7.3 -1L7.4 -0.5L7.4 0M4.8 0L4.8 0.3L4.8 0.6L4.7 0.9L4.6 1.2L4.5 1.5M1.5 4.5L1.2 4.6L0.9 4.7L0.6 4.8L0.3 4.8L0 4.8L-0.3 4.8L-0.6 4.8L-0.9 4.7L-1.2 4.6L-1.5 4.5M4.4 -1.8L4.5 -1.5L4.6 -1.2L4.7 -0.9L4.8 -0.6L4.8 -0.3L4.8 0M2.2 0L2.2 0.1L2.2 0.3L2.2 0.4L2.1 0.6L2.1 0.7L2 0.8L2 1L1.9 1.1L1.8 1.2L1.7 1.3L1.7 1.5L1.6 1.6L1.5 1.7L1.3 1.7L1.2 1.8L1.1 1.9L1 2L0.8 2L0.7 2.1L0.6 2.1L0.4 2.2L0.3 2.2L0.1 2.2L0 2.2L-0.1 2.2L-0.3 2.2L-0.4 2.2L-0.6 2.1L-0.7 2.1L-0.8 2L-1 2L-1.1 1.9L-1.2 1.8L-1.3 1.7L-1.5 1.7L-1.6 1.6L-1.7 1.5L-1.7 1.3L-1.8 1.2L-1.9 1.1L-2 1M-2 -1L-1.9 -1.1L-1.8 -1.2L-1.7 -1.3L-1.7 -1.5L-1.6 -1.6L-1.5 -1.7L-1.3 -1.7L-1.2 -1.8L-1.1 -1.9L-1 -2M1 -2L1.1 -1.9L1.2 -1.8L1.3 -1.7L1.5 -1.7L1.6 -1.6L1.7 -1.5L1.7 -1.3L1.8 -1.2L1.9 -1.1L2 -1L2 -0.8L2.1 -0.7L2.1 -0.6L2.2 -0.4L2.2 -0.3L2.2 -0.1L2.2 0M10 0L10 -0.7L10.1 -1.3L10.2 -2M12.6 0L12.6 -0.5L12.7 -1L12.7 -1.4L12.9 -1.9M21.5 4.5L21.2 4.6L20.9 4.7L20.6 4.8L20.3 4.8L20 4.8L19.7 4.8L19.4 4.8L19.1 4.7L18.8 4.6L18.5 4.5M15.5 1.5L15.4 1.2L15.3 0.9L15.2 0.6L15.2 0.3L15.2 0L15.2 -0.3L15.2 -0.6L15.3 -0.9L15.4 -1.2L15.5 -1.5L15.6 -1.8M22 1L21.9 1.1L21.8 1.2L21.7 1.3L21.7 1.5L21.6 1.6L21.5 1.7L21.3 1.7L21.2 1.8L21.1 1.9L21 2L20.8 2L20.7 2.1L20.6 2.1L20.4 2.2L20.3 2.2L20.1 2.2L20 2.2L19.9 2.2L19.7 2.2L19.6 2.2L19.4 2.1L19.3 2.1L19.2 2L19 2L18.9 1.9L18.8 1.8L18.7 1.7L18.5 1.7L18.4 1.6L18.3 1.5L18.3 1.3L18.2 1.2L18.1 1.1L18 1L18 0.8L17.9 0.7L17.9 0.6L17.8 0.4L17.8 0.3L17.8 0.1L17.8 0L17.8 -0.1L17.8 -0.3L17.8 -0.4L17.9 -0.6L17.9 -0.7L18 -0.8L18 -1L18.1 -1.1L18.2 -1.2L18.3 -1.3L18.3 -1.5L18.4 -1.6L18.5 -1.7L18.7 -1.7L18.8 -1.8L18.9 -1.9L19 -2M21 -2L21.1 -1.9L21.2 -1.8L21.3 -1.7L21.5 -1.7L21.6 -1.6L21.7 -1.5L21.7 -1.3L21.8 -1.2L21.9 -1.1L22 -1M-1.7 4.4L-1.3 5L-1 5.6L-0.8 6.2L-0.5 6.8L-0.3 7.4L-0.2 8L-0.1 8.7L0 9.3L0 10M0 10L0 9.3L0.1 8.7L0.2 8L0.3 7.4L0.5 6.8L0.8 6.2L1 5.6L1.3 5L1.7 4.4L2.1 3.9L2.5 3.4L2.9 2.9L3.4 2.5L3.9 2.1L4.4 1.7L5 1.3L5.6 1L6.2 0.8L6.8 0.5L7.4 0.3L8 0.2L8.7 0.1L9.3 0L10 0L10.7 0L11.3 0.1L12 0.2L12.6 0.3L13.2 0.5L13.8 0.8L14.4 1L15 1.3L15.6 1.7L16.1 2.1L16.6 2.5L17.1 2.9L17.5 3.4L17.9 3.9L18.3 4.4L18.7 5L19 5.6L19.2 6.2L19.5 6.8L19.7 7.4L19.8 8L19.9 8.7L20 9.3L20 10M2.6 10L2.6 9.5L2.7 9L2.7 8.6L2.9 8.1L3 7.6L3.2 7.2L3.4 6.7L3.6 6.3L3.8 5.9L4.1 5.5L4.4 5.1L4.8 4.8L5.1 4.4L5.5 4.1L5.9 3.8L6.3 3.6L6.7 3.4L7.2 3.2L7.6 3L8.1 2.9L8.6 2.7L9 2.7L9.5 2.6L10 2.6L10.5 2.6L11 2.7L11.4 2.7L11.9 2.9L12.4 3L12.8 3.2L13.3 3.4L13.7 3.6L14.1 3.8L14.5 4.1L14.9 4.4L15.2 4.8L15.6 5.1L15.9 5.5L16.2 5.9L16.4 6.3L16.6 6.7L16.8 7.2L17 7.6L17.1 8.1L17.3 8.6L17.3 9L17.4 9.5L17.4 10M14.8 10L14.8 10.3L14.8 10.6L14.7 10.9L14.6 11.2L14.5 11.5M11.5 14.5L11.2 14.6L10.9 14.7L10.6 14.8L10.3 14.8L10 14.8L9.7 14.8L9.4 14.8L9.1 14.7L8.8 14.6L8.5 14.5M5.5 11.5L5.4 11.2L5.3 10.9L5.2 10.6L5.2 10.3L5.2 10L5.2 9.7L5.2 9.4L5.3 9.1L5.4 8.8L5.5 8.5L5.6 8.2L5.7 7.9L5.8 7.6L6 7.3L6.2 7.1L6.4 6.8L6.6 6.6L6.8 6.4L7.1 6.2L7.3 6L7.6 5.8L7.9 5.7L8.2 5.6L8.5 5.5L8.8 5.4L9.1 5.3L9.4 5.2L9.7 5.2L10 5.2L10.3 5.2L10.6 5.2L10.9 5.3L11.2 5.4L11.5 5.5L11.8 5.6L12.1 5.7L12.4 5.8L12.7 6L12.9 6.2L13.2 6.4L13.4 6.6L13.6 6.8L13.8 7.1L14 7.3L14.2 7.6L14.3 7.9L14.4 8.2L14.5 8.5L14.6 8.8L14.7 9.1L14.8 9.4L14.8 9.7L14.8 10M12.2 10L12.2 10.1L12.2 10.3L12.2 10.4L12.1 10.6L12.1 10.7L12 10.8L12 11L11.9 11.1L11.8 11.2L11.7 11.3L11.7 11.5L11.6 11.6L11.5 11.7L11.3 11.7L11.2 11.8L11.1 11.9L11 12L10.8 12L10.7 12.1L10.6 12.1L10.4 12.2L10.3 12.2L10.1 12.2L10 12.2L9.9 12.2L9.7 12.2L9.6 12.2L9.4 12.1L9.3 12.1L9.2 12L9 12L8.9 11.9L8.8 11.8L8.7 11.7L8.5 11.7L8.4 11.6L8.3 11.5L8.3 11.3L8.2 11.2L8.1 11.1L8 11L8 10.8L7.9 10.7L7.9 10.6L7.8 10.4L7.8 10.3L7.8 10.1L7.8 10L7.8 9.9L7.8 9.7L7.8 9.6L7.9 9.4L7.9 9.3L8 9.2L8 9L8.1 8.9L8.2 8.8L8.3 8.7L8.3 8.5L8.4 8.4L8.5 8.3L8.7 8.3L8.8 8.2L8.9 8.1L9 8L9.2 8L9.3 7.9L9.4 7.9L9.6 7.8L9.7 7.8L9.9 7.8L10 7.8L10.1 7.8L10.3 7.8L10.4 7.8L10.6 7.9L10.7 7.9L10.8 8L11 8L11.1 8.1L11.2 8.2L11.3 8.3L11.5 8.3L11.6 8.4L11.7 8.5L11.7 8.7L11.8 8.8L11.9 8.9L12 9L12 9.2L12.1 9.3L12.1 9.4L12.2 9.6L12.2 9.7L12.2 9.9L12.2 10M20 10L20 9.3L20.1 8.7L20.2 8L20.3 7.4L20.5 6.8L20.8 6.2L21 5.6L21.3 5L21.7 4.4M-2 10.2L-1.3 10.1L-0.7 10L0 10L0.7 10L1.3 10.1L2 10.2L2.6 10.3L3.2 10.5L3.8 10.8L4.4 11L5 11.3L5.6 11.7L6.1 12.1L6.6 12.5L7.1 12.9L7.5 13.4L7.9 13.9L8.3 14.4L8.7 15L9 15.6L9.2 16.2L9.5 16.8L9.7 17.4L9.8 18L9.9 18.7L10 19.3L10 20M-1.9 12.9L-1.4 12.7L-1 12.7L-0.5 12.6L0 12.6L0.5 12.6L1 12.7L1.4 12.7L1.9 12.9L2.4 13L2.8 13.2L3.3 13.4L3.7 13.6L4.1 13.8L4.5 14.1L4.9 14.4L5.2 14.8L5.6 15.1L5.9 15.5L6.2 15.9L6.4 16.3L6.6 16.7L6.8 17.2L7 17.6L7.1 18.1L7.3 18.6L7.3 19L7.4 19.5L7.4 20M4.8 20L4.8 20.3L4.8 20.6L4.7 20.9L4.6 21.2L4.5 21.5M-1.8 15.6L-1.5 15.5L-1.2 15.4L-0.9 15.3L-0.6 15.2L-0.3 15.2L0 15.2L0.3 15.2L0.6 15.2L0.9 15.3L1.2 15.4L1.5 15.5L1.8 15.6L2.1 15.7L2.4 15.8L2.7 16L2.9 16.2L3.2 16.4L3.4 16.6L3.6 16.8L3.8 17.1L4 17.3L4.2 17.6L4.3 17.9L4.4 18.2L4.5 18.5L4.6 18.8L4.7 19.1L4.8 19.4L4.8 19.7L4.8 20M2.2 20L2.2 20.1L2.2 20.3L2.2 20.4L2.1 20.6L2.1 20.7L2 20.8L2 21L1.9 21.1L1.8 21.2L1.7 21.3L1.7 21.5L1.6 21.6L1.5 21.7L1.3 21.7L1.2 21.8L1.1 21.9L1 22M-1 22L-1.1 21.9L-1.2 21.8L-1.3 21.7L-1.5 21.7L-1.6 21.6L-1.7 21.5L-1.7 21.3L-1.8 21.2L-1.9 21.1L-2 21M-2 19L-1.9 18.9L-1.8 18.8L-1.7 18.7L-1.7 18.5L-1.6 18.4L-1.5 18.3L-1.3 18.3L-1.2 18.2L-1.1 18.1L-1 18L-0.8 18L-0.7 17.9L-0.6 17.9L-0.4 17.8L-0.3 17.8L-0.1 17.8L0 17.8L0.1 17.8L0.3 17.8L0.4 17.8L0.6 17.9L0.7 17.9L0.8 18L1 18L1.1 18.1L1.2 18.2L1.3 18.3L1.5 18.3L1.6 18.4L1.7 18.5L1.7 18.7L1.8 18.8L1.9 18.9L2 19L2 19.2L2.1 19.3L2.1 19.4L2.2 19.6L2.2 19.7L2.2 19.9L2.2 20M10 20L10 19.3L10.1 18.7L10.2 18L10.3 17.4L10.5 16.8L10.8 16.2L11 15.6L11.3 15L11.7 14.4L12.1 13.9L12.5 13.4L12.9 12.9L13.4 12.5L13.9 12.1L14.4 11.7L15 11.3L15.6 11L16.2 10.8L16.8 10.5L17.4 10.3L18 10.2L18.7 10.1L19.3 10L20 10L20.7 10L21.3 10.1L22 10.2M12.6 20L12.6 19.5L12.7 19L12.7 18.6L12.9 18.1L13 17.6L13.2 17.2L13.4 16.7L13.6 16.3L13.8 15.9L14.1 15.5L14.4 15.1L14.8 14.8L15.1 14.4L15.5 14.1L15.9 13.8L16.3 13.6L16.7 13.4L17.2 13.2L17.6 13L18.1 12.9L18.6 12.7L19 12.7L19.5 12.6L20 12.6L20.5 12.6L21 12.7L21.4 12.7L21.9 12.9M15.5 21.5L15.4 21.2L15.3 20.9L15.2 20.6L15.2 20.3L15.2 20L15.2 19.7L15.2 19.4L15.3 19.1L15.4 18.8L15.5 18.5L15.6 18.2L15.7 17.9L15.8 17.6L16 17.3L16.2 17.1L16.4 16.8L16.6 16.6L16.8 16.4L17.1 16.2L17.3 16L17.6 15.8L17.9 15.7L18.2 15.6L18.5 15.5L18.8 15.4L19.1 15.3L19.4 15.2L19.7 15.2L20 15.2L20.3 15.2L20.6 15.2L20.9 15.3L21.2 15.4L21.5 15.5L21.8 15.6M22 21L21.9 21.1L21.8 21.2L21.7 21.3L21.7 21.5L21.6 21.6L21.5 21.7L21.3 21.7L21.2 21.8L21.1 21.9L21 22M19 22L18.9 21.9L18.8 21.8L18.7 21.7L18.5 21.7L18.4 21.6L18.3 21.5L18.3 21.3L18.2 21.2L18.1 21.1L18 21L18 20.8L17.9 20.7L17.9 20.6L17.8 20.4L17.8 20.3L17.8 20.1L17.8 20L17.8 19.9L17.8 19.7L17.8 19.6L17.9 19.4L17.9 19.3L18 19.2L18 19L18.1 18.9L18.2 18.8L18.3 18.7L18.3 18.5L18.4 18.4L18.5 18.3L18.7 18.3L18.8 18.2L18.9 18.1L19 18L19.2 18L19.3 17.9L19.4 17.9L19.6 17.8L19.7 17.8L19.9 17.8L20 17.8L20.1 17.8L20.3 17.8L20.4 17.8L20.6 17.9L20.7 17.9L20.8 18L21 18L21.1 18.1L21.2 18.2L21.3 18.3L21.5 18.3L21.6 18.4L21.7 18.5L21.7 18.7L21.8 18.8L21.9 18.9L22 19M4.4 21.7L5 21.3L5.6 21L6.2 20.8L6.8 20.5L7.4 20.3L8 20.2L8.7 20.1L9.3 20L10 20L10.7 20L11.3 20.1L12 20.2L12.6 20.3L13.2 20.5L13.8 20.8L14.4 21L15 21.3L15.6 21.7' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  --washi-tile-w: 20;
+  --washi-tile-h: 20;
+}
+.vt-forn[data-pattern="shippo"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.3'%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='20' cy='0' r='10'/%3E%3Ccircle cx='0' cy='20' r='10'/%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3Ccircle cx='10' cy='10' r='10'/%3E%3C/g%3E%3C/svg%3E");
+  --washi-tile-w: 20;
+  --washi-tile-h: 20;
+}
+.vt-forn[data-pattern="ichimatsu"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M0 0h10v10H0zM10 10h10v10H10z'/%3E%3C/svg%3E");
+  --washi-tile-w: 20;
+  --washi-tile-h: 20;
+}
+.vt-forn[data-pattern="yagasuri"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='24' viewBox='0 0 40 24'%3E%3Cpath d='M0 0L10 6L20 0L20 12L10 18L0 12ZM0 24L10 30L20 24L20 36L10 42L0 36ZM20 -12L30 -6L40 -12L40 0L30 6L20 0ZM20 12L30 18L40 12L40 24L30 30L20 24Z'/%3E%3C/svg%3E");
+  --washi-tile-w: 40;
+  --washi-tile-h: 24;
+}
+.vt-forn[data-pattern="kikko"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='17.3' viewBox='0 0 30 17.3'%3E%3Cpath d='M0 8.7L5 0L15 0L20 8.7L15 17.3L5 17.3L0 8.7M4.5 8.7L7.3 3.9L12.8 3.9L15.5 8.7L12.8 13.4L7.3 13.4L4.5 8.7M15 0L20 -8.7L30 -8.7L35 0L30 8.7L20 8.7L15 0M15 17.3L20 8.7L30 8.7L35 17.3L30 26L20 26L15 17.3M19.5 0L22.3 -4.8L27.8 -4.8L30.5 0L27.8 4.8L22.3 4.8L19.5 0M19.5 17.3L22.3 12.6L27.8 12.6L30.5 17.3L27.8 22.1L22.3 22.1L19.5 17.3M-15 0L-10 -8.7L0 -8.7L5 0L0 8.7L-10 8.7L-15 0M-15 17.3L-10 8.7L0 8.7L5 17.3L0 26L-10 26L-15 17.3' fill='none' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --washi-tile-w: 30;
+  --washi-tile-h: 17.3;
+}
+.vt-forn[data-pattern="uroko"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='17.3' viewBox='0 0 20 17.3'%3E%3Cpath d='M0 17.3L10 0L20 17.3Z'/%3E%3C/svg%3E");
+  --washi-tile-w: 20;
+  --washi-tile-h: 17.3;
+}
+.vt-forn[data-pattern="sakura"] {
+  --washi-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cellipse cx='6' cy='3.3' rx='1.6' ry='2.3' transform='rotate(0 6 3.3)'/%3E%3Cellipse cx='8.6' cy='5.2' rx='1.6' ry='2.3' transform='rotate(72 8.6 5.2)'/%3E%3Cellipse cx='7.6' cy='8.2' rx='1.6' ry='2.3' transform='rotate(144 7.6 8.2)'/%3E%3Cellipse cx='4.4' cy='8.2' rx='1.6' ry='2.3' transform='rotate(216 4.4 8.2)'/%3E%3Cellipse cx='3.4' cy='5.2' rx='1.6' ry='2.3' transform='rotate(288 3.4 5.2)'/%3E%3Cellipse cx='18' cy='15.7' rx='1.4' ry='2' transform='rotate(0 18 15.7)'/%3E%3Cellipse cx='20.2' cy='17.3' rx='1.4' ry='2' transform='rotate(72 20.2 17.3)'/%3E%3Cellipse cx='19.4' cy='19.9' rx='1.4' ry='2' transform='rotate(144 19.4 19.9)'/%3E%3Cellipse cx='16.6' cy='19.9' rx='1.4' ry='2' transform='rotate(216 16.6 19.9)'/%3E%3Cellipse cx='15.8' cy='17.3' rx='1.4' ry='2' transform='rotate(288 15.8 17.3)'/%3E%3C/svg%3E");
+  --washi-tile-w: 24;
+  --washi-tile-h: 24;
+}

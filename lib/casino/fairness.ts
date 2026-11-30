@@ -41,7 +41,8 @@ export function seedHex(bytes: Uint8Array): string {
   return toHex(bytes);
 }
 
-function subtle(): SubtleCrypto {
+/** Web Crypto (navigateur, Node 22) : la vérification se refait aussi chez le joueur (casino, omikuji de l'Ennichi). */
+export function subtle(): SubtleCrypto {
   const s = globalThis.crypto?.subtle;
   if (!s) throw new Error("Web Crypto indisponible");
   return s;

@@ -96,20 +96,22 @@ export function ShowcaseToggle({
             <ul className="flex flex-col gap-2">
               {options.map((o, i) => {
                 const full = !o.hasCard && o.count >= o.capacity;
+                // Vitrine libre, interrupteur coupé : on peut en retirer la carte, pas l'y ajouter
+                const locked = !o.hasCard && o.locked;
                 return (
                   <li key={o.id}>
                     <button
                       type="button"
                       role="checkbox"
                       aria-checked={o.hasCard}
-                      disabled={pending || full}
+                      disabled={pending || full || locked}
                       onClick={() => toggle(o)}
                       className="flex min-h-11 w-full items-center justify-between gap-3 rounded-control border border-border bg-surface px-3 py-2 text-left disabled:opacity-50"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold">{o.name ?? tShowcase("untitled", { n: i + 1 })}</span>
                         <span className="block text-xs text-text-muted">
-                          {full ? t("showcaseFullShort") : t("showcaseSlots", { count: o.count, capacity: o.capacity })}
+                          {locked ? t("showcaseLocked") : full ? t("showcaseFullShort") : t("showcaseSlots", { count: o.count, capacity: o.capacity })}
                         </span>
                       </span>
                       <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-md border ${o.hasCard ? "border-shu bg-shu text-white" : "border-border"}`}>

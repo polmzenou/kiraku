@@ -90,6 +90,68 @@ Les crons (`deploy/crontab.example`) continuent d'appeler `127.0.0.1:3000` : rie
   release inachevée (copie interrompue, version qui n'a pas répondu) est effacée, pour qu'un retour arrière ne
   tombe jamais dessus.
 
+## Vitrine libre
+
+La vitrine libre (étape 19, `docs/PLAN.md`) arrive coupée : réglage `showcase.free.enabled`, formulaire « Vitrine
+libre » de `/admin/vitrines`. Liste de lancement : `docs/MISE-EN-PRODUCTION.md`, « Lancement de la vitrine libre ».
+
+### N'allumer qu'avec un retour arrière sûr
+
+`--rollback` ramène le code de la release précédente, pas la base. Une release d'avant le lot 3 (sans
+`server/showcase/free-core.ts`) lit une vitrine libre comme une grille et resserrerait ses cartes en l'enregistrant ;
+le déclencheur `kiraku_showcase_free_geometry` fait échouer ces écritures (carte sans géométrie) au lieu d'effacer la
+composition, mais la vitrine reste affichée en grille jusqu'au retour de la nouvelle version.
+
+**Allumer seulement quand la cible du retour arrière contient le lot 3.** Après le déploiement qui apporte la vitrine
+libre, en refaire un (le même commit suffit) : la release précédente la contient alors. Vérifier :
+
+```bash
+readlink ~/kiraku-releases/current       # release en ligne (<date>-<commit>)
+ls -1 ~/kiraku-releases/releases         # la cible du retour arrière est celle juste avant
+git -C ~/kiraku cat-file -e <commit de la cible>:server/showcase/free-core.ts && echo "lot 3 présent"
+```
+
+### Image de partage : mémoire
+
+L'interrupteur ouvre aussi l'image de partage de chaque vitrine principale publique, figée ou libre, dessinée à la
+demande. Mesuré seulement sous Windows : ~0,6 s et ~20 Mo par rendu, mémoire (RSS) stable vers 185 Mo. La route se
+protège (16 images et 16 Mo en cache, un rendu à la fois, 12 rendus par minute et par réseau, 30 pour le processus,
+plus aucun au-delà de 1,3 Go) et renvoie sinon vers l'image du site.
+
+Au lancement, sur le VPS, 20 rendus en surveillant la mémoire :
+
+1. Dans un terminal : `pm2 show kiraku` (Used Heap Size) et `grep RssAnon /proc/$(pgrep -f next-server)/status`,
+   relevés avant, pendant et après.
+2. Ouvrir l'image de 10 vitrines principales publiques, en français et en anglais (20 images différentes) :
+   `https://<domaine>/og-image/vitrine/<id>` et `https://<domaine>/en/og-image/vitrine/<id>`, l'id étant celui de
+   l'adresse de la vitrine (`/u/<pseudo>/vitrines/<id>`). 12 par minute au plus : au-delà, la limite de débit
+   renvoie l'image du site.
+3. Attendu : une image PNG pour chacune (un renvoi 307 vers `/og-image` signale une image refusée ou une vitrine non
+   partageable), et une mémoire qui revient à son niveau après chaque rendu.
+
+Si la mémoire monte d'un rendu à l'autre : couper `showcase.free.enabled` (les images de partage s'arrêtent, les
+vitrines libres restent affichées), puis `bash deploy/deploy.sh --restart`.
+
+### Stickers (plus tard)
+
+Les dix stickers du registre (`daruma`, `koi`, `orizuru`, `chochin`, `kitsune`, `fuji`, `uchiwa`, `hanabi`,
+`omamori`, `onigiri`) restent « Bientôt » tant que leurs images manquent. Pour les mettre en service :
+
+1. Deux images par motif, fond transparent : `public/vitrines/ornaments/sticker/<motif>-v1.webp` pour le site et
+   `<motif>-v1.png` pour l'image de partage (Satori ne lit pas le WebP), en PNG de 512 px de côté au plus : il est
+   lu tel quel, sans réduction.
+2. `ready: true` dans `lib/showcase/free/ornaments.ts` (fonction `sticker`), pour les motifs prêts.
+3. Tests à adapter : `lib/showcase/free/ornaments.test.ts` (« stickers : bientôt », et le test des statuts, qui prend
+   le premier sticker comme style sans images) et `lib/showcase/theme-assets.test.ts` (« public/vitrines ne contient
+   que les fichiers des thèmes » : y admettre `ornaments/sticker/`, en vérifiant que chaque sticker prêt a ses deux
+   images).
+4. `next.config.ts` : ajouter `"./public/vitrines/ornaments/sticker/*.png"` aux fichiers de `"/*/og-image/**"`
+   (`outputFileTracingIncludes`), comme les fonds des décors.
+5. Après le déploiement : si le réglage `showcase.free.ornaments` a déjà été enregistré (un statut d'ornement changé
+   dans l'admin), passer les stickers à « Disponible » dans `/admin/vitrines` ; sinon, ils le deviennent seuls.
+
+Une image changée ensuite : relever `STICKER_VERSION` (même fichier), les navigateurs gardant l'ancienne une semaine.
+
 ## Sauvegarde de la base
 
 `deploy/backup.sh`, lancé chaque nuit par cron (`deploy/crontab.example`, 03 h 17) :

@@ -74,10 +74,12 @@ export const EXPORT_FIELDS = {
   abilityPurchases: ["cardId", "kind", "ability", "price", "createdAt"],
   cardLoadouts: ["cardId", "keywords", "technique", "updatedAt"],
   expeditions: ["id", "typeSlug", "dayKey", "cardIds", "status", "outcome", "startedAt", "endsAt", "settledAt", "abandonedAt"],
-  showcases: ["id", "name", "layout", "theme", "sortOrder", "cards", "frescoId", "createdAt", "updatedAt"],
+  // Vitrines : disposition (ou "FREE") et, en disposition libre, format de la toile, géométrie et monture de chaque carte
+  // (cards), ornements posés avec leurs textes (ornaments)
+  showcases: ["id", "name", "layout", "format", "version", "theme", "sortOrder", "cards", "ornaments", "frescoId", "createdAt", "updatedAt"],
   frescoPieces: ["frescoId", "position", "obtainedAt"],
   frescoRewards: ["frescoId", "kind", "index", "lotId", "grantedAt"],
-  showcaseEventEntries: ["id", "edition", "showcaseId", "name", "layout", "theme", "cards", "createdAt"],
+  showcaseEventEntries: ["id", "edition", "showcaseId", "name", "layout", "theme", "cards", "composition", "createdAt"],
   showcaseEventVotes: ["edition", "entryId", "createdAt", "updatedAt"],
   boosterCredits: ["boosterTypeId", "count"],
   openings: ["id", "boosterSlug", "catalogCardIds", "golden", "divine", "pityTriggered", "zeniSpent", "createdAt"],
