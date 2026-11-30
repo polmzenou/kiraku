@@ -2,7 +2,7 @@
 // à ces seuls caractères par scripts/subset-seal-font.mts : ajoute ici tout
 // nouveau kanji de sceau, puis relance `npm run fonts:subset`.
 export const SEAL_GLYPHS = [
-  "並良稀秀金神異煌漫彩闇霊", // raretés (dont AR, Gold, MR, VR, BR et Esprit ; le 極 de XR est plus bas)
+  "並良稀秀金神異煌漫彩闇霊聖卵", // raretés (dont AR, Gold, MR, VR, BR, Esprit, Noël 聖 et Pâques 卵 ; le 極 de XR et le 魔 d'Halloween sont plus bas)
   "気楽", // logo
   "新", // nouvelle carte
   "銭", // Zeni

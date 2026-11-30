@@ -2,6 +2,7 @@
 // "server-only" ni server/db.ts : le client Prisma est injecté (serveur, scripts, tests).
 import type { BoosterType as BoosterTypeRow, PrismaClient, Prisma } from "@/generated/prisma/client";
 import { groupByRarity, poolCounts, type CardPool } from "@/lib/boosters/draw";
+import { admitsRarity, parseRateOverrides, type RateOverrides } from "@/lib/boosters/events";
 import { filterPool, followsBase, isDynamicFilter, parsePoolFilter, type FilterContext, type PoolCandidate } from "@/lib/boosters/pool-filter";
 import { isPoolStale } from "@/lib/boosters/pool-freshness";
 import {
@@ -42,6 +43,7 @@ export function toBoosterTypeView(row: Omit<BoosterTypeRow, "poolCardIds">): Boo
     rateBoost: row.rateBoost,
     rateBoostFrom: row.rateBoostFrom !== null && isRarity(row.rateBoostFrom) ? row.rateBoostFrom : null,
     guaranteed: row.kind === "GUARANTEED" && row.guaranteed !== null && isRarity(row.guaranteed) ? row.guaranteed : null,
+    rateOverrides: parseRateOverrides(row.rateOverrides),
     featuredCardIds: row.featuredCardIds,
     featuredRate: row.featuredRate,
     featuredPity: row.featuredPity,
@@ -113,14 +115,16 @@ export function autoCustom(card: Pick<PoolCandidate, "origin" | "boosterExclusiv
  * Cartes du pool d'un type : celles qui passent le filtre (créations originales comprises si le type les
  * inclut d'office), les créations cochées pour ce type, les variantes (AR, Gold) dont la carte de base est
  * dans le pool (sauf variante exclusive), plus les vedettes d'une bannière (toujours tirables, même hors
- * filtre). Un filtre invalide donne un pool vide.
+ * filtre). Un filtre invalide donne un pool vide. Une carte d'événement (Noël, Halloween, Pâques) n'entre par
+ * aucune de ces voies dans un type qui ne donne pas de poids propre à sa rareté.
  */
 export function computePoolCards(
-  type: Pick<BoosterTypeView, "filter" | "featuredCardIds" | "includeCustom"> & { id?: string },
-  candidates: readonly PoolCandidate[],
+  type: Pick<BoosterTypeView, "filter" | "featuredCardIds" | "includeCustom"> & { id?: string; rateOverrides?: RateOverrides },
+  all: readonly PoolCandidate[],
   ctx: FilterContext,
 ): PoolCandidate[] {
   if (!type.filter) return [];
+  const candidates = all.filter((c) => admitsRarity(c.rarity, type.rateOverrides));
   const ticked = (c: PoolCandidate) => Boolean(type.id && c.boosterIds?.includes(type.id));
   const filtered = filterPool(candidates.filter((c) => c.origin !== "CUSTOM" || autoCustom(c, type)), type.filter, ctx);
   const passed = new Set(filtered.map((c) => c.id));
@@ -144,7 +148,7 @@ export function focusCards(cards: readonly Pick<PoolCandidate, "id" | "seriesAni
 }
 
 export function computePool(
-  type: Pick<BoosterTypeView, "filter" | "featuredCardIds" | "includeCustom"> & { id?: string },
+  type: Pick<BoosterTypeView, "filter" | "featuredCardIds" | "includeCustom"> & { id?: string; rateOverrides?: RateOverrides },
   candidates: readonly PoolCandidate[],
   ctx: FilterContext,
 ): CardPool {
@@ -241,6 +245,13 @@ export async function upsertBoosterSeeds(
       guaranteed: seed.guaranteed ?? null,
       minPoolSize: seed.minPoolSize ?? null,
       active: seed.active ?? true,
+      // Champs des sachets de fête, écrits seulement quand la graine les donne : un --force ne remet pas à zéro la
+      // pitié ou les dates réglées dans l'admin d'une autre bannière
+      ...(seed.rateOverrides !== undefined && { rateOverrides: seed.rateOverrides }),
+      ...(seed.featuredPity !== undefined && { featuredPity: seed.featuredPity }),
+      ...(seed.featuredRate !== undefined && { featuredRate: seed.featuredRate }),
+      ...(seed.startsAt !== undefined && { startsAt: seed.startsAt }),
+      ...(seed.endsAt !== undefined && { endsAt: seed.endsAt }),
     };
     if (!existing.has(seed.slug)) {
       await db.boosterType.create({ data: { slug: seed.slug, ...data }, select: { id: true } });

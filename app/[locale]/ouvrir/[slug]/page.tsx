@@ -6,6 +6,7 @@ import { GuestBootstrap } from "@/components/GuestBootstrap";
 import { PageShell } from "@/components/PageShell";
 import { contentsLabel, parseOpenChoice } from "@/lib/boosters/catalog";
 import { creditPageMode } from "@/lib/boosters/credit-page";
+import { eventOfType } from "@/lib/boosters/panel";
 import { effectiveSlotFloors, featuredIdsOf, localize, SLUG_PATTERN } from "@/lib/boosters/types";
 import { readBannerPity } from "@/server/boosters/open-core";
 import { getBoosterOffers } from "@/server/boosters/pools";
@@ -102,9 +103,10 @@ export default async function OpenBoosterPage({ params, searchParams }: PageProp
           countsForPity: type.countsForPity,
           bonusEligible: type.bonusEligible,
           guaranteed: type.kind === "GUARANTEED",
+          // Bannière, Focus ou sachet de fête (les cartes de la fête sont ses vedettes : pitié d'événement)
           featured:
-            featuredIdsOf(type).length > 0 && type.featuredPity > 0
-              ? { threshold: type.featuredPity, count: bannerPity[type.id] ?? 0 }
+            (featuredIdsOf(type).length > 0 || eventOfType(type) !== null) && type.featuredPity > 0
+              ? { threshold: type.featuredPity, count: bannerPity[type.id] ?? 0, event: eventOfType(type) }
               : null,
         }}
         initialState={boosterStateFrom(user, rules)}

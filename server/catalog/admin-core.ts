@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { BulkCatalogInput, CardDraft, CatalogError, RarityDraft } from "@/lib/catalog/admin-form";
+import { isEventRarity } from "@/lib/catalog/rarity";
 import { validateVariant } from "@/lib/catalog/variants";
 import { firstPublishedAt } from "@/lib/catalog/releases";
 import { buildSearchText } from "@/lib/catalog/search";
@@ -185,7 +186,8 @@ export async function saveRarityWith(db: PrismaClient, adminId: string, input: R
       variantRequired: Boolean(input.variantRequired) };
     const after = await tx.rarityDefinition.upsert({ where: { key: input.key }, create: { key: input.key, legacyBase: template.legacyBase, ...data }, update: data });
     for (const [key, value] of [
-      ["booster.rates", input.rate], ["collection.recycleValues", input.recycleValue], ["battle.keywordsByRarity", input.keywords],
+      // Rareté d'événement : poids global toujours 0, son poids se règle sur le sachet de sa fête (rateOverrides)
+      ["booster.rates", isEventRarity(input.key) ? 0 : input.rate], ["collection.recycleValues", input.recycleValue], ["battle.keywordsByRarity", input.keywords],
     ] as const) {
       const row = await tx.gameSetting.findUnique({ where: { key } });
       const next = { ...parseSetting(key, row?.value), [input.key]: value };

@@ -56,7 +56,10 @@ export class OpenError extends Error {
 export type OpenType = Pick<
   BoosterTypeView,
   "id" | "slug" | "kind" | "usesFreeStock" | "priceZeni" | "countsForPity" | "resetsPity" | "bonusEligible" | "includeCustom" | "guaranteed"
->;
+> & {
+  /** Poids propres des raretés d'événement : sans eux, une carte d'événement tirée est refusée. */
+  rateOverrides?: BoosterTypeView["rateOverrides"];
+};
 
 export type OpenInput = {
   userId: string;
@@ -178,7 +181,7 @@ async function persistDraw(
   tx: Tx,
   input: {
     userId: string;
-    type: Pick<OpenType, "id" | "slug" | "includeCustom"> & { kind?: OpenType["kind"] };
+    type: Pick<OpenType, "id" | "slug" | "includeCustom" | "rateOverrides"> & { kind?: OpenType["kind"] };
     rules: DrawRules;
     pool: CardPool;
     now: Date;
@@ -206,7 +209,7 @@ async function persistDraw(
   // Une variante qui suit sa carte de base, ou une création admise d'office par le type, n'est pas cochée :
   // elle passe si elle (ou sa base) est au pool
   const poolIds = new Set(Object.values(input.pool).flat());
-  const ctx = { typeId: type.id, includeCustom: type.includeCustom, inPool: (id: string) => poolIds.has(id) };
+  const ctx = { typeId: type.id, includeCustom: type.includeCustom, inPool: (id: string) => poolIds.has(id), rateOverrides: type.rateOverrides };
   if (input.drawn.some((b) => b.cards.some((c) =>
     !stillDrawable(liveCards.get(c.cardId), { rarity: c.rarity, weight: rules.cardWeights?.[c.cardId] ?? 1 }, ctx),
   ))) throw new OpenError("NOT_FOR_SALE");

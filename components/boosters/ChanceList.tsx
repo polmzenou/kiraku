@@ -52,13 +52,17 @@ export function ChanceList({ panel, variant }: { panel: Pick<BoosterPanelData, "
             <span aria-hidden="true" lang="ja" className={cx(s.seal, s.tinted ? "" : "text-kin")}>
               星
             </span>
-            <span className="truncate">{t(panel.featured.focus ? "focusChance" : "featuredChance")}</span>
+            <span className="truncate">{panel.featured.event ? t("eventChance", { event: panel.featured.event }) : t(panel.featured.focus ? "focusChance" : "featuredChance")}</span>
           </span>
           <span aria-hidden="true" className={`h-1.5 overflow-hidden rounded-full ${s.track}`}>
             <span className="block h-full origin-left rounded-full bg-kin" style={{ transform: `scaleX(${Math.max(panel.featured.chance, 0.02)})` }} />
           </span>
           <span className="text-right tabular-nums">
-            <span className="sr-only">{t(panel.featured.focus ? "focusRow" : "featuredRow", { value: percent(panel.featured.chance) })}</span>
+            <span className="sr-only">
+              {panel.featured.event
+                ? t("eventRow", { event: panel.featured.event, value: percent(panel.featured.chance) })
+                : t(panel.featured.focus ? "focusRow" : "featuredRow", { value: percent(panel.featured.chance) })}
+            </span>
             <span aria-hidden="true">{percent(panel.featured.chance)}</span>
           </span>
         </li>

@@ -13,6 +13,8 @@
 @custom-variant nav-rail (&:where([data-nav="rail"] *));
 /* Thème clair Washi (<html data-theme="washi">) : décors propres à chaque thème (parrainage v2, lib/referral/assets.ts) */
 @custom-variant washi (&:where([data-theme="washi"] *));
+/* Décor de saison posé par la mise en page (lib/season.ts) : bonnet de Noël du logo */
+@custom-variant noel (&:where([data-season="noel"] *));
 @custom-variant motion-safe {
   @media (prefers-reduced-motion: no-preference) {
     &:not(:where([data-motion="reduced"], [data-motion="reduced"] *)) {
@@ -61,6 +63,10 @@
   --k-rarity-label-sr: #7fc8d6;
   --k-rarity-label-xr: #e0609f;
   --k-rarity-label-br: #a8a5a3;
+  /* Éditions des fêtes : au moins 4,5:1 sur surface-2 de Yoru (#2b251f) */
+  --k-rarity-label-noel: #e8726b;
+  --k-rarity-label-halloween: #e8893a;
+  --k-rarity-label-paques: #e9a3c0;
   /* La capsule de nav flotte : sa hauteur, ses marges et la zone sûre forment la réserve du bas. */
   --mobile-nav-bar: 3.75rem;
   --mobile-nav-gap: 0.75rem;
@@ -110,6 +116,9 @@
   --k-rarity-label-sr: #1f6170;
   --k-rarity-label-xr: #a52a63;
   --k-rarity-label-br: #4a4746;
+  --k-rarity-label-noel: #9c2420;
+  --k-rarity-label-halloween: #8a4512;
+  --k-rarity-label-paques: #8f3d63;
 }
 
 /* Wiki labels must retain 4.5:1 contrast on Washi's surfaces and filter chips. */
@@ -145,6 +154,9 @@
   --color-rarity-label-sr: var(--k-rarity-label-sr);
   --color-rarity-label-xr: var(--k-rarity-label-xr);
   --color-rarity-label-br: var(--k-rarity-label-br);
+  --color-rarity-label-noel: var(--k-rarity-label-noel);
+  --color-rarity-label-halloween: var(--k-rarity-label-halloween);
+  --color-rarity-label-paques: var(--k-rarity-label-paques);
 
   --font-heading: var(--font-dela-gothic), var(--font-shippori), "Hiragino Sans", sans-serif;
   --font-title: var(--font-shippori), "Hiragino Mincho ProN", serif;
@@ -167,6 +179,10 @@
   --color-rarity-sr: #7fc8d6;
   --color-rarity-xr: #e0609f;
   --color-rarity-br: #a8a5a3;
+  /* Éditions des fêtes : laque rouge de Noël, citrouille d'Halloween, rose sakura de Pâques */
+  --color-rarity-noel: #b3262a;
+  --color-rarity-halloween: #d9621c;
+  --color-rarity-paques: #e9a3c0;
   --color-washi-paper: #f3ecdf;
   /* Encre des fuda : le papier reste clair dans les deux thèmes */
   --color-sumi: #1f1b17;
@@ -385,6 +401,41 @@
   .fuda-live[data-rarity="GOLD"] .fuda-sheen {
     animation: raden-breathe 3s ease-in-out infinite;
   }
+  .fuda[data-rarity="NOEL"] .fuda-sheen {
+    /* Noël : neige poudrée ancrée à la carte, lueur de bougie qui suit l'inclinaison */
+    inset: 0;
+    transform: none;
+    background:
+      radial-gradient(circle, rgb(255 255 255 / 0.7) 0 0.8px, transparent 1.4px) 0 0 / 15px 17px,
+      radial-gradient(circle, rgb(255 255 255 / 0.45) 0 0.6px, transparent 1.1px) 7px 9px / 11px 13px;
+    mix-blend-mode: screen;
+    opacity: 0.4;
+  }
+  .fuda[data-rarity="NOEL"] .fuda-sheen::after {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(circle at 50% 50%, rgb(255 226 170 / 0.5), rgb(255 226 170 / 0.12) 18%, transparent 34%);
+    transform: translate(calc((var(--mx, 0.5) - 0.5) * 40%), calc((var(--my, 0.5) - 0.5) * 40%));
+    transition: transform 180ms ease-out;
+  }
+  .fuda[data-rarity="HALLOWEEN"] .fuda-sheen {
+    /* Halloween : lueur de lanterne orangée et brume violette, fondues avant les bords */
+    background:
+      radial-gradient(circle at 50% 50%, rgb(255 170 80 / 0.55), rgb(255 140 50 / 0.15) 16%, transparent 32%),
+      radial-gradient(circle at 32% 68%, rgb(150 90 220 / 0.25), transparent 30%);
+    mix-blend-mode: soft-light;
+    opacity: 0.8;
+  }
+  .fuda[data-rarity="PAQUES"] .fuda-sheen {
+    /* Pâques : irisation pastel douce (rose, menthe, jaune beurre) */
+    background:
+      radial-gradient(circle at 42% 42%, rgb(255 214 232 / 0.6), transparent 26%),
+      radial-gradient(circle at 58% 58%, rgb(196 240 220 / 0.55), transparent 26%),
+      radial-gradient(circle at 52% 46%, rgb(255 244 196 / 0.5), transparent 30%);
+    mix-blend-mode: soft-light;
+    opacity: 0.75;
+  }
   .fuda[data-rarity="GOLD"] .fuda-sheen {
     /* Gold : éclat de feuille d'or sur toute la carte */
     background: linear-gradient(115deg, transparent 34%, rgb(255 236 170 / 0.25) 42%, rgb(255 251 230 / 0.9) 50%, rgb(255 236 170 / 0.25) 58%, transparent 66%);
@@ -576,6 +627,28 @@
     --wagara:
       repeating-linear-gradient(25deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 6px),
       repeating-linear-gradient(115deg, rgb(255 103 186 / 0.26) 0, rgb(255 232 129 / 0.22) 22px, rgb(99 255 186 / 0.22) 44px, rgb(120 191 255 / 0.26) 66px, rgb(177 140 255 / 0.24) 88px, rgb(255 103 186 / 0.26) 110px);
+  }
+  /* Sachets des fêtes (éditions limitées, lib/boosters/types.ts) : motifs doux, sans trait dur */
+  /* Yukiwa (雪輪, Noël) : flocons poudrés de deux tailles et anneaux de neige sur laque rouge et vert sapin */
+  .wagara-yukiwa {
+    --wagara:
+      radial-gradient(circle, rgb(255 255 255 / 0.82) 0 1.2px, transparent 1.9px) 0 0 / 19px 23px,
+      radial-gradient(circle, rgb(255 255 255 / 0.5) 0 0.8px, transparent 1.4px) 9px 11px / 13px 17px,
+      radial-gradient(circle, transparent 0 5px, rgb(255 255 255 / 0.2) 5.6px 6.3px, transparent 7px) 4px 6px / 38px 44px;
+  }
+  /* Kumonosu (蜘蛛の巣, Halloween) : toile de fils clairs depuis le coin, lueurs de lanterne citrouille */
+  .wagara-kumonosu {
+    --wagara:
+      repeating-conic-gradient(from 0deg at 10% 6%, rgb(255 214 170 / 0.2) 0 0.6deg, transparent 0.6deg 15deg),
+      repeating-radial-gradient(circle at 10% 6%, transparent 0 13px, rgb(255 214 170 / 0.14) 13px 14px),
+      radial-gradient(circle, rgb(255 179 71 / 0.45) 0 1px, transparent 1.7px) 7px 9px / 29px 37px;
+  }
+  /* Mizutama (水玉, Pâques) : pois pastel blancs, menthe et jaune beurre sur rose sakura */
+  .wagara-mizutama {
+    --wagara:
+      radial-gradient(circle, rgb(255 255 255 / 0.7) 0 3px, transparent 3.7px) 0 0 / 18px 18px,
+      radial-gradient(circle, rgb(127 191 164 / 0.42) 0 2.4px, transparent 3.1px) 9px 9px / 18px 18px,
+      radial-gradient(circle, rgb(247 220 120 / 0.5) 0 1.6px, transparent 2.3px) 4px 13px / 27px 27px;
   }
   /* Sachet doré (feuille d'or) : la matière remplace la couleur du type */
   .booster-art[data-variant="golden"] {
@@ -1063,6 +1136,27 @@
     /* Black : laque noire et arête d'argent */
     --fuda-frame-bg: linear-gradient(145deg, #4a4746, #0c0c0c 28%, #050505 70%, #3a3736);
     box-shadow: inset 0 0 0 1px #979495, 0 6px 14px rgb(0 0 0 / 0.28);
+  }
+  /* Éditions des fêtes : matières douces, sans rayure dure */
+  .fuda[data-rarity="NOEL"] {
+    --fuda-frame: var(--color-rarity-noel);
+    /* Noël : laque rouge et vert sapin, neige poudrée, filet d'or */
+    --fuda-frame-bg:
+      radial-gradient(circle, rgb(255 255 255 / 0.5) 0 0.7px, transparent 1.2px) 0 0 / 7px 9px,
+      linear-gradient(150deg, #c9393a 0%, #8e1c22 38%, #1f4d33 72%, #2f6b47 100%);
+    box-shadow: inset 0 0 0 1px #d9b556, 0 6px 14px rgb(0 0 0 / 0.28);
+  }
+  .fuda[data-rarity="HALLOWEEN"] {
+    --fuda-frame: var(--color-rarity-halloween);
+    /* Halloween : citrouille, violet de nuit et encre noire */
+    --fuda-frame-bg: linear-gradient(155deg, #f08a3a 0%, #d9621c 30%, #4a1f5e 68%, #17101c 100%);
+  }
+  .fuda[data-rarity="PAQUES"] {
+    --fuda-frame: var(--color-rarity-paques);
+    /* Pâques : washi pastel, rose sakura, menthe et jaune beurre, fibres visibles */
+    --fuda-frame-bg:
+      repeating-linear-gradient(97deg, rgb(255 255 255 / 0.12) 0 1px, transparent 1px 5px),
+      linear-gradient(150deg, #f6cfe0 0%, #f3e3a6 40%, #bfe5d3 75%, #e9b7cf 100%);
   }
 }
 

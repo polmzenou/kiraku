@@ -9,6 +9,7 @@ import {
   collectionSettingsSchema,
   type CollectionSettingKey,
 } from "@/lib/settings/collection-form";
+import { EVENT_RARITIES } from "@/lib/catalog/rarity";
 import { parseSetting, RARITY_KEYED, type SettingKey } from "@/lib/settings/defaults";
 import { COMBAT_SETTING_KEYS, combatSettingsSchema, type CombatSettingKey } from "@/lib/settings/combat-form";
 import { DISCORD_SETTING_KEYS, discordSettingsSchema, type DiscordSettingKey } from "@/lib/settings/discord-form";
@@ -111,6 +112,8 @@ async function saveSettings<K extends SettingKey>(
       const selected = typeof value === "string" ? [value] : Array.isArray(value) ? value : Object.keys(value as object);
       if (selected.some((r) => !registry.includes(String(r)))) return { ok: false, error: "INVALID" };
       if (RARITY_KEYED[key] === "all" && selected.length !== registry.length) return { ok: false, error: "INVALID" };
+      // Raretés d'événement : jamais de poids global (elles fuiraient dans le Standard par les replis du tirage)
+      if (key === "booster.rates" && EVENT_RARITIES.some((r) => ((value as Record<string, number>)[r] ?? 0) > 0)) return { ok: false, error: "INVALID" };
     }
   }
 

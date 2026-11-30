@@ -1043,6 +1043,7 @@
     "noBonus": "no golden or divine pack",
     "possible": "possible characters",
     "featuredLeft": "until a guaranteed featured card",
+    "eventLeft": "until a guaranteed {event, select, noel {Christmas} halloween {Halloween} other {Easter}} card",
     "composition": "Contents",
     "slot": "Card {n}: {rarity} or better",
     "slotExact": "Card {n}: {rarity}",
@@ -1050,6 +1051,8 @@
     "chanceRow": "{rarity} or better: {value}",
     "featuredChance": "Featured",
     "featuredRow": "At least one featured card: {value}",
+    "eventChance": "{event, select, noel {Christmas} halloween {Halloween} other {Easter}} card",
+    "eventRow": "At least one {event, select, noel {Christmas} halloween {Halloween} other {Easter}} card: {value}",
     "filter": "AniList filter",
     "filterText": {
       "none": "No filter",
@@ -1191,6 +1194,7 @@
     "featuredPityTriggered": "Featured pity",
     "pityLine": "Mythic guaranteed in {count, plural, one {# booster} other {# boosters}}",
     "featuredLine": "Featured card guaranteed in {count, plural, one {# booster} other {# boosters}}",
+    "eventLine": "{event, select, noel {Christmas} halloween {Halloween} other {Easter}} card guaranteed in {count, plural, one {# pack} other {# packs}}",
     "goldenLine": "{count, plural, one {Your next pack is golden} other {Golden pack in # boosters}}",
     "spent": "{amount, number} Zeni spent",
     "openAnother": "Open another",
@@ -1851,6 +1855,7 @@
       "addSlot": "Add a card",
       "removeSlot": "Remove card {n}",
       "ratesTotal": "Total: {total, number}",
+      "ratesEventHint": "Holiday rarities (Christmas, Halloween, Easter) stay at 0 here: their weight is set on their holiday pack (Booster types, \"Event cards\" section).",
       "invalid": "Some values are out of range: fix them before saving.",
       "preview": "Impact preview",
       "metric": "Metric",
@@ -2083,6 +2088,10 @@
       },
       "focus": "Series focus",
       "focusHint": "Cards from these series drop more often; the rest of the pool can still be drawn.",
+      "eventCards": "Event cards",
+      "eventCardsHint": "Holiday pack: weight of each drawn card out of ~100,000 (165 ≈ 2% per 4-card pack). Holiday cards only enter packs that give them a weight; 0 everywhere = ordinary pack. The pack stays hidden until a card of its holiday is published.",
+      "eventPity": "Holiday card guaranteed on the Nth pack without one (0 = never)",
+      "eventPityHint": "Counter per player and per pack.",
       "focusEmpty": "Pick at least one series.",
       "focusSearch": "Add a series",
       "focusCards": "{count, plural, one {# card} other {# cards}}",
@@ -2112,7 +2121,10 @@
         "kinpaku": "Kinpaku (gold squares, Gold)",
         "shuchusen": "Shūchūsen (speed lines, Manga Rare)",
         "hitodama": "Hitodama (wisps, Spirit)",
-        "prisme": "Prism (holographic, Xtreme Rare)"
+        "prisme": "Prism (holographic, Xtreme Rare)",
+        "yukiwa": "Yukiwa (snow crystals, Christmas)",
+        "kumonosu": "Kumonosu (spider web, Halloween)",
+        "mizutama": "Mizutama (pastel dots, Easter)"
       }
     },
     "banners": {
@@ -3790,12 +3802,20 @@
       "intro": "Settings that belong to no module. The required terms version changes when you publish the terms (Legal pages).",
       "gameSection": "Game",
       "accountSection": "Players' rights over their data",
+      "christmasHat": {
+        "auto": "Automatic: the whole month of December",
+        "on": "Always shown",
+        "off": "Never shown"
+      },
       "keys": {
         "economy": {
           "startingZeni": "Starting Zeni"
         },
         "game": {
           "timeZone": "Game time zone"
+        },
+        "decor": {
+          "christmasHat": "Christmas hat on the logo"
         },
         "catalog": {
           "newCardHours": "Card “New” badge (hours)"
@@ -3829,6 +3849,9 @@
         },
         "game": {
           "timeZone": "IANA name, for example Europe/Paris: mission days and birthdays."
+        },
+        "decor": {
+          "christmasHat": "Small hat on the 気楽 seal in the header, the side bar, the footer and the sign-in pages."
         },
         "catalog": {
           "newCardHours": "How long the latest card release keeps its badge, from its last publication. 0: never shown."
@@ -4006,6 +4029,7 @@
       "rarityKeyShown": "Key: {key}",
       "sortOrder": "Rarity order (ascending)",
       "rarityWeight": "Global draw weight",
+      "eventRateHint": "Holiday rarity: never a global weight (it would drop from the Standard pack). Its weight is set on its holiday pack, in Booster types.",
       "recycleValue": "Zeni per recycled duplicate",
       "keywords": "Number of battle passives",
       "gifts": "Allow gifts",

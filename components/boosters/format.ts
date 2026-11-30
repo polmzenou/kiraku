@@ -16,6 +16,9 @@ export const RARITY_BG: Record<Rarity, string> = {
   SR: "bg-rarity-sr",
   XR: "bg-rarity-xr",
   BR: "bg-rarity-br",
+  NOEL: "bg-rarity-noel",
+  HALLOWEEN: "bg-rarity-halloween",
+  PAQUES: "bg-rarity-paques",
 };
 
 /**
@@ -36,6 +39,9 @@ export const RARITY_TEXT: Record<Rarity, string> = {
   SR: "text-rarity-label-sr",
   XR: "text-rarity-label-xr",
   BR: "text-rarity-label-br",
+  NOEL: "text-rarity-label-noel",
+  HALLOWEEN: "text-rarity-label-halloween",
+  PAQUES: "text-rarity-label-paques",
 };
 
 /**

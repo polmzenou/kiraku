@@ -9,6 +9,21 @@ export type BaseRarity = (typeof BASE_RARITIES)[number];
 export const VARIANT_RARITIES = ["BR", "AR", "VR", "GOLD", "MR", "SR", "XR"] as const;
 export type Rarity = string;
 
+/**
+ * Éditions limitées des fêtes (entre Légendaire et Mythique, sortOrder 450) : poids 0 dans les tirages ordinaires,
+ * elles ne sortent que des sachets qui leur donnent un poids (BoosterType.rateOverrides), le temps de la fête.
+ * Une carte de base est facultative (« version de Noël » d'un personnage, ou personnage original).
+ */
+export const EVENT_RARITIES = ["NOEL", "HALLOWEEN", "PAQUES"] as const;
+export type EventRarity = (typeof EVENT_RARITIES)[number];
+export type EventKind = "noel" | "halloween" | "paques";
+/** Fête de chaque rareté d'événement (thème du sachet, textes). */
+export const EVENT_OF: Record<EventRarity, EventKind> = { NOEL: "noel", HALLOWEEN: "halloween", PAQUES: "paques" };
+
+export function isEventRarity(key: string): key is EventRarity {
+  return (EVENT_RARITIES as readonly string[]).includes(key);
+}
+
 export type RarityThresholds = SettingValue<"catalog.rarityThresholds">;
 export type StatCoefficients = SettingValue<"catalog.stats">;
 export type RarityPolicy = SettingValue<"catalog.rarityPolicy">;
@@ -100,4 +115,7 @@ export const RARITY_SEAL: Record<Rarity, string> = {
   SR: "霊",
   XR: "極",
   BR: "闇",
+  NOEL: "聖",
+  HALLOWEEN: "魔",
+  PAQUES: "卵",
 };

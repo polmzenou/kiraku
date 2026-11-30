@@ -9,7 +9,8 @@ import { useRouter } from "@/i18n/navigation";
 import type { BoosterTypeForm as FormValues } from "@/lib/boosters/admin-form";
 import { contentsLabel } from "@/lib/boosters/catalog";
 import { BOOSTER_FAMILIES, BOOSTER_SHAPES, WAGARA } from "@/lib/boosters/types";
-import { type Rarity } from "@/lib/catalog/rarity";
+import { EVENT_RARITIES, type Rarity } from "@/lib/catalog/rarity";
+import { eventRaritiesOf } from "@/lib/boosters/events";
 import { MAX_FOCUS_SERIES } from "@/lib/boosters/admin-form";
 import {
   saveBoosterType,
@@ -485,6 +486,38 @@ export function BoosterTypeForm({ initial, featured: initialFeatured, focusSerie
               </ul>
             )}
             {rateFields(t("featuredRate"), t("featuredPity"))}
+          </Section>
+        )}
+
+        {/* Sachet de fête : poids des cartes de chaque fête, et leur pitié (une carte de la fête garantie au N-ième sachet) */}
+        {!isFocus && !isBanner && (
+          <Section title={t("eventCards")}>
+            <p className="text-sm text-text-muted">{t("eventCardsHint")}</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {EVENT_RARITIES.map((r) => (
+                <Field key={r} label={`${RARITY_SEAL[r] ?? ""} ${tRarity(r as "COMMON")}`}>
+                  {(id) => (
+                    <input
+                      id={id}
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={100_000}
+                      className={input}
+                      value={v.rateOverrides[r] ?? 0}
+                      onChange={(e) => set("rateOverrides", { ...v.rateOverrides, [r]: Math.min(100_000, Math.max(0, numOrNull(e.target.value) ?? 0)) })}
+                    />
+                  )}
+                </Field>
+              ))}
+            </div>
+            {eventRaritiesOf(v.rateOverrides).length > 0 && (
+              <Field label={t("eventPity")} hint={t("eventPityHint")}>
+                {(id) => (
+                  <input id={id} type="number" inputMode="numeric" min={0} className={input} value={v.featuredPity} onChange={(e) => set("featuredPity", numOrNull(e.target.value) ?? 0)} />
+                )}
+              </Field>
+            )}
           </Section>
         )}
 

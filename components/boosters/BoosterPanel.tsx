@@ -71,7 +71,13 @@ export function BoosterPanel({ type, panel, ctx, state, wishlist = null, withOpe
         {panel.goldenIn !== null
           ? stat(format.number(panel.goldenIn), t("goldenLeft"), "text-kin")
           : stat("—", t("noBonus"), "text-text-muted")}
-        {panel.featured && panel.featured.left > 0 && stat(format.number(panel.featured.left), t(panel.featured.focus ? "focusLeft" : "featuredLeft"), "text-kin")}
+        {panel.featured &&
+          panel.featured.left > 0 &&
+          stat(
+            format.number(panel.featured.left),
+            panel.featured.event ? t("eventLeft", { event: panel.featured.event }) : t(panel.featured.focus ? "focusLeft" : "featuredLeft"),
+            "text-kin",
+          )}
         {stat(format.number(panel.poolSize), t("possible"))}
       </dl>
       {panel.pityKept && <p className="text-xs text-text-muted">{t("pityKept")}</p>}

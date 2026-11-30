@@ -1043,6 +1043,7 @@
     "noBonus": "ni doré ni divin",
     "possible": "persos possibles",
     "featuredLeft": "avant une vedette garantie",
+    "eventLeft": "avant une carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}} garantie",
     "composition": "Composition",
     "slot": "Carte {n} : {rarity} ou mieux",
     "slotExact": "Carte {n} : {rarity}",
@@ -1050,6 +1051,8 @@
     "chanceRow": "{rarity} ou mieux : {value}",
     "featuredChance": "Vedette",
     "featuredRow": "Au moins une vedette : {value}",
+    "eventChance": "Carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}}",
+    "eventRow": "Au moins une carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}} : {value}",
     "filter": "Filtre AniList",
     "filterText": {
       "none": "Aucun filtre",
@@ -1191,6 +1194,7 @@
     "featuredPityTriggered": "Pitié vedette",
     "pityLine": "Mythique garantie dans {count, plural, one {# booster} other {# boosters}}",
     "featuredLine": "Vedette garantie dans {count, plural, one {# booster} other {# boosters}}",
+    "eventLine": "Carte {event, select, noel {de Noël} halloween {d'Halloween} other {de Pâques}} garantie dans {count, plural, one {# sachet} other {# sachets}}",
     "goldenLine": "{count, plural, one {Le prochain sachet est doré} other {Sachet doré dans # boosters}}",
     "spent": "{amount, number} Zeni dépensés",
     "openAnother": "Ouvrir un autre",
@@ -1851,6 +1855,7 @@
       "addSlot": "Ajouter une carte",
       "removeSlot": "Retirer la carte {n}",
       "ratesTotal": "Total : {total, number}",
+      "ratesEventHint": "Les raretés des fêtes (Noël, Halloween, Pâques) restent à 0 ici : leur poids se règle sur le sachet de leur fête (Types de boosters, section « Cartes d'événement »).",
       "invalid": "Certaines valeurs sont hors limites : corrige-les avant d'enregistrer.",
       "preview": "Aperçu de l'impact",
       "metric": "Indicateur",
@@ -2083,6 +2088,10 @@
       },
       "focus": "Focus série",
       "focusHint": "Les cartes de ces œuvres sortent plus souvent ; le reste du pool reste tirable.",
+      "eventCards": "Cartes d'événement",
+      "eventCardsHint": "Sachet de fête : poids de chaque carte tirée sur ~100 000 (165 ≈ 2 % par sachet de 4 cartes). Les cartes de la fête n'entrent que dans les sachets qui leur donnent un poids ; 0 partout = sachet ordinaire. Le sachet reste caché tant qu'aucune carte de sa fête n'est publiée.",
+      "eventPity": "Carte de la fête garantie au N-ième sachet sans (0 = jamais)",
+      "eventPityHint": "Compteur propre à chaque joueur et à ce sachet.",
       "focusEmpty": "Choisis au moins une série.",
       "focusSearch": "Ajouter une série",
       "focusCards": "{count, plural, one {# carte} other {# cartes}}",
@@ -2112,7 +2121,10 @@
         "kinpaku": "Kinpaku (carrés d'or, Gold)",
         "shuchusen": "Shūchūsen (lignes de vitesse, Manga Rare)",
         "hitodama": "Hitodama (lueurs, Esprit)",
-        "prisme": "Prisme (holographique, Xtreme Rare)"
+        "prisme": "Prisme (holographique, Xtreme Rare)",
+        "yukiwa": "Yukiwa (cristaux de neige, Noël)",
+        "kumonosu": "Kumonosu (toile d'araignée, Halloween)",
+        "mizutama": "Mizutama (pois pastel, Pâques)"
       }
     },
     "banners": {
@@ -3790,12 +3802,20 @@
       "intro": "Réglages qui n'appartiennent à aucun module. La version exigée des CGU se change en publiant les CGU (Pages légales).",
       "gameSection": "Jeu",
       "accountSection": "Droits des joueurs sur leurs données",
+      "christmasHat": {
+        "auto": "Automatique : tout le mois de décembre",
+        "on": "Toujours affiché",
+        "off": "Jamais affiché"
+      },
       "keys": {
         "economy": {
           "startingZeni": "Zeni de départ"
         },
         "game": {
           "timeZone": "Fuseau horaire du jeu"
+        },
+        "decor": {
+          "christmasHat": "Bonnet de Noël sur le logo"
         },
         "catalog": {
           "newCardHours": "Badge « Nouveau » des cartes (heures)"
@@ -3829,6 +3849,9 @@
         },
         "game": {
           "timeZone": "Nom IANA, par exemple Europe/Paris : jours des missions et anniversaires."
+        },
+        "decor": {
+          "christmasHat": "Petit bonnet sur le sceau 気楽 de l'en-tête, de la barre latérale, du pied de page et des pages de connexion."
         },
         "catalog": {
           "newCardHours": "Durée du badge sur la dernière sortie de cartes, à partir de sa dernière publication. 0 : jamais affiché."
@@ -4006,6 +4029,7 @@
       "rarityKeyShown": "Clé : {key}",
       "sortOrder": "Ordre de rareté (croissant)",
       "rarityWeight": "Poids global de tirage",
+      "eventRateHint": "Rareté d'une fête : jamais de poids global (elle sortirait du Standard). Son poids se règle sur le sachet de sa fête, dans Types de boosters.",
       "recycleValue": "Zeni par doublon recyclé",
       "keywords": "Nombre de passifs en combat",
       "gifts": "Autoriser les cadeaux",

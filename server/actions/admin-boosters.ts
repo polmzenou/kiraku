@@ -67,6 +67,8 @@ export async function saveBoosterType(input: unknown): Promise<AdminBoosterResul
   const rarities = await getRarities();
   if (v.slotFloors.some((r) => !rarities.includes(r))) return { ok: false, error: "INVALID" };
   const filter = v.filter;
+  // Poids des cartes de fête : seulement des raretés au registre, et seulement les poids positifs (0 = absente)
+  const rateOverrides = Object.fromEntries(Object.entries(v.rateOverrides).filter(([r, w]) => rarities.includes(r) && (w ?? 0) > 0));
 
   // Vedettes : des cartes existantes du catalogue actif seulement
   const featured = [...new Set(v.featuredCardIds)];
@@ -88,7 +90,7 @@ export async function saveBoosterType(input: unknown): Promise<AdminBoosterResul
   // Catalogue lu une fois pour la taille du pool et pour le recalcul qui suit l'enregistrement (~10 000 cartes)
   const catalogVersion = await readCatalogVersion(prisma);
   const candidates = await loadCandidates(prisma);
-  const poolSize = await poolSizeFor({ id: existingId, filter, featuredCardIds: featured, includeCustom: v.includeCustom }, candidates);
+  const poolSize = await poolSizeFor({ id: existingId, filter, featuredCardIds: featured, includeCustom: v.includeCustom, rateOverrides }, candidates);
   if (v.active && poolSize < minPool) return { ok: false, error: "POOL_TOO_SMALL", poolSize };
 
   // Champs écrits un par un, jamais l'objet reçu
@@ -113,6 +115,7 @@ export async function saveBoosterType(input: unknown): Promise<AdminBoosterResul
     featuredCardIds: featured,
     featuredRate: v.featuredRate,
     featuredPity: v.featuredPity,
+    rateOverrides,
     focusSeriesIds: focusSeries,
     minPoolSize: v.minPoolSize,
     startsAt: v.startsAt ? new Date(v.startsAt) : null,
