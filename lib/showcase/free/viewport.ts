@@ -74,3 +74,52 @@ export function pinchView(start: View, pinch: Pinch, viewport: Viewport, format:
   const anchor = { x: pinch.origin.x + pinch.translation.x, y: pinch.origin.y + pinch.translation.y };
   return clampView({ scale, ox: anchor.x - p.x * scale, oy: anchor.y - p.y * scale }, viewport, format, margin);
 }
+
+// --- « Voir en grand » : molette, double appui, touches, transformation CSS ---
+
+/** Zoom d'un pas (touches + et −, boutons de la visionneuse). */
+export const ZOOM_STEP = 1.25;
+/** Zoom d'un double appui depuis la vue ajustée. */
+export const DOUBLE_TAP_ZOOM = 2.5;
+/** Double appui : deux relâchés à moins de tant de ms et de px l'un de l'autre. */
+export const DOUBLE_TAP_MS = 320;
+export const DOUBLE_TAP_PX = 28;
+/** Déplacement d'une flèche du clavier (px d'écran). */
+export const KEY_PAN_PX = 48;
+
+/**
+ * Facteur de zoom d'un cran de molette avec Ctrl (et du pincement d'un pavé tactile, que les navigateurs envoient
+ * ainsi). `deltaMode` : 0 en pixels, 1 en lignes, 2 en pages. Borné pour qu'un cran brutal ne saute pas tout.
+ */
+export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
+  const px = deltaMode === 1 ? deltaY * 16 : deltaMode === 2 ? deltaY * 400 : deltaY;
+  return clamp(Math.exp(-px * 0.0025), 0.5, 2);
+}
+
+/** Pas de zoom autour du centre de l'écran : vers l'avant (1) ou l'arrière (-1). */
+export function stepZoom(view: View, direction: 1 | -1, viewport: Viewport, format: FreeFormat, margin = 16): View {
+  return zoomAt(view, direction === 1 ? ZOOM_STEP : 1 / ZOOM_STEP, { x: viewport.width / 2, y: viewport.height / 2 }, viewport, format, margin);
+}
+
+/** Double appui : zoom sous le doigt depuis une vue peu agrandie, sinon retour à la vue ajustée. */
+export function toggleZoom(view: View, anchor: Vec, viewport: Viewport, format: FreeFormat, margin = 16): View {
+  const zoom = zoomOf(view, viewport, format, margin);
+  if (zoom < (1 + DOUBLE_TAP_ZOOM) / 2) return zoomAt(view, DOUBLE_TAP_ZOOM / zoom, anchor, viewport, format, margin);
+  return fitView(viewport, format, margin);
+}
+
+/** Deux relâchés forment un double appui : assez proches dans le temps et sur l'écran. */
+export function isDoubleTap(previous: { t: number; x: number; y: number } | null, now: { t: number; x: number; y: number }): boolean {
+  return previous !== null && now.t - previous.t <= DOUBLE_TAP_MS && Math.hypot(now.x - previous.x, now.y - previous.y) <= DOUBLE_TAP_PX;
+}
+
+/**
+ * La toile est rendue à la taille de la vue ajustée (`width` × `height` px) puis transformée : translation (px) et
+ * échelle `k` (zoom par rapport à la vue ajustée), origine en haut à gauche. Ainsi la mise en page ne bouge pas
+ * pendant un geste, seule la transformation change.
+ */
+export function canvasTransform(view: View, viewport: Viewport, format: FreeFormat, margin = 16): { width: number; height: number; x: number; y: number; k: number } {
+  const fit = fitScale(viewport, format, margin);
+  const { w, h } = canvasIso(format);
+  return { width: w * fit, height: h * fit, x: view.ox, y: view.oy, k: view.scale / fit };
+}

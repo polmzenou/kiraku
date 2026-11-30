@@ -3,6 +3,8 @@ import type { CardView } from "@/lib/boosters/view";
 import { eventGaugePhase, type EventGaugePhase } from "@/lib/home/event-gauge";
 import { accountAgeMs } from "@/lib/market/rules";
 import type { FreeComposition, FreeShowcaseCard, FreeShowcaseOrnament } from "@/lib/showcase/content";
+import type { ShowcaseCard } from "@/lib/collection/view";
+import { arrangeGrid } from "@/lib/showcase/free/arrange";
 import { DEFAULT_FREE_FORMAT, isFreeFormat } from "@/lib/showcase/free/formats";
 import { importanceOrder, normalizeComposition, type Composition, type FreeNode } from "@/lib/showcase/free/model";
 import { DEFAULT_MOUNT, isMountId, isOrnamentKind } from "@/lib/showcase/free/ornaments";
@@ -162,6 +164,20 @@ export function entryFreeView(composition: Composition, views: ReadonlyMap<strin
   });
   const ranked = importanceOrder(cards).map((c, i) => ({ ...c, position: i + 1 }));
   return { format: composition.format, cards: ranked, ornaments };
+}
+
+/**
+ * Vitrine libre dont la composition est illisible : ses cartes (par ordre d'importance) rangées en grille dans le format
+ * par défaut, avec une ombre, sans ornement. L'entrée reste visible et votable plutôt que vide.
+ */
+export function entryFallbackComposition<T extends ShowcaseCard>(cards: readonly (T | null)[]): FreeComposition {
+  const shown = cards.filter((c): c is T => c !== null).sort((a, b) => a.position - b.position);
+  const places = arrangeGrid(shown.length, DEFAULT_FREE_FORMAT);
+  return {
+    format: DEFAULT_FREE_FORMAT,
+    cards: shown.map((card, i) => ({ ...card, position: i + 1, x: places[i].x, y: places[i].y, w: places[i].w, rot: places[i].rot, z: i + 1, mount: DEFAULT_MOUNT })),
+    ornaments: [],
+  };
 }
 
 // --- Votes ---

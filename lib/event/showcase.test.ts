@@ -3,6 +3,7 @@ import type { CardView } from "@/lib/boosters/view";
 import type { Composition } from "@/lib/showcase/free/model";
 import {
   entryComposition,
+  entryFallbackComposition,
   entryFreeView,
   entrySlots,
   entrySnapshot,
@@ -127,6 +128,29 @@ describe("photo d'une vitrine libre engagée", () => {
     const hidden = entryFreeView(composition, new Map([["petite", view("petite")]]), false);
     expect(hidden.cards.map((c) => c.cardId)).toEqual(["petite"]);
     expect(hidden.ornaments.map((o) => o.kind)).toEqual(["WASHI"]);
+  });
+
+  it("composition illisible : les cartes de l'entrée en grille, par importance, dans la toile", () => {
+    const card = (id: string, position: number) => ({
+      cardId: id, anilistId: 1, position, name: id, nameNative: null, imageUrl: "", rank: 1, rarity: "COMMON", power: 1, ki: 1, appearance: {}, series: "Série", spoiler: false,
+    });
+    const fallback = entryFallbackComposition([card("b", 2), null, card("a", 1), card("c", 3)]);
+    expect(fallback.format).toBe("3x4");
+    expect(fallback.ornaments).toEqual([]);
+    expect(fallback.cards.map((c) => [c.cardId, c.position, c.z, c.mount])).toEqual([
+      ["a", 1, 1, "shadow"],
+      ["b", 2, 2, "shadow"],
+      ["c", 3, 3, "shadow"],
+    ]);
+    for (const c of fallback.cards) {
+      expect(c.x).toBeGreaterThan(0);
+      expect(c.x).toBeLessThan(10_000);
+      expect(c.y).toBeGreaterThan(0);
+      expect(c.y).toBeLessThan(10_000);
+    }
+    // Même largeur pour toutes : une grille rangée
+    expect(new Set(fallback.cards.map((c) => c.w)).size).toBe(1);
+    expect(entryFallbackComposition([]).cards).toEqual([]);
   });
 });
 
