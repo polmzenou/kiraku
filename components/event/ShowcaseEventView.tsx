@@ -105,7 +105,7 @@ async function Participation({ state, viewer, locale }: { state: ShowcaseEventSt
     <section aria-labelledby="participation" className="flex flex-col gap-4 lacquer rounded-card p-4">
       {title}
       <EntryPicker
-        showcases={showcases.map((s) => ({ id: s.id, name: s.name, order: s.sortOrder, layout: s.layout, count: s.count }))}
+        showcases={showcases.map((s) => ({ id: s.id, name: s.name, order: s.sortOrder, layout: s.layout, count: s.count, thumb: s.thumb }))}
         minCards={state.minCards}
         profileHref={`/u/${viewer.username}`}
       />

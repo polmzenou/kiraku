@@ -28,7 +28,7 @@ import { getPathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { completion } from "@/lib/collection/view";
 import { bypassesProfilePrivacy } from "@/lib/collection/visibility";
-import { slotsView } from "@/lib/showcase/content";
+import { stageCards, type StageContent } from "@/lib/showcase/content";
 import { DEFAULT_LAYOUT } from "@/lib/showcase/layouts";
 import { effectiveTheme } from "@/lib/showcase/themes";
 import { displayName, USERNAME_REGEX } from "@/lib/username";
@@ -139,22 +139,22 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     access.isOwner && viewer && !viewer.bannedAt ? getIncenseState(owner.id) : null,
     decor.prestige > 0 ? getPrestigeSummary(owner.id) : null,
   ]);
-  // Vitrine principale : ses cases, ou le rendu provisoire d'une vitrine libre (lib/showcase/content.ts) en attendant
-  // son vrai rendu
-  const mainView = mainContent ? slotsView(mainContent) : { layout: DEFAULT_LAYOUT, cards: [] };
-  const featuredCards = mainView.cards;
+  // Vitrine principale : ses cases, ou sa composition libre
+  const mainView: StageContent = mainContent ?? { kind: "slots", layout: DEFAULT_LAYOUT, cards: [] };
+  const featuredCards = stageCards(mainView);
   const shelf = showcases.map((s, i) => ({
     id: s.id,
     name: s.name ?? tShowcase("untitled", { n: i + 1 }),
     layout: s.layout,
     theme: effectiveTheme(s.theme, themesSetting),
     count: s.count,
+    thumb: s.thumb,
   }));
   // Profil d'un autre joueur : ses cartes que le visiteur a déjà (pastille « Acquise »)
   const owned = access.isOwner
     ? []
     : await ownedCardIds(viewer?.id, [
-        ...featuredCards.flatMap((s) => (s ? [s.cardId] : [])),
+        ...featuredCards.map((c) => c.cardId),
         ...wishlist.map((c) => c.cardId),
         ...sales.map((c) => c.cardId),
       ]);
@@ -261,8 +261,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
         isOwner={access.isOwner}
         // Les vitrines privées ne quittent jamais le serveur pour un visiteur : la principale seulement
         showcases={access.isOwner ? shelf : shelf.slice(0, 1)}
-        mainCards={featuredCards}
-        mainLayout={mainView.layout}
+        mainContent={mainView}
         owned={owned}
         linkBase={access.isOwner ? "/collection" : "/wiki"}
         create={access.isOwner ? <CreateShowcaseButton username={owner.username} count={showcases.length} max={maxShowcases} /> : undefined}

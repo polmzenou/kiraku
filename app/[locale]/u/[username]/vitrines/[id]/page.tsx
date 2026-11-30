@@ -12,7 +12,7 @@ import { ShowcaseView } from "@/components/showcase/ShowcaseView";
 import { VisitorShowcaseBar } from "@/components/showcase/VisitorShowcaseBar";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { slotsView } from "@/lib/showcase/content";
+import { stageCards } from "@/lib/showcase/content";
 import { FREE_LAYOUT } from "@/lib/showcase/layouts";
 import { isThemeId } from "@/lib/showcase/theme-registry";
 import { effectiveTheme } from "@/lib/showcase/themes";
@@ -81,10 +81,6 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
     current.layout === FREE_LAYOUT && access.isOwner ? getSetting("showcase.free.maxCards") : undefined,
   ]);
   if (!content) notFound();
-  // Cases à rendre : celles de la disposition, ou la grille provisoire d'une vitrine libre (lib/showcase/content.ts)
-  // en attendant son vrai rendu
-  const view = slotsView(content);
-  const cards = view.cards;
   // Choix de la fresque (propriétaire) : rien tant qu'aucune fresque n'est publiée
   const frescoChoices = access.isOwner && frescoOn ? await playerFrescoes(owner.id, locale) : null;
   const frescoLabel = (view: NonNullable<typeof fresco>["view"]) => {
@@ -95,7 +91,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
   const nameOf = (i: number) => showcases[i].name ?? t("untitled", { n: i + 1 });
   const theme = effectiveTheme(current.theme, setting);
   const tabs = showcases.map((s, i) => ({ id: s.id, name: nameOf(i), theme: effectiveTheme(s.theme, setting) }));
-  const cardIds = cards.flatMap((c) => (c ? [c.cardId] : []));
+  const cardIds = stageCards(content).map((c) => c.cardId);
   // Visiteur : barre des relations et pastilles « Acquise », lues ensemble
   const [social, owned] = access.isOwner
     ? [null, []]
@@ -137,8 +133,9 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
           layout={current.layout}
           theme={theme}
           storedTheme={isThemeId(current.theme) ? current.theme : "none"}
-          // Vitrine libre : ses cartes par ordre d'importance (l'éditeur en fait sa grille provisoire)
-          cards={content.cards}
+          cards={content.kind === "slots" ? content.cards : []}
+          // Vitrine libre : sa composition (cartes par ordre d'importance, ornements)
+          composition={content.kind === "free" ? { format: content.format, cards: content.cards, ornaments: content.ornaments } : null}
           {...(freeMaxCards === undefined ? {} : { freeMaxCards })}
           showcaseIds={showcases.map((s) => s.id)}
           isMain={index === 0}
@@ -166,9 +163,8 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
                 <>
                   <ShowcaseView
                     name={nameOf(index)}
-                    layout={view.layout}
                     theme={theme}
-                    cards={cards}
+                    content={content}
                     owned={owned}
                     linkBase="/wiki"
                     isOwner={false}
@@ -188,9 +184,8 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
             <>
               <ShowcaseView
                 name={nameOf(index)}
-                layout={view.layout}
                 theme={theme}
-                cards={cards}
+                content={content}
                 owned={owned}
                 linkBase="/wiki"
                 isOwner={false}

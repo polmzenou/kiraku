@@ -3,12 +3,13 @@ import type { ReactNode } from "react";
 import { SectionTitle } from "@/components/SectionTitle";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Link } from "@/i18n/navigation";
-import type { ShowcaseCard } from "@/lib/collection/view";
-import type { LayoutChoice, ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import type { FreeThumb as FreeThumbData, StageContent } from "@/lib/showcase/content";
+import type { LayoutChoice } from "@/lib/showcase/layouts";
 import { SHOWCASE_THEMES, type ShowcaseThemeId } from "@/lib/showcase/theme-registry";
 import type { FrescoView } from "@/lib/fresco/view";
 import { FrescoPlate, useFrescoLabel } from "../fresco/FrescoPlate";
 import { FrescoStage } from "../fresco/FrescoStage";
+import { FreeThumb } from "./FreeThumb";
 import { MakeMainButton } from "./MakeMainButton";
 import { ShowcaseView } from "./ShowcaseView";
 import { ShowcaseViewSwitch } from "./ShowcaseViewSwitch";
@@ -21,6 +22,8 @@ export type ShelfShowcase = {
   /** Thème affiché (déjà ramené à Sans décor s'il n'est plus disponible). */
   theme: ShowcaseThemeId;
   count: number;
+  /** Vignette d'une vitrine libre (null ou absente pour une disposition figée). */
+  thumb?: FreeThumbData | null;
 };
 
 /** Cartel de la vitrine principale, sous ses cartes : sceau du décor, nom, disposition et lien. */
@@ -59,8 +62,7 @@ export function ProfileShowcases({
   username,
   isOwner,
   showcases,
-  mainCards,
-  mainLayout,
+  mainContent,
   owned,
   linkBase,
   create,
@@ -70,13 +72,8 @@ export function ProfileShowcases({
   isOwner: boolean;
   /** Propriétaire : toutes ses vitrines ; visiteur : la principale seulement. */
   showcases: readonly ShelfShowcase[];
-  /** Cartes de la vitrine principale, case par case. */
-  mainCards: readonly (ShowcaseCard | null)[];
-  /**
-   * Disposition de rendu de la vitrine principale : la sienne, ou la grille provisoire d'une vitrine libre
-   * (lib/showcase/content.ts, slotsView) tant que le rendu libre n'est pas là.
-   */
-  mainLayout: ShowcaseLayoutId;
+  /** Contenu de la vitrine principale : ses cases, ou sa composition libre. */
+  mainContent: StageContent;
   owned: readonly string[];
   linkBase: "/collection" | "/wiki";
   /** Bouton « Nouvelle vitrine » (propriétaire, sous le maximum). */
@@ -104,9 +101,8 @@ export function ProfileShowcases({
               <>
                 <ShowcaseView
                   name={main.name}
-                  layout={mainLayout}
                   theme={main.theme}
-                  cards={mainCards}
+                  content={mainContent}
                   owned={owned}
                   linkBase={linkBase}
                   isOwner={isOwner}
@@ -129,9 +125,8 @@ export function ProfileShowcases({
             <>
               <ShowcaseView
                 name={main.name}
-                layout={mainLayout}
                 theme={main.theme}
-                cards={mainCards}
+                content={mainContent}
                 owned={owned}
                 linkBase={linkBase}
                 isOwner={isOwner}
@@ -172,8 +167,11 @@ export function ProfileShowcases({
                     <img src={still} alt="" loading="lazy" decoding="async" draggable={false} className="vt-shelf-media" />
                   )}
                   <Link href={href(s.id)} prefetch={false} className="flex min-h-18 flex-1 flex-col items-start justify-between gap-2">
-                    <span aria-hidden="true" lang="ja" className="vt-seal">
-                      {SHOWCASE_THEMES[s.theme].kanji}
+                    <span className="flex w-full items-start justify-between gap-2">
+                      <span aria-hidden="true" lang="ja" className="vt-seal">
+                        {SHOWCASE_THEMES[s.theme].kanji}
+                      </span>
+                      {s.thumb && <FreeThumb thumb={s.thumb} className="h-11 max-w-24" />}
                     </span>
                     <span className="max-w-full min-w-0">
                       <span className="block truncate text-sm font-bold">{s.name}</span>

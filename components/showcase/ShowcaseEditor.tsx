@@ -6,7 +6,9 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Fuda } from "@/components/fuda/Fuda";
 import { useRouter } from "@/i18n/navigation";
 import type { CollectionItem, ShowcaseCard } from "@/lib/collection/view";
-import { slotsView } from "@/lib/showcase/content";
+import type { FreeComposition } from "@/lib/showcase/content";
+import { DEFAULT_FREE_FORMAT, freeCardSizing } from "@/lib/showcase/free/formats";
+import { isLiveCard } from "@/lib/showcase/free/render";
 import { FREE_LAYOUT, layoutCapacity, MAX_SHOWCASE_CARDS, SHOWCASE_LAYOUTS, type LayoutChoice, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
 import { SHOWCASE_NAME_MAX } from "@/lib/showcase/name";
 import { addToSlots, fitToCapacity, placeInSlot, slotAtPoint, swapSlots } from "@/lib/showcase/slots";
@@ -29,6 +31,7 @@ import { Sheet } from "../ui/Sheet";
 import { LayoutPicker } from "./LayoutPicker";
 import { MakeMainButton } from "./MakeMainButton";
 import { ShowcaseHeading } from "./ShowcaseHeading";
+import { FreeViewerButton } from "./FreeViewerButton";
 import { cardSizing, ShowcaseStage, type StageSlot } from "./ShowcaseStage";
 import { ShowcaseCardLink } from "./ShowcaseView";
 import { ThemePicker } from "./ThemePicker";
@@ -51,9 +54,10 @@ const withPositions = (list: readonly Slot[]) => list.map((s, i) => (s ? { ...s,
  * (échange) ; toucher une carte la sélectionne (Changer, Vedette, ← →, Retirer, aussi au clavier).
  * Disposition, thème, remplissage, nom, mise à l'honneur et suppression depuis la barre d'outils.
  * Mise à jour immédiate à l'écran, enregistrement en arrière-plan, retour en arrière si refus.
- * Vitrine libre (étape 19), en attendant son compositeur : rendu provisoire en grille (lib/showcase/content.ts), ses
- * cartes par ordre d'importance ; on peut en ajouter (placées par le serveur), en retirer, changer son thème, ou la
- * repasser à une disposition figée après confirmation (sa composition est alors effacée). Ni glisser, ni cases.
+ * Vitrine libre (étape 19), en attendant son compositeur : sa toile telle que les visiteurs la voient (« Voir en
+ * grand » compris) ; en mode édition, toucher une carte la sélectionne pour la retirer. On peut en ajouter (placées
+ * par le serveur, visibles dès son retour), changer son thème, ou la repasser à une disposition figée après
+ * confirmation (sa composition est alors effacée). Ni glisser, ni cases.
  */
 export function ShowcaseEditor({
   id,
@@ -65,6 +69,7 @@ export function ShowcaseEditor({
   theme: initialTheme,
   storedTheme,
   cards: initialCards,
+  composition = null,
   showcaseIds,
   isMain,
   startEditing = false,
@@ -84,8 +89,13 @@ export function ShowcaseEditor({
   /** Thème affiché (Sans décor s'il n'est plus disponible) et thème enregistré (acquis). */
   theme: ShowcaseThemeId;
   storedTheme: ShowcaseThemeId;
-  /** Cases d'une disposition figée ; cartes par ordre d'importance d'une vitrine libre. */
+  /** Cases d'une disposition figée (vide pour une vitrine libre). */
   cards: Slot[];
+  /**
+   * Vitrine libre : sa composition telle que le serveur l'a enregistrée (rafraîchie après chaque action), cartes par
+   * ordre d'importance ; null pour une disposition figée.
+   */
+  composition?: FreeComposition | null;
   /** Vitrine libre : cartes au plus (réglage showcase.free.maxCards, jamais moins que celles qu'elle a). */
   freeMaxCards?: number;
   /** Vitrines du joueur dans l'ordre (la première est la principale). */
@@ -105,14 +115,15 @@ export function ShowcaseEditor({
   const [view, setView] = useState<"cards" | "fresco">(fresco && frescoFirst ? "fresco" : "cards");
   const router = useRouter();
   const renameId = useId();
-  const [cards, setCards] = useState<Slot[]>(initialCards);
+  const startCards: Slot[] = composition ? composition.cards : initialCards;
+  const [cards, setCards] = useState<Slot[]>(startCards);
   const [layout, setLayout] = useState<LayoutChoice>(initialLayout);
   const [toFixed, setToFixed] = useState<ShowcaseLayoutId | null>(null);
   const [theme, setTheme] = useState(initialTheme);
   const [owned, setOwned] = useState(storedTheme);
   const [name, setName] = useState(initialName);
   const [draftName, setDraftName] = useState(initialName ?? "");
-  const saved = useRef({ cards: initialCards, layout: initialLayout, theme: initialTheme, name: initialName });
+  const saved = useRef({ cards: startCards, layout: initialLayout, theme: initialTheme, name: initialName });
   const [editing, setEditing] = useState(startEditing);
   const [selected, setSelected] = useState<number | null>(null);
   const [picking, setPicking] = useState<{ index: number } | "multi" | null>(null);
@@ -132,10 +143,17 @@ export function ShowcaseEditor({
 
   const filled = cards.filter((c) => c !== null).length;
   const free = layout === FREE_LAYOUT;
-  // Ce que la scène montre : les cases, ou la grille provisoire d'une vitrine libre
-  const stage = free ? slotsView({ kind: "free", cards: cards.filter((c) => c !== null) }) : { layout, cards };
   const capacity = free ? Math.max(freeMaxCards, filled) : layoutCapacity(layout);
   const shownIds = new Set(cards.flatMap((c) => (c ? [c.cardId] : [])));
+  // Vitrine libre : la composition du serveur, sans les cartes retirées à l'instant (une carte ajoutée y paraît au
+  // retour du serveur, placée par lui)
+  const freeView: FreeComposition | null = free
+    ? {
+        format: composition?.format ?? DEFAULT_FREE_FORMAT,
+        cards: (composition?.cards ?? []).filter((c) => shownIds.has(c.cardId)),
+        ornaments: composition?.ornaments ?? [],
+      }
+    : null;
   const displayName = name ?? untitled;
 
   /**
@@ -185,7 +203,7 @@ export function ShowcaseEditor({
       return;
     }
     // Vitrine libre : la carte quitte la toile, les autres ne bougent pas
-    const card = stage.cards[index];
+    const card = freeView?.cards[index];
     if (!card) return;
     const next = withPositions(cards.filter((c) => c !== null && c.cardId !== card.cardId));
     setCards(next);
@@ -371,31 +389,41 @@ export function ShowcaseEditor({
       router.push(`/u/${username}`);
     });
 
-  const slots: StageSlot[] = stage.cards.map((card, i) => {
+  // Vitrine libre : sa toile ; toucher une carte en mode édition la sélectionne (pour la retirer)
+  const freeFormat = freeView?.format ?? DEFAULT_FREE_FORMAT;
+  const freeSlots: StageSlot[] = (freeView?.cards ?? []).map((card, i) => {
+    const sizing = freeCardSizing(card.w, freeFormat);
+    if (!editing) {
+      return {
+        node: <ShowcaseCardLink card={card} sizing={sizing} linkBase="/collection" owned={false} preload={i < 2} still={!isLiveCard(card.position)} />,
+        rarity: card.rarity,
+      };
+    }
+    return {
+      rarity: card.rarity,
+      selected: selected === i,
+      node: (
+        <button
+          type="button"
+          onClick={() => setSelected((s) => (s === i ? null : i))}
+          aria-pressed={selected === i}
+          aria-label={t("editor.selectFree", { name: card.name })}
+          className="block w-full rounded-[7px]"
+        >
+          <Fuda card={card} series={card.series} size={sizing.size} sizes={sizing.sizes} still />
+        </button>
+      ),
+    };
+  });
+
+  // Disposition figée : ses cases (aucune en libre)
+  const fixedLayout = layout === FREE_LAYOUT ? null : layout;
+  const slots: StageSlot[] = (fixedLayout ? cards : []).map((card, i) => {
+    const sizing = cardSizing(fixedLayout ?? "GRID_3X2", i);
     if (!editing) {
       return card
-        ? { node: <ShowcaseCardLink card={card} layout={stage.layout} index={i} linkBase="/collection" owned={false} preload={i < 2} />, rarity: card.rarity }
-        : { node: <span aria-hidden="true" className="vt-empty" data-hidden={free || undefined} />, empty: true };
-    }
-    if (free) {
-      // Grille provisoire d'une vitrine libre : pas de cases à remplir, toucher une carte la sélectionne
-      if (!card) return { node: <span aria-hidden="true" className="vt-empty" data-hidden />, empty: true };
-      const { size, sizes } = cardSizing(stage.layout, i);
-      return {
-        rarity: card.rarity,
-        selected: selected === i,
-        node: (
-          <button
-            type="button"
-            onClick={() => setSelected((s) => (s === i ? null : i))}
-            aria-pressed={selected === i}
-            aria-label={t("editor.selectFree", { name: card.name })}
-            className="block w-full rounded-[7px]"
-          >
-            <Fuda card={card} series={card.series} size={size} sizes={sizes} tilt={false} />
-          </button>
-        ),
-      };
+        ? { node: <ShowcaseCardLink card={card} sizing={sizing} linkBase="/collection" owned={false} preload={i < 2} />, rarity: card.rarity }
+        : { node: <span aria-hidden="true" className="vt-empty" />, empty: true };
     }
     if (!card) {
       return {
@@ -407,7 +435,6 @@ export function ShowcaseEditor({
         empty: true,
       };
     }
-    const { size, sizes } = cardSizing(stage.layout, i);
     return {
       rarity: card.rarity,
       selected: selected === i,
@@ -438,14 +465,15 @@ export function ShowcaseEditor({
           style={{ touchAction: "none" }}
           className="block w-full cursor-grab rounded-[7px] active:cursor-grabbing"
         >
-          <Fuda card={card} series={card.series} size={size} sizes={sizes} tilt={false} />
+          <Fuda card={card} series={card.series} size={sizing.size} sizes={sizing.sizes} tilt={false} />
         </m.button>
       ),
     };
   });
 
-  const current = selected !== null ? stage.cards[selected] : null;
-  const hasHero = !free && SHOWCASE_LAYOUTS[stage.layout].heroes.length > 0;
+  const current = selected === null ? null : freeView ? (freeView.cards[selected] ?? null) : cards[selected];
+  const hasHero = fixedLayout !== null && SHOWCASE_LAYOUTS[fixedLayout].heroes.length > 0;
+  const stageLabel = t("stageLabel", { name: displayName, count: filled });
 
   return (
     <LazyMotion features={loadDomMax} strict>
@@ -526,12 +554,16 @@ export function ShowcaseEditor({
             <FrescoStage fresco={fresco} theme={theme} label={frescoLabel(fresco)} preload={frescoFirst} />
             <FrescoPlate fresco={fresco} />
           </>
+        ) : freeView ? (
+          <ShowcaseStage layout={FREE_LAYOUT} theme={theme} free={freeView} slots={freeSlots} label={stageLabel}>
+            {!editing && freeView.cards.length > 0 && <FreeViewerButton composition={freeView} theme={theme} name={displayName} label={stageLabel} />}
+          </ShowcaseStage>
         ) : (
           <ShowcaseStage
-            layout={stage.layout}
+            layout={fixedLayout ?? "GRID_3X2"}
             theme={theme}
             slots={slots}
-            label={t("stageLabel", { name: displayName, count: filled })}
+            label={stageLabel}
             slotRef={(i, el) => {
               cells.current[i] = el;
             }}
@@ -613,7 +645,7 @@ export function ShowcaseEditor({
       {sheet === "layout" && (
         <Sheet open onClose={() => setSheet(null)} title={free ? t("editor.toFixedTitle") : t("layoutTitle")} wide>
           <p className="text-sm text-text-muted">{free ? t("editor.toFixedHint") : t("layoutHint")}</p>
-          <LayoutPicker value={free ? null : stage.layout} onChange={chooseLayout} filled={filled} />
+          <LayoutPicker value={fixedLayout} onChange={chooseLayout} filled={filled} />
         </Sheet>
       )}
 

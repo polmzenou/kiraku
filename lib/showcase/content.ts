@@ -4,7 +4,7 @@
 import type { ShowcaseCard } from "../collection/view";
 import type { FreeFormat } from "./free/formats";
 import type { MountId, OrnamentKind } from "./free/ornaments";
-import { MAX_SHOWCASE_CARDS, SHOWCASE_LAYOUTS, type ShowcaseLayoutId } from "./layouts";
+import type { ShowcaseLayoutId } from "./layouts";
 
 /** Géométrie d'un nœud de la toile : centre (x, y) et largeur en points de base, rotation en degrés, plan z. */
 export type FreeGeometry = { x: number; y: number; w: number; rot: number; z: number };
@@ -39,35 +39,15 @@ export type FreeThumbNode =
 
 export type FreeThumb = { format: FreeFormat; nodes: FreeThumbNode[] };
 
-// --- Rendu provisoire d'une vitrine libre ---
-// Le vrai rendu libre (toile au format choisi, géométrie, montures et ornements) arrive avec ShowcaseStage (étape 19,
-// lot 4). D'ici là, une vitrine libre s'affiche dans une grille figée assez grande pour ses cartes, par ordre
-// d'importance : rien ne casse, l'interrupteur showcase.free.enabled reste coupé tant que ce rendu est en place.
-
-/** Grille figée qui montre `count` cartes : la plus petite qui les contient, la Frise au-delà de 12. */
-export function provisionalLayout(count: number): ShowcaseLayoutId {
-  if (count <= 1) return "SOLO";
-  if (count <= 2) return "DUO";
-  if (count <= 4) return "GRID_2X2";
-  if (count <= 6) return "GRID_3X2";
-  if (count <= 8) return "GRID_4X2";
-  if (count <= 9) return "GRID_3X3";
-  if (count <= 12) return "GRID_4X3";
-  return "FRIEZE";
-}
-
 /**
- * Disposition et cases à rendre avec ShowcaseStage : celles de la vitrine figée, ou le rendu provisoire d'une
- * vitrine libre (grille de provisionalLayout, cartes par ordre d'importance, cases restantes vides).
+ * Ce qu'une scène de vitrine montre (ShowcaseView, ProfileShowcases) : les cases d'une disposition figée, ou une
+ * composition libre. Le contenu lu en base (ShowcaseContent) en est un.
  */
-export function slotsView<T extends ShowcaseCard>(content: { kind: "slots"; layout: ShowcaseLayoutId; cards: (T | null)[] } | { kind: "free"; cards: T[] }): {
-  layout: ShowcaseLayoutId;
-  cards: (T | null)[];
-} {
-  if (content.kind === "slots") return { layout: content.layout, cards: content.cards };
-  const cards = [...content.cards].sort((a, b) => a.position - b.position).slice(0, MAX_SHOWCASE_CARDS);
-  const layout = provisionalLayout(cards.length);
-  const def = SHOWCASE_LAYOUTS[layout];
-  const size = def.kind === "frieze" ? cards.length : def.capacity;
-  return { layout, cards: [...cards, ...Array<null>(Math.max(0, size - cards.length)).fill(null)] };
+export type StageContent =
+  | { kind: "slots"; layout: ShowcaseLayoutId; cards: readonly (ShowcaseCard | null)[] }
+  | (FreeComposition & { kind: "free" });
+
+/** Cartes montrées (sans les cases vides), dans l'ordre des cases ou d'importance. */
+export function stageCards(content: StageContent): ShowcaseCard[] {
+  return content.kind === "free" ? [...content.cards] : content.cards.filter((c): c is ShowcaseCard => c !== null);
 }

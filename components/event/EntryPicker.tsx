@@ -4,10 +4,20 @@ import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import type { FreeThumb as FreeThumbData } from "@/lib/showcase/content";
 import type { LayoutChoice } from "@/lib/showcase/layouts";
 import { enterShowcaseEventAction, withdrawShowcaseEntryAction, type ShowcaseEventResult } from "@/server/actions/showcase-event";
+import { FreeThumb } from "../showcase/FreeThumb";
 
-export type PickableShowcase = { id: string; name: string | null; order: number; layout: LayoutChoice; count: number };
+export type PickableShowcase = {
+  id: string;
+  name: string | null;
+  order: number;
+  layout: LayoutChoice;
+  count: number;
+  /** Vignette d'une vitrine libre. */
+  thumb?: FreeThumbData | null;
+};
 
 /** Lance une action de l'event et renvoie le message d'erreur traduit (null si tout va bien). */
 function useEventAction() {
@@ -77,13 +87,14 @@ export function EntryPicker({ showcases, minCards, profileHref }: { showcases: r
                 }}
                 className="size-5 shrink-0"
               />
-              <span className="flex min-w-0 flex-col">
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-bold">{s.name || tShowcase("untitled", { n: s.order + 1 })}</span>
                 <span className="text-xs text-text-muted">
                   {tShowcase(`layouts.${s.layout}.name`)} · {t("cards", { count: s.count })}
                   {!ready && ` · ${t("tooFew", { min: minCards })}`}
                 </span>
               </span>
+              {s.thumb && <FreeThumb thumb={s.thumb} className="h-10 max-w-20" />}
             </label>
           );
         })}
