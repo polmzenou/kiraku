@@ -14,8 +14,11 @@ export type ThemeMedia = {
   desktop: { still: string; loop: string };
 };
 
-/** Fond d'un thème de vitrine, et sa vignette (image fixe 3:4 réduite à 480 px) pour le choix du thème et l'étagère. */
-export type ShowcaseMedia = ThemeMedia & { thumb: string };
+/**
+ * Fond d'un thème de vitrine, et sa vignette (image fixe 3:4 réduite à 480 px) pour le choix du thème et l'étagère ;
+ * `og` : fond de l'image de partage (image fixe 16:9 recadrée en 1200 × 630, JPEG que Satori lit sans conversion).
+ */
+export type ShowcaseMedia = ThemeMedia & { thumb: string; og: string };
 
 export type ShowcaseThemeDef = {
   kanji: string;
@@ -25,8 +28,9 @@ export type ShowcaseThemeDef = {
 };
 
 /**
- * Fichiers versionnés de public/vitrines/<id>/, refaits par scripts/vitrine-video.mjs (vignette : scripts/vitrine-thumbs.mjs).
- * Le navigateur les garde une semaine : quand un fond change, relever sa version ici et dans le script.
+ * Fichiers versionnés de public/vitrines/<id>/, refaits par scripts/vitrine-video.mjs (vignette et fond de l'image de
+ * partage : scripts/vitrine-thumbs.mjs). Le navigateur les garde une semaine : quand un fond change, relever sa version
+ * ici et dans le script.
  */
 function videoMedia(id: string, version = 1): ShowcaseMedia {
   const v = `v${version}`;
@@ -34,6 +38,7 @@ function videoMedia(id: string, version = 1): ShowcaseMedia {
     mobile: { still: `/vitrines/${id}/still-mobile-${v}.webp`, loop: `/vitrines/${id}/loop-mobile-${v}.mp4` },
     desktop: { still: `/vitrines/${id}/still-desktop-${v}.webp`, loop: `/vitrines/${id}/loop-desktop-${v}.mp4` },
     thumb: `/vitrines/${id}/thumb-${v}.webp`,
+    og: `/vitrines/${id}/og-${v}.jpg`,
   };
 }
 
