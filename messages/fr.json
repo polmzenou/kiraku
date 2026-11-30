@@ -5649,11 +5649,15 @@
       "saving": "Enregistrement…",
       "saved": "Enregistré",
       "selectFree": "{name} : toucher pour la sélectionner, puis la retirer",
-      "freeHint": "Touche une carte pour la retirer. Une carte ajoutée se place au-dessus des autres.",
+      "freeHint": "Touche une carte pour la retirer, ou ouvre le compositeur pour tout placer comme tu veux.",
       "toFixedTitle": "Passer à une disposition figée",
       "toFixedHint": "Choisis une disposition figée : tu confirmeras avant que ta composition libre soit effacée.",
       "toFixedConfirm": "Passer à « {layout} » efface ta composition libre : places, tailles, montures et ornements. Tes cartes restent, rangées de la plus grande à la plus petite.",
-      "toFixedYes": "Passer à « {layout} »"
+      "toFixedYes": "Passer à « {layout} »",
+      "compose": "Composer",
+      "toFreeTitle": "Passer en disposition libre",
+      "toFreeHint": "Tes cartes gardent leur place, puis tu les arranges comme tu veux. Choisis le format de la toile :",
+      "toFreeYes": "Passer en libre"
     },
     "errors": {
       "NO_SESSION": "Connecte-toi pour modifier tes vitrines.",
@@ -5797,6 +5801,197 @@
       "fit": "Zoom à {zoom, number, ::percent}. Revenir à la vue entière",
       "hintTouch": "Pince ou touche deux fois pour zoomer, glisse pour te déplacer.",
       "hintMouse": "Ctrl + molette, ou + et −, pour zoomer ; glisse pour te déplacer ; 0 pour revenir."
+    },
+    "formats": {
+      "label": "Format de la toile",
+      "3x4": {
+        "name": "Portrait 3:4",
+        "hint": "Comme un téléphone"
+      },
+      "1x1": {
+        "name": "Carré 1:1",
+        "hint": "Le même partout"
+      },
+      "16x9": {
+        "name": "Paysage 16:9",
+        "hint": "Comme un ordinateur"
+      }
+    },
+    "composer": {
+      "title": "Composer",
+      "subtitle": "{count} / {max}",
+      "quit": "Quitter",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "cancel": "Annuler",
+      "node": "Élément",
+      "canvas": "Toile de la vitrine",
+      "canvasHelp": "Touche une carte pour la sélectionner, glisse-la pour la déplacer, tire un coin pour changer sa taille et la poignée du haut pour la tourner. Au clavier : Tab passe d'une carte à l'autre, les flèches la déplacent (Maj : plus loin), + et − changent sa taille, [ et ] la tournent, Page précédente et Page suivante changent son plan, Suppr la retire, Ctrl + Z annule, Ctrl + S enregistre.",
+      "cardLabel": "{name}, plan {plane} sur {total}",
+      "closePanel": "Fermer le panneau",
+      "notOwned": "{count, plural, one {# carte n'est plus dans ta collection : elle quitte ta composition. Enregistre de nouveau.} other {# cartes ne sont plus dans ta collection : elles quittent ta composition. Enregistre de nouveau.}}",
+      "reloading": "Rechargement de ta vitrine…",
+      "reloaded": "Ta vitrine a été rechargée.",
+      "zoom": {
+        "label": "Zoom",
+        "in": "Agrandir la vue",
+        "out": "Réduire la vue",
+        "value": "{zoom, number, ::percent}",
+        "fit": "Zoom à {zoom, number, ::percent}. Revenir à la toile entière"
+      },
+      "tray": {
+        "hint": "Touche une carte pour la poser, ou glisse-la sur la toile.",
+        "full": "Vitrine pleine : {max} cartes au plus.",
+        "count": "{count} / {max}",
+        "add": "Poser {name}",
+        "placed": "{name}, déjà posée : la sélectionner",
+        "placedBadge": "Posée"
+      },
+      "layers": {
+        "title": "Plans de la toile",
+        "empty": "Aucune carte sur la toile.",
+        "ornament": "Ornement",
+        "plane": "Plan {n} sur {total}",
+        "forward": "{name} : un plan devant",
+        "backward": "{name} : un plan derrière"
+      },
+      "ctx": {
+        "label": "{count, plural, one {Carte sélectionnée} other {# cartes sélectionnées}}",
+        "forward": "Avant",
+        "backward": "Arrière",
+        "size": "Taille",
+        "rotation": "Rotation",
+        "mount": "Monture",
+        "remove": "Retirer",
+        "smaller": "Plus petite",
+        "bigger": "Plus grande",
+        "width": "Largeur : {value} %",
+        "sizeMany": "{count} cartes : − et + pour toutes",
+        "rotateLeft": "Tourner de {step}° vers la gauche",
+        "rotateRight": "Tourner de {step}° vers la droite",
+        "angle": "Rotation : {value}°",
+        "rotateMany": "{count} cartes : chacune tourne sur elle-même",
+        "straighten": "Droite",
+        "done": "OK"
+      },
+      "mounts": {
+        "title": "Monture",
+        "hint": "Ce qui entoure la carte. Chaque carte a la sienne.",
+        "shadow": {
+          "name": "Ombre",
+          "hint": "La carte seule"
+        },
+        "urushi-box": {
+          "name": "Boîte laquée",
+          "hint": "Laque rouge, filet d'or"
+        },
+        "byobu-mat": {
+          "name": "Passe-partout",
+          "hint": "Laque noire cerclée d'or"
+        },
+        "kakejiku": {
+          "name": "Rouleau",
+          "hint": "Kakejiku suspendu"
+        },
+        "ema": {
+          "name": "Ema",
+          "hint": "Plaquette de vœux"
+        },
+        "shikishi": {
+          "name": "Shikishi",
+          "hint": "Carton crème, filet doré"
+        },
+        "shelf": {
+          "name": "Étagère",
+          "hint": "Debout sur une planche"
+        },
+        "gold-leaf": {
+          "name": "Feuille d'or",
+          "hint": "Cadre de feuilles d'or"
+        }
+      },
+      "dock": {
+        "label": "Panneaux du compositeur",
+        "cards": "Cartes",
+        "layers": "Calques",
+        "preview": "Aperçu"
+      },
+      "empty": {
+        "title": "Ta toile est vide",
+        "body": "Pose des cartes de ta collection, puis place-les où tu veux.",
+        "add": "Ajouter des cartes"
+      },
+      "more": {
+        "title": "Plus",
+        "format": "Format",
+        "theme": "Décor",
+        "helpers": "Aides",
+        "magnet": "Aimantation",
+        "magnetHint": "Aligne les cartes sur les autres et sur la toile (Alt pour s'en passer).",
+        "grid": "Grille",
+        "gridHint": "Montre une grille de 5 % et s'y aimante."
+      },
+      "format": {
+        "title": "Passer en {format} ?",
+        "body": "Ta composition est réajustée au nouveau format : les cartes gardent leur place relative et rétrécissent si besoin. Tu pourras annuler.",
+        "yes": "Changer de format"
+      },
+      "formatName": {
+        "3x4": "portrait 3:4",
+        "1x1": "carré 1:1",
+        "16x9": "paysage 16:9"
+      },
+      "quitSheet": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Tes derniers changements ne sont pas enregistrés : les visiteurs voient encore l'ancienne version.",
+        "save": "Enregistrer et quitter",
+        "discard": "Quitter sans enregistrer",
+        "stay": "Continuer"
+      },
+      "conflict": {
+        "title": "Ta vitrine a changé ailleurs",
+        "body": "Elle a été modifiée depuis un autre onglet ou un autre appareil pendant que tu composais.",
+        "reload": "Recharger (mes changements sont perdus)",
+        "keep": "Garder la mienne"
+      },
+      "draft": {
+        "title": "Reprendre ton brouillon ?",
+        "body": "Tu as des changements non enregistrés du {date, date, short} à {date, time, short}.",
+        "changed": "Ta vitrine a changé depuis : si tu le reprends, il remplacera la version enregistrée quand tu enregistreras.",
+        "ignore": "Ignorer",
+        "restore": "Reprendre"
+      },
+      "live": {
+        "selected": "{name} sélectionnée",
+        "selectedMany": "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}",
+        "moved": "{name} déplacée : {x} %, {y} %",
+        "movedMany": "{count} cartes déplacées",
+        "resized": "{name} : {value} % de la largeur",
+        "rotated": "{name} : {value}°",
+        "transformed": "{name} : {value} % de la largeur, {angle}°",
+        "added": "{name} posée sur la toile",
+        "removed": "{name} retirée",
+        "removedMany": "{count} cartes retirées",
+        "forward": "Un plan devant",
+        "backward": "Un plan derrière",
+        "front": "Au premier plan",
+        "back": "À l'arrière-plan",
+        "undone": "Annulé",
+        "redone": "Rétabli",
+        "saved": "Vitrine enregistrée",
+        "mount": "Monture : {mount}",
+        "format": "Format : {format}",
+        "theme": "Décor changé",
+        "draft": "Brouillon repris"
+      },
+      "preview": {
+        "device": "Écran de l'aperçu",
+        "phone": "Téléphone",
+        "desktop": "Ordinateur"
+      }
     },
     "themes": {
       "none": {

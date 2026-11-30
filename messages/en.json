@@ -5649,11 +5649,15 @@
       "saving": "Saving…",
       "saved": "Saved",
       "selectFree": "{name}: tap to select it, then remove it",
-      "freeHint": "Tap a card to remove it. An added card goes on top of the others.",
+      "freeHint": "Tap a card to remove it, or open the composer to arrange everything as you like.",
       "toFixedTitle": "Switch to a fixed layout",
       "toFixedHint": "Pick a fixed layout: you'll confirm before your free composition is erased.",
       "toFixedConfirm": "Switching to “{layout}” erases your free composition: positions, sizes, mounts and ornaments. Your cards stay, sorted from the biggest to the smallest.",
-      "toFixedYes": "Switch to “{layout}”"
+      "toFixedYes": "Switch to “{layout}”",
+      "compose": "Compose",
+      "toFreeTitle": "Switch to free layout",
+      "toFreeHint": "Your cards keep their place, then you arrange them as you like. Pick the canvas format:",
+      "toFreeYes": "Switch to free"
     },
     "errors": {
       "NO_SESSION": "Sign in to edit your showcases.",
@@ -5797,6 +5801,197 @@
       "fit": "Zoom at {zoom, number, ::percent}. Back to the whole view",
       "hintTouch": "Pinch or double-tap to zoom, drag to move around.",
       "hintMouse": "Ctrl + wheel, or + and −, to zoom; drag to move around; 0 to reset."
+    },
+    "formats": {
+      "label": "Canvas format",
+      "3x4": {
+        "name": "Portrait 3:4",
+        "hint": "Like a phone"
+      },
+      "1x1": {
+        "name": "Square 1:1",
+        "hint": "The same everywhere"
+      },
+      "16x9": {
+        "name": "Landscape 16:9",
+        "hint": "Like a computer"
+      }
+    },
+    "composer": {
+      "title": "Compose",
+      "subtitle": "{count} / {max}",
+      "quit": "Quit",
+      "undo": "Undo",
+      "redo": "Redo",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "cancel": "Cancel",
+      "node": "Item",
+      "canvas": "Showcase canvas",
+      "canvasHelp": "Tap a card to select it, drag it to move it, pull a corner to resize it and the top handle to rotate it. With the keyboard: Tab goes from card to card, arrows move it (Shift: further), + and − resize it, [ and ] rotate it, Page Up and Page Down change its layer, Delete removes it, Ctrl + Z undoes, Ctrl + S saves.",
+      "cardLabel": "{name}, layer {plane} of {total}",
+      "closePanel": "Close the panel",
+      "notOwned": "{count, plural, one {# card is no longer in your collection: it leaves your composition. Save again.} other {# cards are no longer in your collection: they leave your composition. Save again.}}",
+      "reloading": "Reloading your showcase…",
+      "reloaded": "Your showcase has been reloaded.",
+      "zoom": {
+        "label": "Zoom",
+        "in": "Zoom in",
+        "out": "Zoom out",
+        "value": "{zoom, number, ::percent}",
+        "fit": "Zoom at {zoom, number, ::percent}. Back to the whole canvas"
+      },
+      "tray": {
+        "hint": "Tap a card to place it, or drag it onto the canvas.",
+        "full": "Showcase full: {max} cards at most.",
+        "count": "{count} / {max}",
+        "add": "Place {name}",
+        "placed": "{name}, already placed: select it",
+        "placedBadge": "Placed"
+      },
+      "layers": {
+        "title": "Canvas layers",
+        "empty": "No card on the canvas.",
+        "ornament": "Ornament",
+        "plane": "Layer {n} of {total}",
+        "forward": "{name}: one layer up",
+        "backward": "{name}: one layer down"
+      },
+      "ctx": {
+        "label": "{count, plural, one {Selected card} other {# selected cards}}",
+        "forward": "Forward",
+        "backward": "Back",
+        "size": "Size",
+        "rotation": "Rotation",
+        "mount": "Mount",
+        "remove": "Remove",
+        "smaller": "Smaller",
+        "bigger": "Bigger",
+        "width": "Width: {value}%",
+        "sizeMany": "{count} cards: − and + for all",
+        "rotateLeft": "Rotate {step}° left",
+        "rotateRight": "Rotate {step}° right",
+        "angle": "Rotation: {value}°",
+        "rotateMany": "{count} cards: each turns on itself",
+        "straighten": "Straight",
+        "done": "OK"
+      },
+      "mounts": {
+        "title": "Mount",
+        "hint": "What frames the card. Each card has its own.",
+        "shadow": {
+          "name": "Shadow",
+          "hint": "Just the card"
+        },
+        "urushi-box": {
+          "name": "Lacquer box",
+          "hint": "Red lacquer, gold line"
+        },
+        "byobu-mat": {
+          "name": "Mat",
+          "hint": "Black lacquer rimmed with gold"
+        },
+        "kakejiku": {
+          "name": "Scroll",
+          "hint": "Hanging kakejiku"
+        },
+        "ema": {
+          "name": "Ema",
+          "hint": "Wishing plaque"
+        },
+        "shikishi": {
+          "name": "Shikishi",
+          "hint": "Cream board, gold line"
+        },
+        "shelf": {
+          "name": "Shelf",
+          "hint": "Standing on a plank"
+        },
+        "gold-leaf": {
+          "name": "Gold leaf",
+          "hint": "Frame of gold leaf"
+        }
+      },
+      "dock": {
+        "label": "Composer panels",
+        "cards": "Cards",
+        "layers": "Layers",
+        "preview": "Preview"
+      },
+      "empty": {
+        "title": "Your canvas is empty",
+        "body": "Place cards from your collection, then put them wherever you like.",
+        "add": "Add cards"
+      },
+      "more": {
+        "title": "More",
+        "format": "Format",
+        "theme": "Backdrop",
+        "helpers": "Helpers",
+        "magnet": "Snapping",
+        "magnetHint": "Aligns cards with the others and the canvas (hold Alt to skip it).",
+        "grid": "Grid",
+        "gridHint": "Shows a 5% grid and snaps to it."
+      },
+      "format": {
+        "title": "Switch to {format}?",
+        "body": "Your composition is refitted to the new format: cards keep their relative place and shrink if needed. You can undo it.",
+        "yes": "Change format"
+      },
+      "formatName": {
+        "3x4": "portrait 3:4",
+        "1x1": "square 1:1",
+        "16x9": "landscape 16:9"
+      },
+      "quitSheet": {
+        "title": "Quit without saving?",
+        "body": "Your latest changes aren't saved: visitors still see the previous version.",
+        "save": "Save and quit",
+        "discard": "Quit without saving",
+        "stay": "Keep going"
+      },
+      "conflict": {
+        "title": "Your showcase changed elsewhere",
+        "body": "It was edited from another tab or device while you were composing.",
+        "reload": "Reload (my changes are lost)",
+        "keep": "Keep mine"
+      },
+      "draft": {
+        "title": "Pick up your draft?",
+        "body": "You have unsaved changes from {date, date, short} at {date, time, short}.",
+        "changed": "Your showcase changed since: if you pick it up, it will replace the saved version when you save.",
+        "ignore": "Ignore",
+        "restore": "Pick up"
+      },
+      "live": {
+        "selected": "{name} selected",
+        "selectedMany": "{count, plural, one {# item selected} other {# items selected}}",
+        "moved": "{name} moved: {x}%, {y}%",
+        "movedMany": "{count} cards moved",
+        "resized": "{name}: {value}% of the width",
+        "rotated": "{name}: {value}°",
+        "transformed": "{name}: {value}% of the width, {angle}°",
+        "added": "{name} placed on the canvas",
+        "removed": "{name} removed",
+        "removedMany": "{count} cards removed",
+        "forward": "One layer up",
+        "backward": "One layer down",
+        "front": "Brought to front",
+        "back": "Sent to back",
+        "undone": "Undone",
+        "redone": "Redone",
+        "saved": "Showcase saved",
+        "mount": "Mount: {mount}",
+        "format": "Format: {format}",
+        "theme": "Backdrop changed",
+        "draft": "Draft picked up"
+      },
+      "preview": {
+        "device": "Preview screen",
+        "phone": "Phone",
+        "desktop": "Computer"
+      }
     },
     "themes": {
       "none": {
