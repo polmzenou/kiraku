@@ -7,7 +7,7 @@
 import { ogText } from "../og/text";
 import { FORMAT_DEFS, formatRatio, type FreeFormat } from "./free/formats";
 import { compositionKey, importanceOrder, type Composition, type FreeNode } from "./free/model";
-import { isSealKanji, styleOfKind, type MountId, type OrnamentKind } from "./free/ornaments";
+import { isSealKanji, styleOfKind, themeMount, type MountId, type OrnamentKind } from "./free/ornaments";
 import { layoutToComposition } from "./free/templates";
 import type { ShowcaseLayoutId } from "./layouts";
 import type { ShowcaseThemeId } from "./theme-registry";
@@ -116,10 +116,12 @@ export function freeScene(head: SceneHead, format: FreeFormat, cards: readonly O
 
 /**
  * Scène d'une vitrine figée : ses cases (`slots[i]` = carte de la position i + 1, null = case vide) converties en
- * géométrie libre au format 16:9, avec la monture par défaut de son décor (layoutToComposition).
+ * géométrie libre au format 16:9, avec l'habillage de son décor tel que le site le dessine (themeMount).
  */
 export function fixedScene(head: SceneHead, layout: ShowcaseLayoutId, slots: readonly (OgCardInfo | null)[]): OgScene {
-  const comp = layoutToComposition(layout, OG_FIXED_FORMAT, slots.map((s) => s?.cardId ?? null), head.theme);
+  const comp = layoutToComposition(layout, OG_FIXED_FORMAT, slots.map((s) => s?.cardId ?? null), {
+    mountOf: (hero) => themeMount(head.theme, hero),
+  });
   const info = new Map(slots.flatMap((s) => (s ? [[s.cardId, s] as const] : [])));
   const nodes = comp.nodes.flatMap((n) => (n.kind === "card" && info.has(n.cardId) ? [cardNode(info.get(n.cardId)!, n, n.mount)] : []));
   return scene(head, OG_FIXED_FORMAT, nodes);

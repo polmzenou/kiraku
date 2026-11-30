@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { THEME_IDS } from "../theme-registry";
 import { FREE_FORMATS, canvasIso } from "./formats";
 import {
-  defaultMount,
+  DEFAULT_MOUNT,
   isMountId,
   isOrnamentKind,
   isSealKanji,
@@ -21,6 +21,7 @@ import {
   styleOfKind,
   stylesOf,
   WASHI_PATTERNS,
+  themeMount,
 } from "./ornaments";
 
 describe("registre des ornements", () => {
@@ -106,15 +107,15 @@ describe("montures", () => {
     expect(isMountId("toString")).toBe(false);
   });
 
-  it("monture par défaut selon le décor", () => {
-    expect(defaultMount("tokonoma", true)).toBe("kakejiku");
-    expect(defaultMount("tokonoma", false)).toBe("shelf");
-    expect(defaultMount("ema", false)).toBe("ema");
-    expect(defaultMount("urushi", true)).toBe("urushi-box");
-    expect(defaultMount("byobu", false)).toBe("byobu-mat");
-    expect(defaultMount("gold", false)).toBe("gold-leaf");
-    for (const theme of ["black-edition", "eclat", "none", "inconnu"]) expect(defaultMount(theme, true)).toBe("shadow");
-    for (const theme of THEME_IDS) expect(isMountId(defaultMount(theme, false))).toBe(true);
+  it("habillage d'une vitrine figée selon le décor (image de partage), aucun pour Gold et les autres", () => {
+    expect(DEFAULT_MOUNT).toBe("shadow");
+    expect(themeMount("tokonoma", true)).toBe("kakejiku");
+    expect(themeMount("tokonoma", false)).toBe("shelf");
+    expect(themeMount("ema", false)).toBe("ema");
+    expect(themeMount("urushi", true)).toBe("urushi-box");
+    expect(themeMount("byobu", false)).toBe("byobu-mat");
+    for (const theme of ["gold", "black-edition", "eclat", "none", "inconnu"]) expect(themeMount(theme, true)).toBe("shadow");
+    for (const theme of THEME_IDS) expect(isMountId(themeMount(theme, false))).toBe(true);
   });
 });
 

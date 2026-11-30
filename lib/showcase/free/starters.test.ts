@@ -27,7 +27,7 @@ describe("modèles appliqués au compositeur", () => {
     for (const format of FREE_FORMATS) {
       const base = { ...comp, format };
       for (const s of starters) {
-        const out = applyStarter(base, s, "tokonoma");
+        const out = applyStarter(base, s);
         expect(out.format).toBe(format);
         const cards = out.nodes.filter((n) => n.kind === "card");
         expect(cards.map((c) => (c as FreeCardNode).cardId).sort()).toEqual(["a", "b", "c", "d"]);
@@ -43,32 +43,30 @@ describe("modèles appliqués au compositeur", () => {
     }
   });
 
-  it("montures du décor : la carte mise en avant prend celle de la vedette", () => {
-    const out = applyStarter(comp, { type: "arrange", id: "grid" }, "tokonoma");
-    const byId = new Map(out.nodes.flatMap((n) => (n.kind === "card" ? [[n.cardId, n.mount] as const] : [])));
-    expect(byId.get("b")).toBe("kakejiku");
-    expect(byId.get("a")).toBe("shelf");
-    const solo = applyStarter(comp, { type: "layout", id: "SOLO" }, "ema");
-    expect(solo.nodes.filter((n) => n.kind === "card").every((n) => n.kind === "card" && n.mount === "ema")).toBe(true);
+  it("aucune monture ajoutée d'office : toutes les cartes en ombre, quel que soit le modèle", () => {
+    for (const s of starters) {
+      const out = applyStarter(comp, s);
+      expect(out.nodes.filter((n) => n.kind === "card").every((n) => n.kind === "card" && n.mount === "shadow"), `${s.type}:${s.id}`).toBe(true);
+    }
   });
 
   it("la carte mise en avant reste la plus grande dans une disposition à vedette", () => {
-    const out = applyStarter(comp, { type: "layout", id: "FEATURED_4" }, "none");
+    const out = applyStarter(comp, { type: "layout", id: "FEATURED_4" });
     const b = out.nodes.find((n) => n.kind === "card" && n.cardId === "b")!;
     for (const n of out.nodes) if (n.kind === "card" && n.cardId !== "b") expect(n.w).toBeLessThan(b.w);
   });
 
   it("sans carte : rien ne change", () => {
     const empty: Composition = { format: "1x1", nodes: [seal] };
-    expect(applyStarter(empty, { type: "arrange", id: "spiral" }, "gold")).toBe(empty);
+    expect(applyStarter(empty, { type: "arrange", id: "spiral" })).toBe(empty);
   });
 
   it("déterministe, et un seul pas d'annulation dans l'éditeur", () => {
     const s: Starter = { type: "arrange", id: "collage" };
-    expect(applyStarter(comp, s, "gold")).toEqual(applyStarter(comp, s, "gold"));
+    expect(applyStarter(comp, s)).toEqual(applyStarter(comp, s));
     let state = initEditor(comp);
     const before = state.composition;
-    state = editorReducer(state, { type: "replace", composition: applyStarter(state.composition, s, "gold") });
+    state = editorReducer(state, { type: "replace", composition: applyStarter(state.composition, s) });
     expect(state.past).toHaveLength(1);
     expect(state.composition.nodes.map((n, i) => nodeKey(n, i)).slice(-2)).toEqual(["ornament:s1", "ornament:w1"]);
     state = editorReducer(state, { type: "undo" });

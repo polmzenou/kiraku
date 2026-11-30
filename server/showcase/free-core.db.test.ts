@@ -138,7 +138,7 @@ describe.skipIf(!url)("vitrine libre (base réelle)", () => {
     await prisma.$disconnect();
   }, 30_000);
 
-  it("crée une vitrine libre remplie : cartes placées, monture du décor, positions par importance", async () => {
+  it("crée une vitrine libre remplie : cartes placées, sans monture même sur un décor habillé, positions par importance", async () => {
     const a = await player();
     await give(a, cards[0], cards[1], cards[2], cards[3]);
     const id = await createShowcaseWith(prisma, a, { name: null, layout: "FREE", format: "3x4", theme: "ema", cards: [cards[0], null, cards[1], cards[2], cards[3]] }, 6);
@@ -147,7 +147,7 @@ describe.skipIf(!url)("vitrine libre (base réelle)", () => {
     expect(rows).toHaveLength(4);
     for (const r of rows) {
       expect(r.x).not.toBeNull();
-      expect(r.mount).toBe("ema");
+      expect(r.mount).toBe("shadow");
     }
     expect(new Set(rows.map((r) => r.z)).size).toBe(4);
     const ranked = importanceOrder(rows.map((r) => ({ cardId: r.userCard.cardId, x: r.x!, y: r.y!, w: r.w! })));
@@ -258,7 +258,7 @@ describe.skipIf(!url)("vitrine libre (base réelle)", () => {
     const rows = await items(id);
     const fresh = rows.find((r) => r.userCard.cardId === cards[2])!;
     expect(fresh.z).toBe(4);
-    expect(fresh.mount).toBe("ema");
+    expect(fresh.mount).toBe("shadow");
     expect(rows.find((r) => r.userCard.cardId === cards[0])).toMatchObject({ x: 3000, y: 3000, w: 2600, z: 1 });
     // Déjà là : rien n'est écrit ; au-delà du plafond : FULL
     expect((await addShowcaseCardsWith(prisma, a, id, [cards[2]], 3)).version).toBe(2);
@@ -273,7 +273,7 @@ describe.skipIf(!url)("vitrine libre (base réelle)", () => {
     expect(await ornaments(id)).toHaveLength(1);
   }, 60_000);
 
-  it("figée → libre : place de chaque case, monture du décor ; le déclencheur refuse une carte sans géométrie", async () => {
+  it("figée → libre : place de chaque case, sans monture ; le déclencheur refuse une carte sans géométrie", async () => {
     const a = await player();
     await give(a, cards[0], cards[1], cards[2], cards[3]);
     const id = await createShowcaseWith(prisma, a, { name: null, layout: "TRIO", theme: "tokonoma", cards: [cards[0], cards[1], cards[2]] }, 6);
@@ -282,11 +282,11 @@ describe.skipIf(!url)("vitrine libre (base réelle)", () => {
     expect(w.version).toBe(1);
     expect(await showcaseRow(id)).toMatchObject({ layout: "FREE", format: "1x1" });
     const rows = await items(id);
-    // La vedette (case 1) reste la plus grande, sous son rouleau ; les autres sur l'étagère
+    // La vedette (case 1) reste la plus grande ; aucune monture ajoutée d'office, même sur l'Alcôve
     expect(rows.map((r) => [r.userCard.cardId, r.position, r.mount])).toEqual([
-      [cards[0], 1, "kakejiku"],
-      [cards[1], 2, "shelf"],
-      [cards[2], 3, "shelf"],
+      [cards[0], 1, "shadow"],
+      [cards[1], 2, "shadow"],
+      [cards[2], 3, "shadow"],
     ]);
     expect(rows.every((r) => r.x !== null && r.w! <= maxCardWidth("1x1"))).toBe(true);
     // Filet de la migration : une carte sans géométrie dans une vitrine libre est refusée

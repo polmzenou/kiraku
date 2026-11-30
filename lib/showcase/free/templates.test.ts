@@ -3,6 +3,7 @@ import { LAYOUT_IDS, SHOWCASE_LAYOUTS } from "../layouts";
 import { canvasIso, FREE_FORMATS, maxCardWidth, minCardWidth, type FreeFormat } from "./formats";
 import { boundsOf, boxesCollide } from "./geometry";
 import { importanceOrder, nodeBox, type FreeCardNode } from "./model";
+import { themeMount } from "./ornaments";
 import { layoutToComposition, layoutToFree } from "./templates";
 
 const asCards = (slots: ReturnType<typeof layoutToFree>): FreeCardNode[] =>
@@ -112,8 +113,18 @@ describe("modèles : les 16 dispositions en géométrie libre", () => {
 });
 
 describe("vitrine figée convertie en composition libre", () => {
-  it("chaque carte à sa position, cases vides sautées, monture du décor, vedette au rouleau", () => {
-    const comp = layoutToComposition("FEATURED_4", "3x4", ["a", null, "b", "c", null], "tokonoma");
+  it("chaque carte à sa position, cases vides sautées, sans monture", () => {
+    const comp = layoutToComposition("FEATURED_4", "3x4", ["a", null, "b", "c", null]);
+    const places = layoutToFree("FEATURED_4", "3x4", 5, 0, () => "shadow");
+    expect(comp.nodes.map((n) => (n.kind === "card" ? [n.cardId, n.x, n.y, n.w, n.mount] : null))).toEqual([
+      ["a", places[0].x, places[0].y, places[0].w, "shadow"],
+      ["b", places[2].x, places[2].y, places[2].w, "shadow"],
+      ["c", places[3].x, places[3].y, places[3].w, "shadow"],
+    ]);
+  });
+
+  it("image de partage d'une vitrine figée : habillage du décor, vedette au rouleau", () => {
+    const comp = layoutToComposition("FEATURED_4", "3x4", ["a", null, "b", "c", null], { mountOf: (hero) => themeMount("tokonoma", hero) });
     // Places calculées avec les montures du décor (rouleau de la vedette, étagères)
     const places = layoutToFree("FEATURED_4", "3x4", 5, 0, (hero) => (hero ? "kakejiku" : "shelf"));
     expect(comp.format).toBe("3x4");
@@ -125,13 +136,13 @@ describe("vitrine figée convertie en composition libre", () => {
   });
 
   it("Éventail : la vedette passe au premier plan (dernier nœud)", () => {
-    const comp = layoutToComposition("FAN", "16x9", ["hero", "l1", "r1", "l2", "r2"], "ema");
+    const comp = layoutToComposition("FAN", "16x9", ["hero", "l1", "r1", "l2", "r2"], { mountOf: (hero) => themeMount("ema", hero) });
     expect(comp.nodes.map((n) => (n.kind === "card" ? n.cardId : "")).at(-1)).toBe("hero");
     expect(comp.nodes.every((n) => n.kind === "card" && n.mount === "ema")).toBe(true);
   });
 
   it("Frise : les cartes à la suite, une carte en double n'est posée qu'une fois", () => {
-    const comp = layoutToComposition("FRIEZE", "1x1", [null, "a", "b", "a", null, "c"], "none");
+    const comp = layoutToComposition("FRIEZE", "1x1", [null, "a", "b", "a", null, "c"]);
     expect(comp.nodes.map((n) => (n.kind === "card" ? n.cardId : ""))).toEqual(["a", "b", "c"]);
     expect(comp.nodes.every((n) => n.kind === "card" && n.mount === "shadow")).toBe(true);
   });

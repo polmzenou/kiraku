@@ -7,7 +7,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { FreeFormat } from "@/lib/showcase/free/formats";
 import { refitFormat, toRows, type Composition } from "@/lib/showcase/free/model";
 import { acquiredLimits, validateComposition, type CompositionError, type CompositionLimits, type SaveCompositionInput } from "@/lib/showcase/free/schema";
-import { defaultMount } from "@/lib/showcase/free/ornaments";
+import { DEFAULT_MOUNT } from "@/lib/showcase/free/ornaments";
 import { appendCards } from "@/lib/showcase/free/placement";
 import { layoutToComposition } from "@/lib/showcase/free/templates";
 import { FREE_LAYOUT, layoutCapacity, MAX_SHOWCASE_CARDS, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
@@ -119,15 +119,16 @@ async function refitTx(tx: Tx, userId: string, showcase: OwnedShowcase, format: 
   const state = await readFreeState(tx, userId, showcase);
   let composition = refitFormat(state.composition, format);
   // Filet : une carte sans géométrie (refusée par le déclencheur) est placée au-dessus des autres
-  if (state.missing.length > 0) composition = appendCards(composition, state.missing, defaultMount(showcase.theme, false), seedOf(showcase.id));
+  if (state.missing.length > 0) composition = appendCards(composition, state.missing, DEFAULT_MOUNT, seedOf(showcase.id));
   const written = await writeComposition(tx, showcase.id, toRows(composition), state.copyOf, keepAll(state.ornaments));
   return { version: await bumpVersion(tx, showcase.id, { format }), composition: written };
 }
 
 /**
  * Passe une vitrine figée à la disposition libre : chaque carte reprend la place de sa case dans ce format
- * (layoutToComposition), avec la monture par défaut du décor. Disposition et format s'écrivent dans la même mise à
- * jour (CHECK de la migration), puis les cartes avec leur géométrie. Déjà libre : changement de format s'il diffère.
+ * (layoutToComposition), sans monture (le joueur la choisit carte par carte). Disposition et format s'écrivent dans
+ * la même mise à jour (CHECK de la migration), puis les cartes avec leur géométrie. Déjà libre : changement de format
+ * s'il diffère.
  */
 export async function convertToFreeWith(db: PrismaClient, userId: string, showcaseId: string, format: FreeFormat, rules: FormatRules): Promise<FreeWrite> {
   return db.$transaction(async (tx) => {
@@ -141,7 +142,7 @@ export async function convertToFreeWith(db: PrismaClient, userId: string, showca
     const size = Math.max(layoutCapacity(layout), ...items.map((i) => i.position));
     const slots: (string | null)[] = Array.from({ length: Math.min(size, MAX_SHOWCASE_CARDS) }, () => null);
     for (const i of items) if (i.position >= 1 && i.position <= slots.length) slots[i.position - 1] = i.cardId;
-    const composition = layoutToComposition(layout, format, slots, showcase.theme, seedOf(showcase.id));
+    const composition = layoutToComposition(layout, format, slots, { seed: seedOf(showcase.id) });
     const version = await bumpVersion(tx, showcase.id, { layout: FREE_LAYOUT, format });
     const written = await writeComposition(tx, showcase.id, toRows(composition), new Map(items.map((i) => [i.cardId, i.userCardId])), keepAll([]));
     return { version, composition: written };

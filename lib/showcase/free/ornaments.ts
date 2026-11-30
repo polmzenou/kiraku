@@ -261,11 +261,13 @@ export function isMountId(value: unknown): value is MountId {
 }
 
 /**
- * Monture d'une carte quand une vitrine figée devient libre, selon son décor : Alcôve (rouleau pour la vedette,
- * étagère pour les autres), Mur des vœux (ema), Coffret laqué (boîte), Paravent d'or (passe-partout), Gold
- * (feuille d'or) ; les autres décors et Sans décor : une ombre.
+ * Habillage d'une carte de vitrine FIGÉE tel que son décor le dessine sur le site (theme-mounts.css) : Alcôve
+ * (rouleau pour la vedette, étagère pour les autres), Mur des vœux (ema), Coffret laqué (boîte), Paravent d'or
+ * (passe-partout) ; les autres décors n'habillent pas leurs cartes : une ombre. Sert seulement à l'image de partage
+ * d'une vitrine figée. Une vitrine libre ne reçoit jamais de monture d'office (passage en libre, ajout d'une carte,
+ * modèles) : DEFAULT_MOUNT, le joueur choisit la sienne carte par carte.
  */
-export function defaultMount(theme: ShowcaseThemeId | string, hero: boolean): MountId {
+export function themeMount(theme: ShowcaseThemeId | string, hero: boolean): MountId {
   switch (theme) {
     case "tokonoma":
       return hero ? "kakejiku" : "shelf";
@@ -275,8 +277,6 @@ export function defaultMount(theme: ShowcaseThemeId | string, hero: boolean): Mo
       return "urushi-box";
     case "byobu":
       return "byobu-mat";
-    case "gold":
-      return "gold-leaf";
     default:
       return DEFAULT_MOUNT;
   }

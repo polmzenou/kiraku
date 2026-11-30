@@ -13,7 +13,7 @@ import { keyCommand } from "@/lib/showcase/free/gestures";
 import { withField, type InspectorField } from "@/lib/showcase/free/inspector";
 import { compositionInput, nodeKey, refitFormat, type Composition, type FreeNode, type FreeOrnamentNode } from "@/lib/showcase/free/model";
 import {
-  defaultMount,
+  DEFAULT_MOUNT,
   ornamentStyle,
   SEAL_ORNAMENT_KANJI,
   type MountId,
@@ -374,10 +374,10 @@ export function ShowcaseComposer(props: ShowcaseComposerProps) {
       const view: ShowcaseCard = { ...item, position: 0 };
       views.set(item.cardId, view);
       setViewsTick((n) => n + 1);
-      dispatch({ type: "addCards", cardIds: [item.cardId], mount: defaultMount(theme, false), ...(at ? { at } : {}) });
+      dispatch({ type: "addCards", cardIds: [item.cardId], mount: DEFAULT_MOUNT, ...(at ? { at } : {}) });
       announce(tc("live.added", { name: item.name }));
     },
-    [maxCards, views, theme, announce, tc],
+    [maxCards, views, announce, tc],
   );
 
   /** Pose un ornement : au point déposé, sinon au centre de ce qu'on voit ; sur téléphone, le tiroir se ferme pour le montrer. */
@@ -464,7 +464,7 @@ export function ShowcaseComposer(props: ShowcaseComposerProps) {
   // --- Modèles ---
   const applyPending = () => {
     if (!pendingStarter) return;
-    dispatch({ type: "replace", composition: applyStarter(latest.current.state.composition, pendingStarter, theme) });
+    dispatch({ type: "replace", composition: applyStarter(latest.current.state.composition, pendingStarter) });
     announce(tc("live.template", { name: starterName(pendingStarter) }));
     setSheet(null);
     setPendingStarter(null);
@@ -604,9 +604,9 @@ export function ShowcaseComposer(props: ShowcaseComposerProps) {
     [sheet, pendingFormat, state.composition, views, viewsTick],
   );
   const starterPreview = useMemo(
-    () => (sheet === "template" && pendingStarter ? contentOf(applyStarter(state.composition, pendingStarter, theme), views) : null),
+    () => (sheet === "template" && pendingStarter ? contentOf(applyStarter(state.composition, pendingStarter), views) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- viewsTick suit les vues
-    [sheet, pendingStarter, state.composition, theme, views, viewsTick],
+    [sheet, pendingStarter, state.composition, views, viewsTick],
   );
 
   const align = {

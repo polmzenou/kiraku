@@ -6,19 +6,18 @@
 // d'une disposition, les cartes en trop sont placées par placement.ts, au-dessus. Les montures comptent : chaque
 // zone contient la carte et sa monture (mounted.ts), rien n'est coupé par la toile ni ne déborde sur la zone voisine.
 import { SHOWCASE_LAYOUTS, type FanLayout, type GridLayout, type LayoutGrid, type ShowcaseLayoutId } from "../layouts";
-import type { ShowcaseThemeId } from "../theme-registry";
 import { arrangeGrid, fitToCanvas, type Slot } from "./arrange";
 import { canvasIso, CARD_RATIO, FORMAT_DEFS, formatRatio, maxCardWidth, type FreeFormat } from "./formats";
 import { rotate, type Box } from "./geometry";
 import { settle, type Composition, type FreeCardNode } from "./model";
 import { cardInMounted, mountedSize, mountMargins, type Margins } from "./mounted";
-import { defaultMount, type MountId } from "./ornaments";
+import { DEFAULT_MOUNT, type MountId } from "./ornaments";
 import { placeNewCards } from "./placement";
 
 /** Place d'une carte d'un modèle : pb, plan relatif (plus grand = devant) et vedette de la disposition. */
 export type TemplateSlot = Slot & { hero: boolean };
 
-/** Monture d'une carte d'un modèle selon qu'elle est vedette ou non (celle du décor : defaultMount). */
+/** Monture d'une carte d'un modèle selon qu'elle est vedette ou non (habillage d'un décor figé : themeMount). */
 export type MountOf = (hero: boolean) => MountId;
 
 /** Marge des modèles autour de la toile, en pb de la largeur. */
@@ -154,20 +153,21 @@ export function layoutToFree(layoutId: ShowcaseLayoutId, format: FreeFormat, n: 
 
 /**
  * Composition libre d'une vitrine figée : chaque carte à la place de sa position (`slots[i]` = carte de la position
- * i + 1, null = case vide), avec la monture par défaut du décor ; ordre des plans selon le modèle (à plan égal,
- * l'ordre des positions). Les cartes au-delà de la capacité sont placées au-dessus.
+ * i + 1, null = case vide) ; ordre des plans selon le modèle (à plan égal, l'ordre des positions). Les cartes au-delà
+ * de la capacité sont placées au-dessus. Sans `mountOf`, aucune monture (ombre) : c'est le cas d'une vitrine libre ;
+ * l'image de partage d'une vitrine figée passe l'habillage de son décor (themeMount).
  */
 export function layoutToComposition(
   layoutId: ShowcaseLayoutId,
   format: FreeFormat,
   slots: readonly (string | null)[],
-  theme: ShowcaseThemeId | string,
-  seed = 0,
+  opts: { seed?: number; mountOf?: MountOf } = {},
 ): Composition {
   // Frise : les cartes à la suite, en grille rangée à leur nombre (pas à ses 20 cases)
   const frieze = SHOWCASE_LAYOUTS[layoutId].kind === "frieze";
   const cards = frieze ? [...new Set(slots.filter((s): s is string => s !== null))] : slots;
-  const mountOf: MountOf = (hero) => defaultMount(theme, hero);
+  const seed = opts.seed ?? 0;
+  const mountOf: MountOf = opts.mountOf ?? (() => DEFAULT_MOUNT);
   const places = layoutToFree(layoutId, format, frieze ? cards.length : Math.max(cards.length, SHOWCASE_LAYOUTS[layoutId].capacity), seed, mountOf);
   const seen = new Set<string>();
   const placed = cards.flatMap((cardId, i) => {

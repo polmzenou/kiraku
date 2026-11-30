@@ -11,7 +11,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { COPY_MARKS, isSpecialCopy } from "@/lib/collection/copies";
 import { DEFAULT_FREE_FORMAT, isFreeFormat, type FreeFormat } from "@/lib/showcase/free/formats";
 import { FREE_MAX_CARDS, fromRows, importanceOrder, toRows, type Composition, type CompositionRows } from "@/lib/showcase/free/model";
-import { defaultMount, type OrnamentKind } from "@/lib/showcase/free/ornaments";
+import { DEFAULT_MOUNT, type OrnamentKind } from "@/lib/showcase/free/ornaments";
 import { appendCards } from "@/lib/showcase/free/placement";
 import { DEFAULT_LAYOUT, FREE_LAYOUT, isLayoutChoice, layoutCapacity, MAX_SHOWCASE_CARDS, type LayoutChoice, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
 import { mixSeed } from "@/lib/rng";
@@ -287,9 +287,9 @@ export function seedOf(text: string): number {
   return h >>> 0;
 }
 
-/** Cartes ajoutées à une composition libre, placées au-dessus des autres avec la monture par défaut du décor. */
-function placeCards(state: { composition: Composition }, cardIds: readonly string[], theme: string, seed: number): Composition {
-  return appendCards(state.composition, cardIds, defaultMount(theme, false), seed);
+/** Cartes ajoutées à une composition libre, placées au-dessus des autres, sans monture (le joueur la choisit). */
+function placeCards(state: { composition: Composition }, cardIds: readonly string[], seed: number): Composition {
+  return appendCards(state.composition, cardIds, DEFAULT_MOUNT, seed);
 }
 
 // --- Écritures ---
@@ -336,7 +336,7 @@ export async function createShowcaseWith(db: PrismaClient, userId: string, input
     });
     if (layout === FREE_LAYOUT && input.format && freeCards.length > 0) {
       const copyOf = await pickCopies(tx, userId, freeCards);
-      const composition = placeCards({ composition: { format: input.format, nodes: [] } }, freeCards, input.theme, seedOf(id));
+      const composition = placeCards({ composition: { format: input.format, nodes: [] } }, freeCards, seedOf(id));
       await writeComposition(tx, id, toRows(composition), copyOf, keepAll([]));
     } else if (slots?.some((s) => s !== null)) {
       await writeSlots(tx, userId, id, slots);
@@ -407,7 +407,7 @@ export async function addShowcaseCardsWith(
       if (fresh.length === 0) return { slots: importanceIds(await readItems(tx, userId, showcaseId)), version: showcase.version };
       if (state.copyOf.size + fresh.length > Math.min(freeMaxCards, FREE_MAX_CARDS)) throw new ShowcaseError("FULL");
       const picked = await pickCopies(tx, userId, fresh);
-      const composition = placeCards(state, [...state.missing, ...fresh], showcase.theme, mixSeed(seedOf(showcaseId), showcase.version));
+      const composition = placeCards(state, [...state.missing, ...fresh], mixSeed(seedOf(showcaseId), showcase.version));
       const rows = toRows(composition);
       await writeComposition(tx, showcaseId, rows, new Map([...state.copyOf, ...picked]), keepAll(state.ornaments));
       return { slots: [...rows.items].sort((a, b) => a.position - b.position).map((r) => r.cardId), version: await bumpVersion(tx, showcaseId) };

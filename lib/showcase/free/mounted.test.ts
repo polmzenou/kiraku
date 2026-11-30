@@ -6,7 +6,7 @@ import { canvasIso, FREE_FORMATS, minCardWidth, type FreeFormat } from "./format
 import { boundsOf, boxesCollide, corners, type Box } from "./geometry";
 import { nodeBox, type FreeCardNode } from "./model";
 import { cardInMounted, maxMargins, mountedBox, mountMargins, NO_MARGINS, outerBox } from "./mounted";
-import { MOUNT_IDS, MOUNTS, type MountId } from "./ornaments";
+import { MOUNT_IDS, MOUNTS, themeMount, type MountId } from "./ornaments";
 import { appendCards, placeNewCards } from "./placement";
 import { layoutToComposition, layoutToFree } from "./templates";
 
@@ -63,12 +63,12 @@ describe("boîte montée d'une carte", () => {
 
 const formats = FREE_FORMATS;
 
-describe("modèles avec les montures du décor", () => {
+describe("modèles avec l'habillage des décors (image de partage des vitrines figées)", () => {
   const themed = THEME_IDS.flatMap((theme) => LAYOUT_IDS.flatMap((id) => formats.map((format) => [theme, id, format] as const)));
 
   it.each(themed)("%s, %s en %s : aucune monture coupée par la toile", (theme, id, format) => {
     const cap = SHOWCASE_LAYOUTS[id].capacity;
-    const comp = layoutToComposition(id, format, Array.from({ length: cap }, (_, i) => `k${i}`), theme);
+    const comp = layoutToComposition(id, format, Array.from({ length: cap }, (_, i) => `k${i}`), { mountOf: (hero) => themeMount(theme, hero) });
     for (const n of comp.nodes) {
       const tol = n.kind === "card" && n.w === minCardWidth(format) ? 400 : 1;
       expect(inside(outerBox(n, format), format, tol), `${n.kind === "card" ? n.cardId : ""}`).toBe(true);
@@ -77,7 +77,7 @@ describe("modèles avec les montures du décor", () => {
 
   it.each(themed.filter(([, id]) => SHOWCASE_LAYOUTS[id].kind !== "fan"))("%s, %s en %s : les montures ne se chevauchent pas", (theme, id, format) => {
     const cap = SHOWCASE_LAYOUTS[id].capacity;
-    const comp = layoutToComposition(id, format, Array.from({ length: cap }, (_, i) => `k${i}`), theme);
+    const comp = layoutToComposition(id, format, Array.from({ length: cap }, (_, i) => `k${i}`), { mountOf: (hero) => themeMount(theme, hero) });
     const boxes = comp.nodes.map((n) => outerBox(n, format));
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) expect(boxesCollide(boxes[i], boxes[j]), `${i}/${j}`).toBe(false);
   });
