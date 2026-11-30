@@ -87,6 +87,16 @@ export type CompositionLimits = {
   ornaments: OrnamentsSetting;
 };
 
+/**
+ * Limites acquises : ce qu'une vitrine a déjà reste permis quand l'admin resserre les réglages. Son format reste
+ * proposé, et les plafonds de cartes et d'ornements valent au moins ce qu'elle contient (sans dépasser ceux du code,
+ * appliqués par validateComposition).
+ */
+export function acquiredLimits(limits: CompositionLimits, stored: { format: string | null; cards: number; ornaments: number }): CompositionLimits {
+  const formats = stored.format !== null && !limits.formats.includes(stored.format) ? [...limits.formats, stored.format] : limits.formats;
+  return { ...limits, formats, maxCards: Math.max(limits.maxCards, stored.cards), maxOrnaments: Math.max(limits.maxOrnaments, stored.ornaments) };
+}
+
 /** Ornement déjà enregistré dans cette vitrine : un ornement inchangé n'est pas revalidé contre les réglages du jour. */
 export type StoredOrnament = { style: string; text: string | null };
 

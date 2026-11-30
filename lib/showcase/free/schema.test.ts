@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { maxCardWidth, minCardWidth } from "./formats";
 import { ornamentsDefault } from "./ornaments";
-import { compositionSchema, saveCompositionInputSchema, validateComposition, type CompositionInput, type CompositionLimits } from "./schema";
+import { acquiredLimits, compositionSchema, saveCompositionInputSchema, validateComposition, type CompositionInput, type CompositionLimits } from "./schema";
 
 const limits = (over: Partial<CompositionLimits> = {}): CompositionLimits => ({
   formats: ["3x4", "1x1", "16x9"],
@@ -149,5 +149,23 @@ describe("validation de la composition", () => {
     const r = validateComposition(input([text({ id: "o1", text: "  Ma vitrine  " }), text({ text: "Nouveau" })]), limits(), existing);
     if (!r.ok) throw new Error(r.error);
     expect(r.textChanged).toEqual([false, true]);
+  });
+});
+
+describe("limites acquises", () => {
+  it("ce qu'une vitrine a déjà reste permis quand l'admin resserre les réglages", () => {
+    const tight = limits({ formats: ["1x1"], maxCards: 4, maxOrnaments: 2 });
+    const rules = acquiredLimits(tight, { format: "16x9", cards: 6, ornaments: 3 });
+    expect(rules).toMatchObject({ formats: ["1x1", "16x9"], maxCards: 6, maxOrnaments: 3 });
+    const nodes = [...["a", "b", "c", "d", "e", "f"].map((id, i) => card(id, { x: 800 + i * 1400, w: 1200 })), text(), text({ y: 2000 }), text({ y: 3000 })];
+    expect(validateComposition(input(nodes, "16x9"), tight)).toMatchObject({ ok: false, error: "FORMAT" });
+    expect(validateComposition(input(nodes, "16x9"), rules)).toMatchObject({ ok: true });
+    // Rien au-delà de ce qu'elle avait
+    expect(validateComposition(input([...nodes, card("g", { w: 1200 })], "16x9"), rules)).toMatchObject({ ok: false, error: "TOO_MANY_CARDS" });
+  });
+
+  it("réglages plus larges que la vitrine : inchangés ; format déjà proposé : pas en double", () => {
+    expect(acquiredLimits(limits(), { format: "3x4", cards: 2, ornaments: 0 })).toEqual(limits());
+    expect(acquiredLimits(limits(), { format: null, cards: 0, ornaments: 0 }).formats).toEqual(["3x4", "1x1", "16x9"]);
   });
 });
