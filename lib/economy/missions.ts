@@ -21,7 +21,10 @@ export const MISSION_METRICS = [
 ] as const;
 export type MissionMetric = (typeof MISSION_METRICS)[number];
 
-/** Dépenses qui comptent pour SPEND_ZENI (les mises bloquées puis rendues n'en sont pas). */
+/**
+ * Motifs du journal qui comptent pour SPEND_ZENI et le succès ZENI_SPENT. Les achats du marché s'y ajoutent à leur
+ * conclusion (marketSpend, server/economy/mission-progress.ts) : leurs séquestres, parfois rendus, n'en sont pas.
+ */
 export const SPEND_REASONS = ["BOOSTER", "GIFT", "SHOP", "ABILITY"] as const;
 
 /** Raretés « au moins `min` » : un objectif « tirer une Épique » accepte aussi Légendaire et Mythique. */

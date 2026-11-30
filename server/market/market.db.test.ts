@@ -5,6 +5,7 @@ import { seededRng } from "@/lib/boosters/rng";
 import { minNextBid, saleFee, type MarketRules } from "@/lib/market/rules";
 import { SETTING_DEFAULTS } from "@/lib/settings/defaults";
 import { createPgAdapter } from "@/server/pg-adapter";
+import { marketSpend, measureProgress } from "../economy/mission-progress";
 import {
   adminCancelAuctionWith,
   AuctionError,
@@ -398,6 +399,29 @@ describe.skipIf(!url)("hôtel des ventes atomique (base réelle)", () => {
     expect((await sumCoins([sellerId, ...crowd])) + fee).toBe(21 * START);
     for (const id of [sellerId, ...crowd]) expect(await balanceMatchesLedger(id)).toBe(true);
   }, 180_000);
+
+  it("une vente remportée compte comme dépense à sa clôture, une mise dépassée jamais", async () => {
+    const window = { key: "test", start: new Date(Date.now() - HOUR), end: new Date(Date.now() + HOUR) };
+    const spent = (userId: string) => measureProgress(prisma, userId, { metric: "SPEND_ZENI", rarity: null }, window);
+    const [outbid, winner, buyer] = await players(3);
+
+    // Enchère classique : la mise du gagnant ne compte qu'à la clôture
+    const sale = await listing({ startPrice: 100 });
+    await placeBidWith(prisma, { bidderId: outbid, auctionId: sale.auctionId, amount: 100, now: new Date(), rules });
+    await placeBidWith(prisma, { bidderId: winner, auctionId: sale.auctionId, amount: 200, now: new Date(), rules });
+    expect(await spent(winner)).toBe(0);
+    await prisma.auction.update({ where: { id: sale.auctionId }, data: { endsAt: new Date(Date.now() - 1_000) } });
+    expect(await settleAuctionWith(prisma, sale.auctionId, new Date())).toMatchObject({ settled: true, status: "SOLD" });
+    expect(await spent(winner)).toBe(200);
+    expect(await spent(outbid)).toBe(0);
+    expect(await marketSpend(prisma, winner)).toBe(200);
+
+    // Achat immédiat : compté tout de suite, au prix affiché
+    const shop = await listing({ startPrice: 100, buyoutPrice: 400 });
+    await buyNowWith(prisma, { buyerId: buyer, auctionId: shop.auctionId, expectedPrice: 400, now: new Date(), rules });
+    expect(await spent(buyer)).toBe(400);
+    expect(await spent(sale.sellerId)).toBe(0);
+  });
 
   it("anti-sniping : une mise à 60 s de la fin repousse la fin à 2 min", async () => {
     const { auctionId } = await listing({ startPrice: 100 });
