@@ -109,7 +109,7 @@ Après un changement de schéma, régénérer le client et redémarrer le serveu
 - [ ] Tests sur base réelle passés sur la base de test (`DATABASE_URL_TEST`) : `server/prestige/prestige.db.test.ts`
   (renaissances et consécrations simultanées) et `server/prestige/printing.db.test.ts` (50 gravures sur un tirage
   presque épuisé, aucun numéro en double, aucun interblocage).
-- [ ] `/admin/prestige` : seuils par rareté relus avec l'aperçu d'équilibrage (combien de joueurs seraient
+- [ ] `/admin/prestige` : seuils en nombre de cartes par rareté relus avec l'aperçu d'équilibrage (combien de joueurs seraient
   éligibles), héritières, barème des Zeni, chances et tailles des gravées (Mythique et au-dessus seulement), sceau du
   premier tirage. L'équipe renaît en aperçu (interrupteur coupé) sur un compte de test et vérifie le rite, le chiffre
   romain partout, une gravée tirée, sa vente au Marché et sa mise au casino.
@@ -328,3 +328,27 @@ node scripts/lighthouse.mjs --base http://localhost:3001 --profile /u/PSEUDO_PUB
 - [ ] Dernier tour : robots et sitemap, pages 404 et 500, parcours invité → Discord → CGU acceptées.
 
 Le bilan réellement exécuté et les réserves sont dans `docs/AUDIT-10D.md`.
+
+
+## Éditions des fêtes et retrait d’un exemplaire (30/11/2026)
+
+- Déployer avec `deploy.sh --seed` : migrations `20261130120000_prestige_seuil_en_cartes`,
+  `20261130120100_raretes_evenement`, puis `20261201130000_retrait_exemplaire_admin`, et création des trois sachets.
+  La conversion du prestige conserve les seuils précédents à la date du déploiement. L’ancienne clé reste lisible
+  par la version précédente pendant la bascule.
+- Attendre la fin du déploiement avant de publier des cartes de fête : l’ancien code ne sait pas les exclure
+  de tous les pools. Le nouveau code les réserve aux sachets ayant un poids propre positif pour leur rareté.
+- `/admin/boosters/types/noel` : vérifier 165 parts, pitié 60, stock gratuit, du 1er décembre 2026 à 00:00
+  au 1er janvier 2027 à 00:00 (Europe/Paris). Le sachet reste caché sans carte Noël publiée. Halloween et Pâques
+  sont préparés inactifs et sans dates. Les sachets de fête ne sont pas ajoutés aux packs de la boutique.
+- `/admin/catalogue` : créer un personnage original ou « Créer la version Noël » d’un personnage existant,
+  avec sa propre image. Vérifier les trois matières dans le scénario « Événement » de `/admin/test-ouverture`.
+- `/admin/general` : bonnet `auto` (décembre dans le fuseau du jeu), `on` ou `off`.
+- `/admin/utilisateurs` → carte → « Gérer » : supprimer un exemplaire avec motif et confirmation. La meilleure
+  mise est remboursée, l’expédition continue avec ses chances et gains figés, la table de casino ouverte est
+  annulée, les vitrines sont libérées et le joueur est notifié. Refus pendant un combat.
+- Avant un retour arrière du code, supprimer les notifications `TEAM_CARD_REMOVED` : l’ancien lecteur ne connaît
+  pas ce type. Les migrations sont additives, le numéro d’un exemplaire gravé supprimé reste définitivement sorti.
+- Import Fool Night : conserver `--draft --dry-run` tant que le rapport n’est pas validé et que l’écriture en
+  production n’est pas explicitement autorisée. La connexion locale configurée répondait « tenant/user not found »
+  pendant la reprise ; aucune écriture de production n’a été effectuée.

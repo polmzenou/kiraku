@@ -2017,3 +2017,24 @@ Hors de ce plan : Stripe, après un avis juridique.
 - [Kyara, raretés](https://kyara.games/raretes) et [règles](https://kyara.games/regles)
 - [AniList, limites de l'API](https://docs.anilist.co/guide/rate-limiting)
 - [Stripe, activités interdites](https://stripe.com/legal/restricted-businesses)
+
+
+### Éditions événementielles et suppression d’exemplaires — 30/11/2026
+
+NOEL 聖, HALLOWEEN 魔 et PAQUES 卵 sont trois raretés au rang 450, entre Légendaire et Mythique,
+avec carte de base facultative et matières CSS propres. Leur poids global reste verrouillé à zéro.
+Seul un type ayant `rateOverrides` positif pour une fête admet ses cartes, y compris dans les sélections
+manuelles, variantes et vedettes ; l’ouverture revérifie cette règle sur les cartes relues en transaction.
+Les sachets de fête utilisent le stock gratuit normal, environ 2 % par sachet avant pitié (165 parts),
+et la pitié vedette garantit une carte au 60e sachet sans, sous réserve de l’anti-doublon existant.
+Ils gardent la pitié Mythique. Le sachet de Noël est disponible du 1er au 31 décembre 2026 inclus
+(heure de Paris), caché sans carte publiée ; Halloween et Pâques sont préparés inactifs.
+Les paramètres restent modifiables depuis l’admin. Le bonnet des quatre logos suit `decor.christmasHat`.
+
+`copyDelete` supprime un exemplaire précis depuis la fiche admin, avec confirmation et motif. Une vente
+active ou une table ouverte est verrouillée avant les joueurs, puis l’état de l’exemplaire est relu.
+La vente est annulée et son meneur remboursé (`BID_REFUND`), une expédition conserve ses probabilités
+et ses gains figés après retrait de l’exemplaire, et les vitrines sont nettoyées. Un combat bloque le retrait.
+La suppression conditionnelle se fait uniquement depuis COLLECTION, avec journal `USER_COPYDELETE`
+(provenance, héritage, gravure, remboursement), notification `TEAM_CARD_REMOVED` et relais Discord après
+validation. Découvertes, succès et numéros de gravure déjà sortis restent acquis.
