@@ -2,7 +2,10 @@
 // retraits, historique). Chaque changement est un pas d'annulation (100 au plus) ; les petits pas répétés au
 // clavier (flèches, taille, rotation) sur la même sélection se regroupent en un seul pas tant qu'ils se suivent à
 // moins d'une seconde. Un geste au doigt ou à la souris n'arrive ici qu'au relâchement (« commit »). L'horloge
-// est passée dans l'action (`at`, ms) : le réducteur reste pur.
+// est passée dans l'action (`at`, ms) : le réducteur reste pur. Un nœud verrouillé (`locked`, propre au compositeur,
+// jamais enregistré ni annulé) garde sa place, sa taille et sa rotation : déplacements, taille, rotation, gestes,
+// alignements l'ignorent ; on peut encore le sélectionner, changer son plan, sa monture, son miroir ou le retirer.
+import { alignNodes, distributeNodes, sameSize, type AlignMode } from "./align";
 import { normalizeAngle } from "./geometry";
 import { compositionKey, NEW_ORNAMENT_PREFIX, nodeKey, normalizeComposition, settle, type Composition, type FreeNode, type FreeOrnamentNode } from "./model";
 import type { MountId } from "./ornaments";
@@ -23,6 +26,8 @@ export type EditorState = {
   saved: string;
   /** Prochain numéro d'id local d'un nouvel ornement. */
   nextId: number;
+  /** Clés des nœuds verrouillés (hors historique). */
+  locked: string[];
 };
 
 export type NodeGeometry = { key: string; x: number; y: number; w: number; rot: number };
@@ -44,6 +49,18 @@ export type EditorAction =
   | { type: "addOrnament"; node: Omit<FreeOrnamentNode, "id"> }
   | { type: "updateOrnament"; key: string; patch: Partial<Pick<FreeOrnamentNode, "style" | "text" | "flip">> }
   | { type: "setMount"; mount: MountId }
+  /** Miroir des ornements sélectionnés : tous retournés, ou tous remis à l'endroit s'ils l'étaient déjà tous. */
+  | { type: "flip" }
+  /** Aligner : sur la boîte commune de la sélection (deux nœuds ou plus), sur la toile pour un seul nœud. */
+  | { type: "align"; mode: AlignMode }
+  /** Répartir à écarts égaux (trois nœuds ou plus). */
+  | { type: "distribute"; axis: "x" | "y" }
+  /** Même largeur : celle du plus grand nœud sélectionné. */
+  | { type: "sameSize" }
+  /** Nœud amené au plan `plane` (1 = tout au fond). */
+  | { type: "setPlane"; key: string; plane: number }
+  /** Verrouiller ou déverrouiller des nœuds (sans pas d'annulation). */
+  | { type: "lock"; keys: readonly string[]; locked: boolean }
   | { type: "remove"; keys?: readonly string[] }
   | { type: "reorder"; to: "forward" | "backward" | "front" | "back" }
   /** Composition entière remplacée (modèle, rangement, alignement, format) : un seul pas. */
@@ -64,7 +81,17 @@ function withLocalIds(comp: Composition, nextId: number): { composition: Composi
 
 export function initEditor(composition: Composition): EditorState {
   const { composition: comp, nextId } = withLocalIds(normalizeComposition(composition), 1);
-  return { composition: comp, selection: [], past: [], future: [], merge: null, saved: compositionKey(comp), nextId };
+  return { composition: comp, selection: [], past: [], future: [], merge: null, saved: compositionKey(comp), nextId, locked: [] };
+}
+
+/** Le nœud est-il verrouillé ? */
+export function isLocked(state: Pick<EditorState, "locked">, key: string): boolean {
+  return state.locked.includes(key);
+}
+
+/** Nœuds sélectionnés qui peuvent bouger (non verrouillés). */
+export function movableSelection(state: Pick<EditorState, "selection" | "locked">): string[] {
+  return state.selection.filter((k) => !state.locked.includes(k));
 }
 
 export function isDirty(state: EditorState): boolean {
@@ -95,8 +122,9 @@ function change(state: EditorState, next: Composition, merge?: { tag: string; at
   return { ...state, composition: normalized, past, future: [], merge: merge ?? null, selection: pruned(selection, normalized) };
 }
 
-function mapSelected(state: EditorState, fn: (node: FreeNode) => FreeNode): Composition {
-  const wanted = new Set(state.selection);
+/** Applique `fn` aux nœuds sélectionnés ; `movable` : seulement à ceux qui ne sont pas verrouillés. */
+function mapSelected(state: EditorState, fn: (node: FreeNode) => FreeNode, movable = false): Composition {
+  const wanted = new Set(movable ? movableSelection(state) : state.selection);
   const comp = state.composition;
   return { format: comp.format, nodes: comp.nodes.map((n, i) => (wanted.has(nodeKey(n, i)) ? settle(fn(n), comp.format) : n)) };
 }
@@ -140,28 +168,28 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "deselect":
       return { ...state, selection: [], merge: null };
     case "nudge":
-      if (state.selection.length === 0) return state;
+      if (movableSelection(state).length === 0) return state;
       return change(
         state,
-        mapSelected(state, (n) => ({ ...n, x: n.x + action.dx, y: n.y + action.dy })),
+        mapSelected(state, (n) => ({ ...n, x: n.x + action.dx, y: n.y + action.dy }), true),
         { tag: `nudge:${state.selection.join(",")}`, at: action.at },
       );
     case "scale":
-      if (state.selection.length === 0) return state;
+      if (movableSelection(state).length === 0) return state;
       return change(
         state,
-        mapSelected(state, (n) => ({ ...n, w: n.w * action.factor })),
+        mapSelected(state, (n) => ({ ...n, w: n.w * action.factor }), true),
         { tag: `scale:${state.selection.join(",")}`, at: action.at },
       );
     case "rotate":
-      if (state.selection.length === 0) return state;
+      if (movableSelection(state).length === 0) return state;
       return change(
         state,
-        mapSelected(state, (n) => ({ ...n, rot: normalizeAngle(n.rot + action.delta) })),
+        mapSelected(state, (n) => ({ ...n, rot: normalizeAngle(n.rot + action.delta) }), true),
         { tag: `rotate:${state.selection.join(",")}`, at: action.at },
       );
     case "commit": {
-      const byKey = new Map(action.nodes.map((g) => [g.key, g]));
+      const byKey = new Map(action.nodes.filter((g) => !state.locked.includes(g.key)).map((g) => [g.key, g]));
       const nodes = comp.nodes.map((n, i) => {
         const g = byKey.get(nodeKey(n, i));
         return g ? { ...n, x: g.x, y: g.y, w: g.w, rot: g.rot } : n;
@@ -191,6 +219,36 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case "setMount":
       return change(state, mapSelected(state, (n) => (n.kind === "card" ? { ...n, mount: action.mount } : n)));
+    case "flip": {
+      const wanted = new Set(state.selection);
+      const chosen = comp.nodes.filter((n, i): n is FreeOrnamentNode => n.kind === "ornament" && wanted.has(nodeKey(n, i)));
+      if (chosen.length === 0) return state;
+      const flip = !chosen.every((n) => n.flip);
+      return change(state, mapSelected(state, (n) => (n.kind === "ornament" ? { ...n, flip } : n)));
+    }
+    case "align": {
+      const fixed = new Set(state.locked);
+      const to = state.selection.length >= 2 ? "selection" : "canvas";
+      return change(state, alignNodes(comp, state.selection, action.mode, to, fixed));
+    }
+    case "distribute":
+      return change(state, distributeNodes(comp, state.selection, action.axis, new Set(state.locked)));
+    case "sameSize":
+      return change(state, sameSize(comp, state.selection, "largest", new Set(state.locked)));
+    case "setPlane": {
+      const from = comp.nodes.findIndex((n, i) => nodeKey(n, i) === action.key);
+      if (from < 0) return state;
+      const to = Math.min(comp.nodes.length, Math.max(1, Math.round(action.plane))) - 1;
+      const nodes = [...comp.nodes];
+      const [moved] = nodes.splice(from, 1);
+      nodes.splice(to, 0, moved);
+      return change(state, { format: comp.format, nodes });
+    }
+    case "lock": {
+      const keys = new Set(action.keys);
+      const locked = action.locked ? [...new Set([...state.locked, ...action.keys])] : state.locked.filter((k) => !keys.has(k));
+      return { ...state, locked, merge: null };
+    }
     case "remove": {
       const gone = new Set(action.keys ?? state.selection);
       if (gone.size === 0) return state;
@@ -229,16 +287,18 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case "load": {
       const fresh = initEditor(action.composition);
-      return { ...fresh, nextId: Math.max(fresh.nextId, state.nextId) };
+      // Les verrous des nœuds encore présents restent
+      return { ...fresh, nextId: Math.max(fresh.nextId, state.nextId), locked: pruned(state.locked, fresh.composition) };
     }
     case "saved": {
       const { composition, nextId } = withLocalIds(normalizeComposition(action.composition), state.nextId);
-      // Mêmes nœuds dans le même ordre : la sélection suit, les ids locaux devenant ceux de la base
+      // Mêmes nœuds dans le même ordre : la sélection et les verrous suivent, les ids locaux devenant ceux de la base
       const before = keysOf(comp);
       const after = keysOf(composition);
-      const selection =
-        before.length === after.length ? state.selection.flatMap((k) => (before.includes(k) ? [after[before.indexOf(k)]] : [])) : [];
-      return { ...state, composition, selection, merge: null, saved: compositionKey(composition), nextId };
+      const follow = (keys: readonly string[]) =>
+        before.length === after.length ? keys.flatMap((k) => (before.includes(k) ? [after[before.indexOf(k)]] : [])) : [];
+      const locked = before.length === after.length ? follow(state.locked) : pruned(state.locked, composition);
+      return { ...state, composition, selection: follow(state.selection), locked, merge: null, saved: compositionKey(composition), nextId };
     }
   }
 }

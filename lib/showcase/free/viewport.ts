@@ -123,3 +123,13 @@ export function canvasTransform(view: View, viewport: Viewport, format: FreeForm
   const { w, h } = canvasIso(format);
   return { width: w * fit, height: h * fit, x: view.ox, y: view.oy, k: view.scale / fit };
 }
+
+/**
+ * Centre de ce qui est visible de la toile, en pb (où se pose un ornement touché dans la palette) : le centre de
+ * l'écran, ramené dans la toile.
+ */
+export function visibleCenter(view: View, viewport: Viewport, format: FreeFormat): Vec {
+  const p = screenToCanvas(view, { x: viewport.width / 2, y: viewport.height / 2 });
+  const { w, h } = canvasIso(format);
+  return { x: Math.round((clamp(p.x, 0, w) / w) * 10_000), y: Math.round((clamp(p.y, 0, h) / h) * 10_000) };
+}

@@ -129,13 +129,19 @@ const sticker = (motif: string): StickerStyle => ({
 });
 
 export const ORNAMENT_STYLES: readonly OrnamentStyle[] = [
-  // Étiquettes de texte : titres en Dela, mincho sur washi ou laque, gothique sur ruban
+  // Étiquettes de texte : titres en Dela, mincho sur washi ou laque, gothique sur ruban ou sur washi. Une famille
+  // (police et support, TEXT_FAMILIES) a une couleur par style.
   text("text-dela-shu", "dela", "shu", "none"),
   text("text-dela-kin", "dela", "kin", "none"),
+  text("text-dela-ai", "dela", "ai", "none"),
+  text("text-dela-hisui", "dela", "hisui", "none"),
   text("text-mincho-washi", "shippori", "sumi", "washi"),
+  text("text-mincho-shu", "shippori", "shu", "washi"),
   text("text-mincho-urushi", "shippori", "kin", "lacquer"),
   text("text-zen-ribbon", "zen-700", "washi", "ribbon"),
   text("text-zen-ai", "zen-500", "ai", "washi"),
+  text("text-zen-sumi", "zen-500", "sumi", "washi"),
+  text("text-zen-hisui", "zen-500", "hisui", "washi"),
   // Sceaux : rond, carré, ovale ; vermillon, or ou encre
   seal("seal-maru-shu", "round", "shu"),
   seal("seal-kaku-shu", "square", "shu"),
@@ -181,6 +187,26 @@ export function styleOfKind(kind: OrnamentKind, id: string): OrnamentStyle | und
 export function stylesOf(kind: OrnamentKind): OrnamentStyle[] {
   return ORNAMENT_STYLES.filter((s) => s.kind === kind);
 }
+
+/** Famille d'étiquettes : une police sur un support ; ses styles en sont les couleurs, dans l'ordre du registre. */
+export type TextFamily = { key: string; font: OrnamentFont; backing: TextStyle["backing"]; styles: readonly TextStyle[] };
+
+/** Clé de la famille d'un style d'étiquette (traductions : vitrine libre, choix du style). */
+export function textFamilyKey(style: Pick<TextStyle, "font" | "backing">): string {
+  return `${style.font}-${style.backing}`;
+}
+
+/** Familles d'étiquettes, dans l'ordre du registre. */
+export const TEXT_FAMILIES: readonly TextFamily[] = (() => {
+  const out = new Map<string, TextFamily>();
+  for (const s of ORNAMENT_STYLES) {
+    if (s.kind !== "TEXT") continue;
+    const key = textFamilyKey(s);
+    const family = out.get(key);
+    out.set(key, family ? { ...family, styles: [...family.styles, s] } : { key, font: s.font, backing: s.backing, styles: [s] });
+  }
+  return [...out.values()];
+})();
 
 /** Bornes de largeur d'un style dans ce format : sa hauteur ne dépasse jamais celle de la toile. */
 export function ornamentWidthBounds(style: OrnamentStyle, format: FreeFormat): { minW: number; maxW: number } {

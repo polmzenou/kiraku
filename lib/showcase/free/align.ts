@@ -1,17 +1,22 @@
 // Vitrine libre, éditeur : aligner, répartir et mettre à la même taille les nœuds sélectionnés. On raisonne sur
 // leurs boîtes englobantes (rotation comprise) en unités isotropes ; seuls les centres bougent (et la largeur pour
-// « même taille »). Les nœuds sont désignés par leur clé (nodeKey) ; le reste de la composition ne bouge pas.
+// « même taille »). Les nœuds sont désignés par leur clé (nodeKey) ; le reste de la composition ne bouge pas. Les
+// nœuds `fixed` (verrouillés dans le compositeur) comptent pour la référence mais ne bougent pas.
 import { canvasIso, formatRatio } from "./formats";
 import { boundsOf, rectSize, unionRects, type Rect } from "./geometry";
 import { nodeBox, nodeKey, settle, widthBounds, type Composition, type FreeNode } from "./model";
 
 export type AlignMode = "left" | "centerX" | "right" | "top" | "centerY" | "bottom";
+export const ALIGN_MODES: readonly AlignMode[] = ["left", "centerX", "right", "top", "centerY", "bottom"];
 
-type Picked = { index: number; node: FreeNode; rect: Rect };
+type Picked = { index: number; node: FreeNode; rect: Rect; fixed: boolean };
 
-function picked(comp: Composition, keys: readonly string[]): Picked[] {
+function picked(comp: Composition, keys: readonly string[], fixed: ReadonlySet<string>): Picked[] {
   const wanted = new Set(keys);
-  return comp.nodes.flatMap((node, index) => (wanted.has(nodeKey(node, index)) ? [{ index, node, rect: boundsOf(nodeBox(node, comp.format)) }] : []));
+  return comp.nodes.flatMap((node, index) => {
+    const key = nodeKey(node, index);
+    return wanted.has(key) ? [{ index, node, rect: boundsOf(nodeBox(node, comp.format)), fixed: fixed.has(key) }] : [];
+  });
 }
 
 /** Composition où les nœuds `moves` (index → décalage isotrope) sont déplacés, bornés. */
@@ -30,14 +35,21 @@ function shifted(comp: Composition, moves: ReadonlyMap<number, { dx: number; dy:
  * Aligne les nœuds sur un bord ou un axe : de leur boîte commune (`to` « selection », au moins deux nœuds) ou de la
  * toile (« canvas »).
  */
-export function alignNodes(comp: Composition, keys: readonly string[], mode: AlignMode, to: "selection" | "canvas" = "selection"): Composition {
-  const list = picked(comp, keys);
+export function alignNodes(
+  comp: Composition,
+  keys: readonly string[],
+  mode: AlignMode,
+  to: "selection" | "canvas" = "selection",
+  fixed: ReadonlySet<string> = new Set(),
+): Composition {
+  const list = picked(comp, keys, fixed);
   if (list.length === 0 || (to === "selection" && list.length < 2)) return comp;
   const canvas = canvasIso(comp.format);
   const ref: Rect = to === "canvas" ? { minX: 0, minY: 0, maxX: canvas.w, maxY: canvas.h } : unionRects(list.map((p) => p.rect));
   const refSize = rectSize(ref);
   const moves = new Map<number, { dx: number; dy: number }>();
   for (const p of list) {
+    if (p.fixed) continue;
     const s = rectSize(p.rect);
     const dx = mode === "left" ? ref.minX - p.rect.minX : mode === "right" ? ref.maxX - p.rect.maxX : mode === "centerX" ? refSize.cx - s.cx : 0;
     const dy = mode === "top" ? ref.minY - p.rect.minY : mode === "bottom" ? ref.maxY - p.rect.maxY : mode === "centerY" ? refSize.cy - s.cy : 0;
@@ -47,8 +59,8 @@ export function alignNodes(comp: Composition, keys: readonly string[], mode: Ali
 }
 
 /** Répartit les nœuds à écarts égaux sur un axe (au moins trois : le premier et le dernier ne bougent pas). */
-export function distributeNodes(comp: Composition, keys: readonly string[], axis: "x" | "y"): Composition {
-  const list = picked(comp, keys);
+export function distributeNodes(comp: Composition, keys: readonly string[], axis: "x" | "y", fixed: ReadonlySet<string> = new Set()): Composition {
+  const list = picked(comp, keys, fixed);
   if (list.length < 3) return comp;
   const lo = (r: Rect) => (axis === "x" ? r.minX : r.minY);
   const hi = (r: Rect) => (axis === "x" ? r.maxX : r.maxY);
@@ -61,21 +73,26 @@ export function distributeNodes(comp: Composition, keys: readonly string[], axis
   let cursor = hi(first.rect) + gap;
   for (const p of sorted.slice(1, -1)) {
     const d = cursor - lo(p.rect);
-    moves.set(p.index, axis === "x" ? { dx: d, dy: 0 } : { dx: 0, dy: d });
+    if (!p.fixed) moves.set(p.index, axis === "x" ? { dx: d, dy: 0 } : { dx: 0, dy: d });
     cursor += hi(p.rect) - lo(p.rect) + gap;
   }
   return shifted(comp, moves);
 }
 
 /** Même largeur pour tous les nœuds : celle du plus grand, du plus petit ou du premier sélectionné (bornée par nœud). */
-export function sameSize(comp: Composition, keys: readonly string[], ref: "largest" | "smallest" | "first" = "largest"): Composition {
-  const list = picked(comp, keys);
+export function sameSize(
+  comp: Composition,
+  keys: readonly string[],
+  ref: "largest" | "smallest" | "first" = "largest",
+  fixed: ReadonlySet<string> = new Set(),
+): Composition {
+  const list = picked(comp, keys, fixed);
   if (list.length < 2) return comp;
   const firstKey = keys.find((k) => list.some((p) => nodeKey(p.node, p.index) === k));
   const widths = list.map((p) => p.node.w);
   const target =
     ref === "largest" ? Math.max(...widths) : ref === "smallest" ? Math.min(...widths) : list.find((p) => nodeKey(p.node, p.index) === firstKey)!.node.w;
-  const indices = new Set(list.map((p) => p.index));
+  const indices = new Set(list.filter((p) => !p.fixed).map((p) => p.index));
   return {
     format: comp.format,
     nodes: comp.nodes.map((n, i) => {

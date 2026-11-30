@@ -144,3 +144,80 @@ describe("réducteur de l'éditeur", () => {
     expect(isDirty(s)).toBe(false);
   });
 });
+
+describe("réducteur de l'éditeur : outils du compositeur v2", () => {
+  const row: Composition = { format: "3x4", nodes: [card("a", 2000, 2000), card("b", 5000, 3000, 2400), card("c", 8000, 2500, 1600)] };
+
+  it("verrou : sans pas d'annulation ; flèches, taille, rotation et gestes ignorent le nœud verrouillé", () => {
+    let s = run(initEditor(row), { type: "lock", keys: ["card:a"], locked: true }, { type: "select", keys: ["card:a", "card:b"] });
+    expect(s.locked).toEqual(["card:a"]);
+    expect(canUndo(s)).toBe(false);
+    expect(isDirty(s)).toBe(false);
+    s = run(s, { type: "nudge", dx: 100, dy: 0, at: 0 }, { type: "rotate", delta: 15, at: 5000 }, { type: "scale", factor: 1.1, at: 9000 });
+    expect(s.composition.nodes[0]).toMatchObject({ x: 2000, rot: 0, w: 2000 });
+    expect(s.composition.nodes[1]).toMatchObject({ x: 5100, rot: 15 });
+    s = run(s, { type: "commit", nodes: [{ key: "card:a", x: 9000, y: 9000, w: 3000, rot: 40 }] });
+    expect(s.composition.nodes[0]).toMatchObject({ x: 2000, y: 2000 });
+    // Seul verrouillé de la sélection : rien ne bouge, aucun pas
+    const only = run(initEditor(row), { type: "lock", keys: ["card:a"], locked: true }, { type: "select", keys: ["card:a"] });
+    expect(run(only, { type: "nudge", dx: 50, dy: 0, at: 0 })).toBe(only);
+    // Déverrouillé : il bouge de nouveau
+    s = run(s, { type: "lock", keys: ["card:a"], locked: false }, { type: "select", keys: ["card:a"] }, { type: "nudge", dx: 100, dy: 0, at: 99_000 });
+    expect(s.composition.nodes[0].x).toBe(2100);
+  });
+
+  it("verrou : retirer, changer le plan ou la monture restent possibles ; les verrous suivent l'enregistrement", () => {
+    let s = run(initEditor(row), { type: "addOrnament", node: washi });
+    const key = s.selection[0];
+    s = run(s, { type: "lock", keys: [key], locked: true }, { type: "reorder", to: "back" });
+    expect(nodeKey(s.composition.nodes[0], 0)).toBe(key);
+    const server: Composition = { format: "3x4", nodes: [{ ...washi, id: "ckreal" }, ...row.nodes] };
+    s = run(s, { type: "saved", composition: server });
+    expect(s.locked).toEqual(["ornament:ckreal"]);
+    s = run(s, { type: "select", keys: ["ornament:ckreal"] }, { type: "remove" });
+    expect(keys(s)).toEqual(["card:a", "card:b", "card:c"]);
+  });
+
+  it("aligner : sur la sélection (deux ou plus), sur la toile pour un seul nœud ; un seul pas ; le verrouillé sert de repère", () => {
+    let s = run(initEditor(row), { type: "selectAll" }, { type: "align", mode: "top" });
+    const tops = s.composition.nodes.map((n) => n.y - (n.w * 1.4 * 0.75) / 2);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
+    expect(s.past).toHaveLength(1);
+    s = run(s, { type: "undo" });
+    expect(s.composition).toEqual(initEditor(row).composition);
+    // Un seul nœud : centré sur la toile
+    s = run(initEditor(row), { type: "select", keys: ["card:a"] }, { type: "align", mode: "centerX" });
+    expect(s.composition.nodes[0].x).toBe(5000);
+    // Verrouillé : il ne bouge pas, les autres s'alignent sur la boîte commune qu'il élargit
+    s = run(initEditor(row), { type: "lock", keys: ["card:a"], locked: true }, { type: "selectAll" }, { type: "align", mode: "left" });
+    expect(s.composition.nodes[0].x).toBe(2000);
+    expect(s.composition.nodes[1].x).toBe(2000 - 1000 + 1200);
+  });
+
+  it("répartir (trois ou plus) et même taille, chacun en un pas", () => {
+    const uneven: Composition = { format: "3x4", nodes: [card("a", 1500, 5000, 1000), card("b", 3000, 5000, 1000), card("c", 8500, 5000, 1000)] };
+    let s = run(initEditor(uneven), { type: "selectAll" }, { type: "distribute", axis: "x" });
+    expect(s.composition.nodes.map((n) => n.x)).toEqual([1500, 5000, 8500]);
+    expect(s.past).toHaveLength(1);
+    // Deux nœuds : rien à répartir, aucun pas
+    const two = run(initEditor(uneven), { type: "select", keys: ["card:a", "card:b"] });
+    expect(run(two, { type: "distribute", axis: "x" }).past).toHaveLength(0);
+    s = run(initEditor(row), { type: "selectAll" }, { type: "sameSize" });
+    expect(s.composition.nodes.map((n) => n.w)).toEqual([2400, 2400, 2400]);
+  });
+
+  it("miroir des ornements sélectionnés (les cartes l'ignorent) ; plan choisi", () => {
+    let s = run(initEditor(row), { type: "addOrnament", node: washi });
+    const key = s.selection[0];
+    s = run(s, { type: "select", keys: [key, "card:a"] }, { type: "flip" });
+    expect(s.composition.nodes[3]).toMatchObject({ flip: true });
+    s = run(s, { type: "flip" });
+    expect(s.composition.nodes[3]).toMatchObject({ flip: false });
+    const cardsOnly = run(initEditor(row), { type: "select", keys: ["card:a"] });
+    expect(run(cardsOnly, { type: "flip" })).toBe(cardsOnly);
+    s = run(s, { type: "setPlane", key, plane: 1 });
+    expect(keys(s)[0]).toBe(key);
+    s = run(s, { type: "setPlane", key: "card:a", plane: 99 });
+    expect(keys(s).at(-1)).toBe("card:a");
+  });
+});
