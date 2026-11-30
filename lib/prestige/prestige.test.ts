@@ -30,33 +30,46 @@ describe("chiffres romains", () => {
 });
 
 describe("accès à la renaissance", () => {
-  const percent = SETTING_DEFAULTS["prestige.requiredPercent"];
   const order = ["COMMON", "RARE", "MYTHIC", "AR", "VR"];
   const published = { COMMON: 1684, RARE: 1684, MYTHIC: 202, AR: 24, VR: 0 };
+  const required = { COMMON: 1400, RARE: 1400, MYTHIC: 140, AR: 10, VR: 10 };
 
-  it("arrondit le nombre exigé au supérieur", () => {
-    expect(requiredCount(1684, 85)).toBe(1432);
-    expect(requiredCount(202, 70)).toBe(142);
-    expect(requiredCount(24, 40)).toBe(10);
+  it("exige le nombre réglé, plafonné aux cartes publiées", () => {
+    expect(requiredCount(1684, 1400)).toBe(1400);
+    expect(requiredCount(24, 10)).toBe(10);
+    expect(requiredCount(24, 50)).toBe(24);
     expect(requiredCount(10, 0)).toBe(0);
     expect(requiredCount(0, 85)).toBe(0);
   });
 
-  it("exige chaque rareté qui compte, et ignore une rareté sans carte publiée", () => {
-    const owned = { COMMON: 1432, RARE: 1500, MYTHIC: 142, AR: 10 };
-    const ok = eligibilityOf({ order, published, owned, percent });
-    expect(ok.eligible).toBe(true);
-    expect(ok.rows.map((r) => r.rarity)).toEqual(["COMMON", "RARE", "MYTHIC", "AR"]);
-    const short = eligibilityOf({ order, published, owned: { ...owned, MYTHIC: 141 }, percent });
-    expect(short.eligible).toBe(false);
-    expect(short.rows.find((r) => r.rarity === "MYTHIC")).toMatchObject({ owned: 141, required: 142, met: false });
+  it("le réglage par défaut couvre chaque rareté de base et chaque variante", () => {
+    const defaults = SETTING_DEFAULTS["prestige.requiredCount"];
+    for (const rarity of ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"]) {
+      expect(defaults[rarity], rarity).toBeGreaterThan(0);
+    }
   });
 
-  it("une rareté réglée à 0 % ne compte pas, une rareté absente du réglage est signalée", () => {
-    const res = eligibilityOf({ order: ["COMMON", "NEW"], published: { COMMON: 10, NEW: 5 }, owned: { COMMON: 9 }, percent: { COMMON: 85 } });
+  it("exige chaque rareté qui compte, et ignore une rareté sans carte publiée", () => {
+    const owned = { COMMON: 1400, RARE: 1500, MYTHIC: 140, AR: 10 };
+    const ok = eligibilityOf({ order, published, owned, required });
+    expect(ok.eligible).toBe(true);
+    expect(ok.rows.map((r) => r.rarity)).toEqual(["COMMON", "RARE", "MYTHIC", "AR"]);
+    const short = eligibilityOf({ order, published, owned: { ...owned, MYTHIC: 139 }, required });
+    expect(short.eligible).toBe(false);
+    expect(short.rows.find((r) => r.rarity === "MYTHIC")).toMatchObject({ owned: 139, required: 140, capped: false, met: false });
+  });
+
+  it("un réglage au-delà des cartes publiées demande toute la rareté, et le signale", () => {
+    const res = eligibilityOf({ order: ["AR"], published: { AR: 24 }, owned: { AR: 24 }, required: { AR: 30 } });
+    expect(res.rows[0]).toMatchObject({ required: 24, capped: true, met: true });
+    expect(res.eligible).toBe(true);
+  });
+
+  it("une rareté réglée à 0 ne compte pas, une rareté absente du réglage est signalée", () => {
+    const res = eligibilityOf({ order: ["COMMON", "NEW"], published: { COMMON: 10, NEW: 5 }, owned: { COMMON: 9 }, required: { COMMON: 9 } });
     expect(res.unset).toEqual(["NEW"]);
     expect(res.eligible).toBe(true);
-    expect(eligibilityOf({ order: ["COMMON"], published: { COMMON: 10 }, owned: {}, percent: { COMMON: 0 } }).eligible).toBe(false);
+    expect(eligibilityOf({ order: ["COMMON"], published: { COMMON: 10 }, owned: {}, required: { COMMON: 0 } }).eligible).toBe(false);
   });
 });
 

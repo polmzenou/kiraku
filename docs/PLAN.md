@@ -833,16 +833,18 @@ Aucune de ces propriétés ne change les stats en combat ni en expédition : leu
 
 ### Renaissance
 
-- **Condition** : compte inscrit (ni invité, ni banni, ni gelé) qui possède, **dans chaque rareté**, au moins `prestige.requiredPercent` % des cartes publiées de cette rareté, en cartes distinctes :
+- **Condition** : compte inscrit (ni invité, ni banni, ni gelé) qui possède, **dans chaque rareté**, au moins `prestige.requiredCount` cartes distinctes publiées de cette rareté (un nombre de cartes, plus un pourcentage depuis le 30/11/2026 ; la migration `20261130120000_prestige_seuil_en_cartes` a converti l'ancien réglage) :
 
   | Rareté | Seuil par défaut |
   | --- | --- |
-  | Commune, Peu commune, Rare | 85 % |
-  | Épique, Légendaire | 80 % |
-  | Mythique | 70 % |
-  | Variantes (BR, AR, VR, Gold, MR, XR) | 40 % |
+  | Commune, Peu commune, Rare | 1 400 cartes |
+  | Épique | 800 |
+  | Légendaire | 375 |
+  | Mythique | 140 |
+  | Variantes (BR, AR, VR, Gold, MR, SR, XR) | 10 |
+  | Raretés d'événement (Noël, Halloween, Pâques) | 0 (ignorées) |
 
-  Le nombre exigé est arrondi au supérieur (`possédées × 100 ≥ seuil × publiées`). Une rareté sans carte publiée, réglée à 0 % ou absente du réglage est ignorée (l'admin signale une rareté absente). Les variantes sont à 40 % parce que le booster standard n'en donne presque pas : Gold sort à 2 sur 100 000, BR, VR, MR et XR à 0. Le calcul réutilise le décompte par rareté de `getCollectionSummary` et les totaux de `getCatalogStats`.
+  Le nombre exigé est plafonné au nombre de cartes publiées de la rareté (le catalogue peut rétrécir) : l'aperçu d'équilibrage de l'admin signale un réglage plafonné. Une rareté sans carte publiée, réglée à 0 ou absente du réglage est ignorée (l'admin signale une rareté absente). Les variantes sont basses parce que le booster standard n'en donne presque pas : Gold sort à 2 sur 100 000, BR, VR, MR, SR et XR à 0. Le calcul réutilise le décompte par rareté de `getCollectionSummary` et les totaux de `getCatalogStats`.
 - **Préparation** : refusée (`BUSY`) tant qu'un exemplaire n'est pas en `COLLECTION` (enchère, combat ou file d'attente, expédition, table de casino) ou que le joueur a lui-même une annonce, une offre ou une proposition d'échange ouverte. L'écran liste ce qui bloque, avec un lien vers chaque élément. Les propositions reçues ne bloquent pas : elles échouent d'elles-mêmes à l'acceptation, comme aujourd'hui.
 - **Choix des héritières** : au plus `prestige.keepSlots` (20) exemplaires, désignés par leur id, n'importe quelle rareté. Le choix est libre à chaque cycle : une ancienne héritière reprise passe au niveau suivant (plafond 5), une ancienne héritière laissée part avec le reste, une carte choisie pour la première fois passe au niveau 1. Garder les 20 mêmes est possible, mais au plafond elles ne gagnent plus rien (voir Consécration).
 - **Ce qui part** : tous les autres exemplaires en `COLLECTION`, supprimés comme au recyclage ; ils quittent les vitrines. Les gravées qui partent doivent être confirmées une à une : le client renvoie la liste des gravées sacrifiées et le serveur la compare à la sienne (`STALE` sinon). Leur numéro disparaît avec elles.
@@ -942,7 +944,7 @@ Toutes en `transform` et `opacity`, chargées en import dynamique, passables d'u
   | Clé | Défaut |
   | --- | --- |
   | `prestige.enabled` | non (aussi sur `/admin/fonctionnalites`) |
-  | `prestige.requiredPercent` | seuils par rareté ci-dessus |
+  | `prestige.requiredCount` | seuils par rareté ci-dessus (nombres de cartes) |
   | `prestige.keepSlots` | 20 |
   | `prestige.minDaysBetween` | 0 |
   | `prestige.maxCopies` | 100 000 exemplaires au plus dans la collection au moment de renaître |

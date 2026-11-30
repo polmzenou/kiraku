@@ -4870,13 +4870,14 @@
     },
     "prestige": {
       "title": "Prestige",
-      "intro": "Fin de partie : un joueur qui possède une part de chaque rareté peut renaître. Il recycle sa collection contre des Zeni, garde ses héritières et monte d'un prestige. À partir du prestige 1, ses ouvertures peuvent graver des éditions numérotées.",
+      "intro": "Fin de partie : un joueur qui possède assez de cartes de chaque rareté peut renaître. Il recycle sa collection contre des Zeni, garde ses héritières et monte d'un prestige. À partir du prestige 1, ses ouvertures peuvent graver des éditions numérotées.",
       "statusOn": "Ouvert : les joueurs y ont accès.",
       "statusOff": "Coupé : seule l'équipe voit la page (aperçu), aucun bouton sur les profils.",
       "openPage": "Ouvrir la page",
       "rebirthSection": "Renaissance",
       "printingSection": "Éditions gravées",
       "unset": "absente",
+      "publishedOf": "sur {count, number} publiées",
       "tierUpTo": "Jusqu'à (Zeni bruts)",
       "tierPct": "Part versée (%)",
       "removeTier": "Retirer",
@@ -4885,7 +4886,7 @@
       "keys": {
         "enabled": "Prestige ouvert aux joueurs",
         "staffLiveWhenDisabled": "Équipe : renaissance et consécration réelles quand le prestige est coupé",
-        "requiredPercent": "Seuil d'accès par rareté (%)",
+        "requiredCount": "Seuil d'accès par rareté (nombre de cartes)",
         "keepSlots": "Héritières gardées",
         "minDaysBetween": "Jours entre deux renaissances",
         "maxCopies": "Exemplaires au plus pour renaître",
@@ -4908,7 +4909,7 @@
       "hints": {
         "enabled": "Coupé : 404 pour les joueurs, aperçu pour l'équipe, aucun bouton « Évoluer ». Les chiffres romains déjà gagnés restent affichés.",
         "staffLiveWhenDisabled": "Oui (comme jusqu'ici) : ADMIN et DEV renaissent et consacrent pour de vrai même coupé (collection recyclée, Zeni et booster versés, rang global pris). Non : aperçu et récapitulatif seulement, sans bouton ; les essais se font alors sur une base locale.",
-        "requiredPercent": "Part des cartes publiées de la rareté que le joueur doit posséder (arrondie au supérieur). Vide : rareté ignorée ; 0 : ignorée aussi.",
+        "requiredCount": "Nombre de cartes distinctes de la rareté que le joueur doit posséder. Au-delà des cartes publiées, il faut toute la rareté. Vide : rareté ignorée ; 0 : ignorée aussi.",
         "keepSlots": "Exemplaires que le joueur garde à la renaissance ; chacun monte d'un niveau d'héritage.",
         "minDaysBetween": "0 : aucune attente entre deux renaissances.",
         "maxCopies": "Au-delà, le joueur doit d'abord recycler ses doublons : la renaissance se fait en une seule transaction.",
@@ -4936,7 +4937,8 @@
         "published": "Publiées",
         "required": "Exigées",
         "players": "Joueurs au seuil",
-        "requiredValue": "{count} ({pct} %)",
+        "requiredValue": "{count, number} ({pct} %)",
+        "requiredCapped": "{count, number} : toutes (réglage plafonné)",
         "unset": "Absentes du réglage, donc ignorées : {rarities}.",
         "closest": "Les plus proches :"
       },
@@ -9065,7 +9067,7 @@
     },
     "access": {
       "title": "Comment y accéder",
-      "intro": "Possède une part de chaque rareté. Le trait marque le seuil.",
+      "intro": "Possède assez de cartes de chaque rareté. Le trait marque le seuil.",
       "met": "✓",
       "missing": "−{count}",
       "blockersTitle": "Avant de renaître",

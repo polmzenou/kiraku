@@ -35,9 +35,9 @@ const LIMITS: Record<NumberKey, [number, number]> = {
   "prestige.rebirthBoosters": [0, 10],
 };
 
-type RecordKey = "prestige.requiredPercent" | "prestige.printing.chanceBp" | "prestige.printing.sizes";
+type RecordKey = "prestige.requiredCount" | "prestige.printing.chanceBp" | "prestige.printing.sizes";
 const RECORD_LIMITS: Record<RecordKey, [number, number]> = {
-  "prestige.requiredPercent": [0, 100],
+  "prestige.requiredCount": [0, 100_000],
   "prestige.printing.chanceBp": [0, 10_000],
   "prestige.printing.sizes": [1, 10_000],
 };
@@ -50,7 +50,16 @@ const short = <K extends keyof PrestigeSettings>(key: K) => key.slice("prestige.
  * consécration, rite joué et boosters offerts, barème dégressif des Zeni, éditions gravées (chance et taille par
  * rareté, tirage en cours, sceaux).
  */
-export function PrestigeSettingsForm({ initial, boosterTypes }: { initial: PrestigeSettings; boosterTypes: { slug: string; name: string }[] }) {
+export function PrestigeSettingsForm({
+  initial,
+  boosterTypes,
+  published,
+}: {
+  initial: PrestigeSettings;
+  boosterTypes: { slug: string; name: string }[];
+  /** Cartes publiées par rareté : repère des seuils d'accès (en nombre de cartes). */
+  published: Readonly<Record<string, number>>;
+}) {
   const t = useTranslations("admin.prestige");
   const tRarity = useTranslations("rarity");
   const rarities = useRarities();
@@ -81,6 +90,7 @@ export function PrestigeSettingsForm({ initial, boosterTypes }: { initial: Prest
           <OptionalNumberField
             key={r}
             label={tRarity(r as "COMMON")}
+            hint={key === "prestige.requiredCount" ? t("publishedOf", { count: published[r] ?? 0 }) : undefined}
             value={draft[key][r] ?? null}
             min={RECORD_LIMITS[key][0]}
             max={RECORD_LIMITS[key][1]}
@@ -157,7 +167,7 @@ export function PrestigeSettingsForm({ initial, boosterTypes }: { initial: Prest
           {num("prestige.rebirthBoosters")}
         </div>
       </fieldset>
-      {byRarity("prestige.requiredPercent")}
+      {byRarity("prestige.requiredCount")}
       <fieldset className="flex min-w-0 flex-col gap-3 lacquer rounded-card p-4">
         <legend className="px-1 font-title text-lg font-bold">{name("prestige.zeniTiers")}</legend>
         <p className="text-xs text-text-muted">{t("hints.zeniTiers")}</p>

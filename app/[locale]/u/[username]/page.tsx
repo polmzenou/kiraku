@@ -157,9 +157,9 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
   // l'interrupteur est allumé
   let evolveReady: boolean | null = null;
   if (customize && prestigeOn) {
-    const [order, catalog, percent] = await Promise.all([getRarities(), getCatalogStats(), getSetting("prestige.requiredPercent")]);
+    const [order, catalog, required] = await Promise.all([getRarities(), getCatalogStats(), getSetting("prestige.requiredCount")]);
     const owned = Object.fromEntries(Object.entries(summary.byRarity).map(([rarity, totals]) => [rarity, totals.inCatalog]));
-    evolveReady = eligibilityOf({ order, published: catalog.byRarity, owned, percent }).eligible;
+    evolveReady = eligibilityOf({ order, published: catalog.byRarity, owned, required }).eligible;
   }
 
   const stats = [

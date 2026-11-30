@@ -34,10 +34,11 @@ const rarity = rarityKeySchema;
 const pct = z.number().int().min(0).max(100);
 const expeditionCardBonus = z.object({ below2: pct, below1: pct, same: pct, above1: pct, above2: pct, above3: pct });
 
-// Prestige (étape 16) : seuils d'accès par rareté (% des cartes publiées, 0 = rareté ignorée), barème dégressif
-// des Zeni (tranches croissantes, au-delà de la dernière : rien), éditions gravées (chance en points de base,
-// taille des tirages, sceau de chaque tirage) par clé de rareté ; une rareté absente n'est jamais gravée
-const prestigePercent = z.record(rarityKeySchema, z.number().int().min(0).max(100));
+// Prestige (étape 16) : seuils d'accès par rareté (nombre de cartes distinctes publiées à posséder, 0 = rareté
+// ignorée, plafonné au nombre de cartes publiées), barème dégressif des Zeni (tranches croissantes, au-delà de la
+// dernière : rien), éditions gravées (chance en points de base, taille des tirages, sceau de chaque tirage) par clé de
+// rareté ; une rareté absente n'est jamais gravée
+const prestigeCount = z.record(rarityKeySchema, z.number().int().min(0).max(100_000));
 const prestigeZeniTiers = z
   .array(z.object({ upTo: z.number().int().min(1).max(100_000_000), pct: z.number().int().min(0).max(100) }).strict())
   .min(1)
@@ -621,7 +622,7 @@ export const SETTING_SCHEMAS = {
   "prestige.enabled": z.boolean(),
   // Prestige coupé : l'équipe (ADMIN, DEV) renaît et consacre pour de vrai (oui) ou ne voit que l'aperçu (non)
   "prestige.staffLiveWhenDisabled": z.boolean(),
-  "prestige.requiredPercent": prestigePercent,
+  "prestige.requiredCount": prestigeCount,
   "prestige.keepSlots": z.number().int().min(1).max(100),
   "prestige.minDaysBetween": z.number().int().min(0).max(365),
   "prestige.maxCopies": z.number().int().min(1_000).max(1_000_000),
@@ -761,7 +762,7 @@ export const RARITY_KEYED: Partial<Record<SettingKey, "subset" | "all">> = {
   "casino.coinflip.allowedRarities": "subset",
   "casino.coinflip.feedBigFrom": "subset",
   "discord.casinoMinRarity": "subset",
-  "prestige.requiredPercent": "subset",
+  "prestige.requiredCount": "subset",
   "prestige.printing.chanceBp": "subset",
   "prestige.printing.sizes": "subset",
 };
@@ -1115,8 +1116,10 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "features.casino": true,
   "prestige.enabled": false, // caché tant que l'admin ne l'allume pas
   "prestige.staffLiveWhenDisabled": true, // comme avant : les essais de l'équipe sont réels (choix à trancher)
-  // Variantes à 40 % : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR et XR jamais)
-  "prestige.requiredPercent": { COMMON: 85, UNCOMMON: 85, RARE: 85, EPIC: 80, LEGENDARY: 80, MYTHIC: 70, BR: 40, AR: 40, VR: 40, GOLD: 40, MR: 40, XR: 40 },
+  // Nombres de cartes distinctes, proches des anciens 85 % / 80 % / 70 % d'un catalogue de 6 736 cartes ; variantes
+  // basses : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR, SR et XR jamais).
+  // La migration 20261130120000_prestige_seuil_en_cartes a converti le réglage de la prod au déploiement.
+  "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, XR: 10 },
   "prestige.keepSlots": 20,
   "prestige.minDaysBetween": 0,
   "prestige.maxCopies": 100_000, // au-delà, le joueur recycle d'abord ses doublons

@@ -1,6 +1,7 @@
-// Accès à la renaissance : dans chaque rareté, posséder au moins `pct` % des cartes publiées de cette rareté
-// (prestige.requiredPercent). Le nombre exigé est arrondi au supérieur ; une rareté sans carte publiée, réglée
-// à 0 % ou absente du réglage ne compte pas. Fonctions pures : les décomptes viennent du serveur.
+// Accès à la renaissance : dans chaque rareté, posséder au moins le nombre de cartes distinctes publiées réglé pour
+// cette rareté (prestige.requiredCount). Le nombre est plafonné au nombre de cartes publiées (le catalogue peut
+// rétrécir) ; une rareté sans carte publiée, réglée à 0 ou absente du réglage ne compte pas. Fonctions pures : les
+// décomptes viennent du serveur.
 
 export type RarityRequirement = {
   rarity: string;
@@ -8,15 +9,17 @@ export type RarityRequirement = {
   published: number;
   /** Cartes distinctes publiées que le joueur possède. */
   owned: number;
-  /** Cartes exigées (arrondi au supérieur). */
+  /** Cartes exigées (réglage plafonné aux cartes publiées). */
   required: number;
-  pct: number;
+  /** Le réglage dépasse les cartes publiées : il faut toutes les cartes de la rareté. */
+  capped: boolean;
   met: boolean;
 };
 
-export function requiredCount(published: number, pct: number): number {
-  if (published <= 0 || pct <= 0) return 0;
-  return Math.ceil((published * pct) / 100);
+/** Cartes exigées dans une rareté : le réglage, plafonné aux cartes publiées (0 : la rareté ne compte pas). */
+export function requiredCount(published: number, setting: number): number {
+  if (published <= 0 || setting <= 0) return 0;
+  return Math.min(Math.floor(setting), published);
 }
 
 export type Eligibility = {
@@ -31,22 +34,22 @@ export function eligibilityOf(input: {
   order: readonly string[];
   published: Readonly<Record<string, number>>;
   owned: Readonly<Record<string, number>>;
-  percent: Readonly<Record<string, number>>;
+  required: Readonly<Record<string, number>>;
 }): Eligibility {
   const rows: RarityRequirement[] = [];
   const unset: string[] = [];
   for (const rarity of input.order) {
     const published = input.published[rarity] ?? 0;
     if (published <= 0) continue;
-    const pct = input.percent[rarity];
-    if (pct === undefined) {
+    const setting = input.required[rarity];
+    if (setting === undefined) {
       unset.push(rarity);
       continue;
     }
-    const required = requiredCount(published, pct);
+    const required = requiredCount(published, setting);
     if (required === 0) continue;
     const owned = Math.min(input.owned[rarity] ?? 0, published);
-    rows.push({ rarity, published, owned, required, pct, met: owned >= required });
+    rows.push({ rarity, published, owned, required, capped: setting > published, met: owned >= required });
   }
   return { rows, eligible: rows.length > 0 && rows.every((r) => r.met), unset };
 }

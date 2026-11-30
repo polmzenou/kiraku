@@ -29,8 +29,8 @@ describe.skipIf(!url)("renaissance (base réelle)", () => {
     now: new Date(),
     rules: {
       enabled: true,
-      // Seule la rareté du test compte (les autres sont absentes du réglage) : il faut toutes ses cartes
-      requiredPercent: { [rarity]: 100 },
+      // Seule la rareté du test compte (les autres sont absentes du réglage) : plafonné aux publiées, il faut toutes ses cartes
+      requiredCount: { [rarity]: 100_000 },
       keepSlots: 2,
       minDaysBetween: 0,
       maxCopies: 1_000,

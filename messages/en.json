@@ -4870,13 +4870,14 @@
     },
     "prestige": {
       "title": "Prestige",
-      "intro": "Endgame: a player who owns a share of every rarity can be reborn. They recycle their collection for Zeni, keep their heirlooms and gain a prestige level. From prestige 1, their openings can engrave numbered editions.",
+      "intro": "Endgame: a player who owns enough cards of every rarity can be reborn. They recycle their collection for Zeni, keep their heirlooms and gain a prestige level. From prestige 1, their openings can engrave numbered editions.",
       "statusOn": "Open: players have access.",
       "statusOff": "Off: only the team sees the page (preview), no button on profiles.",
       "openPage": "Open the page",
       "rebirthSection": "Rebirth",
       "printingSection": "Engraved editions",
       "unset": "unset",
+      "publishedOf": "out of {count, number} published",
       "tierUpTo": "Up to (raw Zeni)",
       "tierPct": "Share paid (%)",
       "removeTier": "Remove",
@@ -4885,7 +4886,7 @@
       "keys": {
         "enabled": "Prestige open to players",
         "staffLiveWhenDisabled": "Staff: real rebirth and consecration while prestige is off",
-        "requiredPercent": "Access threshold per rarity (%)",
+        "requiredCount": "Access threshold per rarity (number of cards)",
         "keepSlots": "Heirlooms kept",
         "minDaysBetween": "Days between two rebirths",
         "maxCopies": "Most copies allowed to be reborn",
@@ -4908,7 +4909,7 @@
       "hints": {
         "enabled": "Off: 404 for players, preview for the team, no \"Evolve\" button. Roman numerals already earned stay visible.",
         "staffLiveWhenDisabled": "Yes (as until now): ADMIN and DEV are really reborn and really consecrate even while off (collection recycled, Zeni and booster granted, global rank taken). No: preview and summary only, no button; trials then happen on a local database.",
-        "requiredPercent": "Share of the rarity's published cards the player must own (rounded up). Empty: rarity ignored; 0: ignored too.",
+        "requiredCount": "Number of distinct cards of the rarity the player must own. Above the published cards, the whole rarity is required. Empty: rarity ignored; 0: ignored too.",
         "keepSlots": "Copies the player keeps at rebirth; each gains one heritage level.",
         "minDaysBetween": "0: no wait between two rebirths.",
         "maxCopies": "Above this, the player must recycle duplicates first: the rebirth runs in a single transaction.",
@@ -4936,7 +4937,8 @@
         "published": "Published",
         "required": "Required",
         "players": "Players at threshold",
-        "requiredValue": "{count} ({pct}%)",
+        "requiredValue": "{count, number} ({pct}%)",
+        "requiredCapped": "{count, number}: all of them (setting capped)",
         "unset": "Missing from the setting, so ignored: {rarities}.",
         "closest": "Closest:"
       },
@@ -9065,7 +9067,7 @@
     },
     "access": {
       "title": "How to get there",
-      "intro": "Own a share of every rarity. The mark shows the threshold.",
+      "intro": "Own enough cards of every rarity. The mark shows the threshold.",
       "met": "✓",
       "missing": "−{count}",
       "blockersTitle": "Before your rebirth",

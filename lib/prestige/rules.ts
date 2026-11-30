@@ -4,8 +4,8 @@ import type { ZeniTier } from "./zeni";
 
 export type PrestigeRules = {
   enabled: boolean;
-  /** % des cartes publiées exigé par rareté (0 ou absent : la rareté ne compte pas). */
-  requiredPercent: Record<string, number>;
+  /** Cartes distinctes publiées exigées par rareté (0 ou absent : la rareté ne compte pas ; plafonné aux publiées). */
+  requiredCount: Record<string, number>;
   keepSlots: number;
   minDaysBetween: number;
   /** Exemplaires au plus dans la collection au moment de renaître (au-delà : recycler d'abord ses doublons). */
