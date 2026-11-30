@@ -8,3 +8,11 @@ import dynamic from "next/dynamic";
 // serveur reste le même pour le propriétaire : son HTML est complet et le morceau est préchargé avec la page.
 export const ShowcaseEditor = dynamic(() => import("./ShowcaseEditor").then((mod) => mod.ShowcaseEditor));
 export const CreateShowcaseButton = dynamic(() => import("./CreateShowcaseSheet").then((mod) => mod.CreateShowcaseButton));
+
+// Compositeur d'une vitrine libre : plein écran, seulement côté client, chargé quand le joueur l'ouvre (préchargé au
+// survol ou au focus du bouton « Composer »).
+export const ShowcaseComposer = dynamic(() => import("./composer/ShowcaseComposer").then((mod) => mod.ShowcaseComposer), { ssr: false });
+
+export function preloadComposer() {
+  void import("./composer/ShowcaseComposer");
+}

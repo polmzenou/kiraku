@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPermanentBlock, isPullFeedBlocked, PERMANENT_BLOCK, pullFeedBlockUntil } from "./pull-feed-block";
+import { isPermanentBlock, PERMANENT_BLOCK, pullFeedBlockUntil } from "./pull-feed-block";
 
 describe("blacklist des gros tirages", () => {
   const now = new Date("2026-10-29T10:00:00Z");
@@ -14,11 +14,5 @@ describe("blacklist des gros tirages", () => {
     expect(pullFeedBlockUntil("permanent", now)).toEqual(PERMANENT_BLOCK);
     expect(isPermanentBlock(PERMANENT_BLOCK)).toBe(true);
     expect(isPermanentBlock(pullFeedBlockUntil("30d", now))).toBe(false);
-  });
-
-  it("un retrait expiré ne bloque plus", () => {
-    expect(isPullFeedBlocked(null, now)).toBe(false);
-    expect(isPullFeedBlocked(new Date("2026-10-29T09:59:59Z"), now)).toBe(false);
-    expect(isPullFeedBlocked(PERMANENT_BLOCK, now)).toBe(true);
   });
 });

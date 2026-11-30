@@ -32,7 +32,8 @@ const nextConfig: NextConfig = {
   // Images de partage : polices TrueType et sceau lus sur disque (noms dynamiques, invisibles au traçage)
   outputFileTracingIncludes: {
     "/*/og-image": ["./server/og/fonts/*.ttf", "./public/icons/icon-512.png"],
-    "/*/og-image/**": ["./server/og/fonts/*.ttf", "./public/icons/icon-512.png"],
+    // Vitrines : fonds des décors et dos des cartes en JPEG (scripts/vitrine-thumbs.mjs)
+    "/*/og-image/**": ["./server/og/fonts/*.ttf", "./public/icons/icon-512.png", "./public/vitrines/*/og-v*.jpg", "./public/card-backs/og-*.jpg"],
     "/api/cron/discord": ["./server/og/fonts/*.ttf", "./public/icons/icon-512.png", "./public/ranks/*.png"],
     "/api/admin/discord/ranked-preview": ["./server/og/fonts/*.ttf", "./public/icons/icon-512.png", "./public/ranks/*.png"],
   },

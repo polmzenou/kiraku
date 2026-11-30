@@ -93,12 +93,7 @@
     "ogFree": "100 % gratuit",
     "inviteTitle": "{name} veut te parrainer sur Kiraku !",
     "inviteTitleGeneric": "Une invitation t'attend !",
-    "inviteDescription": "Rejoins Kiraku : ouvre des boosters de cartes anime gratuits et collectionne tes personnages préférés.",
-    "ogInviteKicker": "Invitation",
-    "ogInviteLine": "veut te parrainer !",
-    "ogInviteText": "Ouvre des boosters de cartes anime gratuits et collectionne tes personnages préférés.",
-    "ogInviteCta": "Accepter l'invitation",
-    "ogInviteCode": "Code {code}"
+    "inviteDescription": "Rejoins Kiraku : ouvre des boosters de cartes anime gratuits et collectionne tes personnages préférés."
   },
   "common": {
     "appName": "Kiraku",
@@ -427,7 +422,6 @@
     },
     "searchLabel": "Rechercher un personnage ou une série",
     "searchPlaceholder": "Gojo, One Piece…",
-    "searchSubmit": "Chercher",
     "rarityFilter": "Filtrer par rareté",
     "allRarities": "Toutes",
     "sortAndFilters": "Tri et filtres",
@@ -524,10 +518,8 @@
     "next": "Suivants",
     "loading": "Chargement du wiki…",
     "attribution": "Données des personnages : <anilist>AniList</anilist>.",
-    "back": "← Wiki",
     "number": "No. {number}",
     "outOfCatalog": "Hors catalogue : n'apparaît plus dans les boosters",
-    "rarity": "Rareté",
     "rank": "Rang",
     "rankOf": "{rank, number} sur {total, number}",
     "series": "Série",
@@ -631,9 +623,7 @@
     "account": "Compte",
     "admin": "Admin",
     "soon": "Bientôt",
-    "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "menuTitle": "Menu",
     "preferences": "Préférences",
     "friends": "Amis",
     "missions": "Missions",
@@ -1167,7 +1157,6 @@
     "deckHint": "Touche ou glisse la carte pour la retourner",
     "deckNextHint": "Touche ou glisse pour la suivante",
     "deckLastHint": "Touche ou glisse pour voir le récap",
-    "revealed": "Cartes révélées",
     "revealSlots": "Emplacements du tirage",
     "unrevealedSlot": "Carte {position} sur {total} à découvrir",
     "revealAll": "Tout révéler",
@@ -1247,7 +1236,6 @@
       "players": "Joueurs",
       "compliance": "Conformité"
     },
-    "soon": "Bientôt",
     "users": {
       "title": "Gestion des utilisateurs",
       "intro": "Recherche un joueur pour gérer son compte, ses Zeni, ses cartes, ses boosters et sa progression. Chaque modification est tracée dans le journal admin.",
@@ -2274,7 +2262,6 @@
       "cancel": "Annuler la vente",
       "confirmCancel": "Annuler et rembourser",
       "keep": "Garder",
-      "cancelled": "Vente annulée.",
       "switches": "Interrupteur",
       "rules": "Règles des enchères",
       "limits": "Limites",
@@ -3441,7 +3428,6 @@
       "boosterPick": "Choisir un booster",
       "boosterHint": "Sans bouton choisi, la bannière mène au booster sur l'accueil. Un booster éteint ou terminé laisse le sceau à sa place.",
       "boosterOff": "(éteint)",
-      "image": "Image",
       "imageUpload": "Téléverser une image",
       "imageReplace": "Remplacer l'image",
       "imageUploading": "Téléversement…",
@@ -3924,7 +3910,6 @@
       "power": "Puissance",
       "ki": "Ki / défense",
       "series": "Série ou univers",
-      "chooseSeries": "Choisir un univers",
       "newSeries": "Créer un univers",
       "seriesTitle": "Titre de l’univers",
       "seriesTitleEn": "Titre anglais",
@@ -4662,6 +4647,84 @@
       "keys": {
         "maxPerPlayer": "Vitrines par joueur",
         "themes": "Thèmes de vitrine"
+      },
+      "free": {
+        "title": "Vitrine libre",
+        "intro": "{count, plural, =0 {Aucune vitrine libre pour l'instant.} one {# vitrine libre.} other {# vitrines libres.}} Cartes placées où l'on veut, ornements et étiquettes. Chaque changement s'applique tout de suite et s'inscrit au journal.",
+        "textsLink": "Étiquettes des joueurs",
+        "textsLinkHint": "{count, plural, =0 {Aucune étiquette posée.} one {# étiquette posée.} other {# étiquettes posées.}} Les plus récentes d'abord, à retirer si besoin.",
+        "openSection": "Ouverture",
+        "limitsSection": "Plafonds",
+        "textSection": "Étiquettes de texte",
+        "ornamentsSection": "Styles d'ornements",
+        "ornamentsHint": "Disponible : proposé dans la palette du compositeur. Bientôt : montré verrouillé. Masqué : retiré de la palette. Un ornement déjà posé reste en place dans tous les cas. Un style dont les images manquent reste « bientôt ».",
+        "formatsEmpty": "Garde au moins un format.",
+        "fullTooHigh": "Une vitrine pleine ne peut pas demander plus de cartes que le plafond.",
+        "statuses": {
+          "AVAILABLE": "Disponible",
+          "SOON": "Bientôt",
+          "HIDDEN": "Masqué"
+        },
+        "usage": "{count, plural, =0 {Jamais posé} one {Posé # fois} other {Posé # fois}}",
+        "notReady": "images en préparation, ne peut pas encore être disponible",
+        "tryLabel": "Essayer une étiquette",
+        "tryBlocked": "Refusée : contient « {word} »",
+        "tryAllowed": "Acceptée par la liste",
+        "keys": {
+          "enabled": "Vitrine libre ouverte",
+          "formats": "Formats de la toile proposés",
+          "maxCards": "Cartes par vitrine libre, au plus",
+          "fullAt": "Cartes d'une vitrine libre « pleine »",
+          "maxOrnaments": "Ornements par vitrine, au plus",
+          "textEnabled": "Étiquettes de texte ouvertes",
+          "textMaxLength": "Longueur d'une étiquette (caractères)",
+          "registeredOnly": "Étiquettes réservées aux comptes inscrits",
+          "blockedWords": "Mots bloqués (un par ligne)",
+          "ornaments": "Styles d'ornements"
+        },
+        "hints": {
+          "enabled": "Coupée : personne ne peut créer de vitrine libre, y passer ni enregistrer une composition. Les vitrines libres existantes restent affichées, et l'on peut encore les repasser à une disposition figée.",
+          "formats": "Proposés à la création et au changement de format. Une vitrine garde le sien même s'il n'est plus proposé.",
+          "maxCards": "Une vitrine qui en a déjà plus les garde, sans pouvoir en ajouter.",
+          "fullAt": "Nombre de cartes qui fait compter une vitrine libre comme pleine, pour le succès des vitrines pleines.",
+          "maxOrnaments": "0 ferme les ornements. Une vitrine qui en a déjà plus les garde, sans pouvoir en ajouter.",
+          "textEnabled": "Coupées : les étiquettes déjà posées ne s'affichent plus (vitrines et event) et personne ne peut en écrire.",
+          "textMaxLength": "Vérifiée à chaque étiquette nouvelle ou modifiée : celles déjà posées gardent leur texte.",
+          "registeredOnly": "Le texte est visible de tous : un compte invité ne peut pas en écrire.",
+          "blockedWords": "{count, plural, =0 {Aucun mot bloqué.} one {# mot bloqué.} other {# mots bloqués.}} Comparés sans accents ni majuscules, chiffres et symboles lus comme des lettres (0 → o, @ → a), lettres répétées réduites. « =mot » ne bloque que le mot entier (« =con » laisse passer « dragon »). Vérifiés à chaque étiquette nouvelle ou modifiée ; celles déjà posées se retirent depuis la liste des étiquettes. Jamais montrés aux joueurs."
+        }
+      }
+    },
+    "showcaseTexts": {
+      "title": "Étiquettes des vitrines libres",
+      "intro": "Textes écrits par les joueurs sur leurs vitrines libres, les plus récents d'abord (une étiquette modifiée remonte). « Publique » : sur la vitrine principale, celle que voient les visiteurs du profil. Retirer une étiquette l'enlève aussi des vitrines que le joueur a engagées à l'event. C'est définitif et inscrit au journal.",
+      "back": "← Vitrines",
+      "journal": "Voir les retraits au journal de l'équipe",
+      "empty": "Aucune étiquette pour l'instant.",
+      "emptyPage": "Plus aucune étiquette sur cette page.",
+      "quote": "« {text} »",
+      "untitled": "Vitrine sans nom",
+      "public": "Publique",
+      "private": "Privée",
+      "banned": "Banni",
+      "remove": "Retirer",
+      "removeLabel": "Retirer l'étiquette « {text} »",
+      "confirmLabel": "Confirmer le retrait de « {text} »",
+      "confirm": "Retirer pour de bon",
+      "cancel": "Annuler",
+      "removed": "{count, plural, =0 {Étiquette retirée.} one {Étiquette retirée, aussi de son inscription à l'event.} other {Étiquette retirée, aussi de # inscriptions à l'event.}}",
+      "pagination": "Pages des étiquettes",
+      "previous": "Plus récentes",
+      "next": "Plus anciennes",
+      "page": "Page {page}",
+      "errors": {
+        "FORBIDDEN": "Seul un admin peut retirer une étiquette.",
+        "INVALID": "Étiquette invalide.",
+        "RATE_LIMITED": "Trop de retraits d'affilée : réessaie dans une minute.",
+        "NOT_FOUND": "Cette étiquette n'existe plus : le joueur l'a retirée, ou elle l'a déjà été. Recharge la page.",
+        "CHANGED": "Le joueur vient de modifier cette étiquette : relis son nouveau texte avant de la retirer.",
+        "UNAVAILABLE": "Retrait impossible pour le moment.",
+        "unexpected": "Erreur inattendue : réessaie."
       }
     },
     "casino": {
@@ -5542,8 +5605,6 @@
       "keepOne": "Tu gardes toujours un exemplaire, et ceux exposés dans tes vitrines.",
       "recycled": "{count, plural, one {# doublon recyclé} other {# doublons recyclés}} : +{zeni, number} Zeni.",
       "addToShowcase": "Ajouter à une vitrine",
-      "sell": "Mettre en vente",
-      "soon": "Bientôt",
       "wiki": "Fiche du wiki",
       "errors": {
         "NO_SESSION": "Ta session a expiré : recharge la page.",
@@ -5574,7 +5635,8 @@
           "CASINO": "gagnée au casino"
         }
       },
-      "consecrateLater": "Au plafond de l'héritage : garde-la encore un prestige toi-même pour pouvoir la consacrer."
+      "consecrateLater": "Au plafond de l'héritage : garde-la encore un prestige toi-même pour pouvoir la consacrer.",
+      "showcaseLocked": "Indisponible pour le moment"
     },
     "views": {
       "label": "Affichage de la collection",
@@ -5617,7 +5679,6 @@
   },
   "showcase": {
     "title": "Vitrines",
-    "count": "{count, plural, one {# vitrine} other {# vitrines}}",
     "featured": "Vitrine principale",
     "others": "Mes autres vitrines",
     "open": "Voir la vitrine",
@@ -5690,7 +5751,17 @@
       "hero": "Vedette",
       "selected": "{name} · case {n}",
       "saving": "Enregistrement…",
-      "saved": "Enregistré"
+      "saved": "Enregistré",
+      "selectFree": "{name} : toucher pour la sélectionner, puis la retirer",
+      "freeHint": "Touche une carte pour la retirer, ou ouvre le compositeur pour tout placer comme tu veux.",
+      "toFixedTitle": "Passer à une disposition figée",
+      "toFixedHint": "Choisis une disposition figée : tu confirmeras avant que ta composition libre soit effacée.",
+      "toFixedConfirm": "Passer à « {layout} » efface ta composition libre : places, tailles, montures et ornements. Tes cartes restent, rangées de la plus grande à la plus petite.",
+      "toFixedYes": "Passer à « {layout} »",
+      "compose": "Composer",
+      "toFreeTitle": "Passer en disposition libre",
+      "toFreeHint": "Tes cartes gardent leur place, puis tu les arranges comme tu veux. Choisis le format de la toile :",
+      "toFreeYes": "Passer en libre"
     },
     "errors": {
       "NO_SESSION": "Connecte-toi pour modifier tes vitrines.",
@@ -5701,7 +5772,17 @@
       "NOT_FOUND": "Cette vitrine n'existe plus.",
       "LIMIT": "Tu as déjà le nombre maximum de vitrines.",
       "FULL": "La vitrine est pleine.",
-      "THEME_LOCKED": "Ce thème n'est pas encore débloqué."
+      "THEME_LOCKED": "Ce thème n'est pas encore débloqué.",
+      "STALE": "Ta vitrine a changé ailleurs entre-temps : recharge-la avant d'enregistrer.",
+      "CONFIRM": "Repasser à une disposition figée efface ta composition libre : confirme d'abord.",
+      "FREE_DISABLED": "La vitrine libre n'est pas disponible pour le moment.",
+      "FORMAT_LOCKED": "Ce format n'est pas proposé pour le moment.",
+      "ORNAMENT_LIMIT": "Trop d'ornements : retire-en quelques-uns.",
+      "STYLE_LOCKED": "Cet ornement n'est pas encore disponible.",
+      "TEXT_DISABLED": "Les étiquettes de texte sont fermées pour le moment.",
+      "TEXT_GUEST": "Crée ton compte pour écrire une étiquette.",
+      "TEXT_INVALID": "Étiquette vide, trop longue ou avec des caractères non pris en charge : modifie-la.",
+      "TEXT_BLOCKED": "Cette étiquette contient un mot interdit : modifie-la ou retire-la."
     },
     "visitor": {
       "inCollection": "{owned} des {total} cartes sont dans ta collection",
@@ -5807,6 +5888,479 @@
       "FRIEZE": {
         "name": "Frise",
         "description": "Jusqu'à 20 cartes qui défilent au doigt."
+      },
+      "FREE": {
+        "name": "Libre",
+        "description": "Place, agrandis et superpose tes cartes où tu veux."
+      }
+    },
+    "viewer": {
+      "open": "Voir en grand",
+      "title": "{name}, en grand",
+      "close": "Fermer",
+      "controls": "Zoom",
+      "zoomIn": "Agrandir",
+      "zoomOut": "Réduire",
+      "zoom": "{zoom, number, ::percent}",
+      "fit": "Zoom à {zoom, number, ::percent}. Revenir à la vue entière",
+      "hintTouch": "Pince ou touche deux fois pour zoomer, glisse pour te déplacer.",
+      "hintMouse": "Ctrl + molette, ou + et −, pour zoomer ; glisse pour te déplacer ; 0 pour revenir."
+    },
+    "formats": {
+      "label": "Format de la toile",
+      "3x4": {
+        "name": "Portrait 3:4",
+        "hint": "Comme un téléphone"
+      },
+      "1x1": {
+        "name": "Carré 1:1",
+        "hint": "Le même partout"
+      },
+      "16x9": {
+        "name": "Paysage 16:9",
+        "hint": "Comme un ordinateur"
+      }
+    },
+    "composer": {
+      "title": "Composer",
+      "subtitle": "{count} / {max}",
+      "quit": "Quitter",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "cancel": "Annuler",
+      "node": "Élément",
+      "canvas": "Toile de la vitrine",
+      "canvasHelp": "Touche une carte ou un ornement pour le sélectionner, glisse-le pour le déplacer, tire un coin pour changer sa taille et la poignée du haut pour le tourner. Au clavier : Tab passe d'un élément à l'autre, les flèches le déplacent (Maj : plus loin), + et − changent sa taille, [ et ] le tournent, Page précédente et Page suivante changent son plan, Suppr le retire, Ctrl + Z annule, Ctrl + S enregistre.",
+      "cardLabel": "{name}, plan {plane} sur {total}",
+      "closePanel": "Fermer le panneau",
+      "notOwned": "{count, plural, one {# carte n'est plus dans ta collection : elle quitte ta composition. Enregistre de nouveau.} other {# cartes ne sont plus dans ta collection : elles quittent ta composition. Enregistre de nouveau.}}",
+      "reloading": "Rechargement de ta vitrine…",
+      "reloaded": "Ta vitrine a été rechargée.",
+      "zoom": {
+        "label": "Zoom",
+        "in": "Agrandir la vue",
+        "out": "Réduire la vue",
+        "value": "{zoom, number, ::percent}",
+        "fit": "Zoom à {zoom, number, ::percent}. Revenir à la toile entière"
+      },
+      "tray": {
+        "hint": "Touche une carte pour la poser, ou glisse-la sur la toile.",
+        "full": "Vitrine pleine : {max} cartes au plus.",
+        "count": "{count} / {max}",
+        "add": "Poser {name}",
+        "placed": "{name}, déjà posée : la sélectionner",
+        "placedBadge": "Posée"
+      },
+      "layers": {
+        "title": "Plans de la toile",
+        "empty": "Rien sur la toile pour l'instant.",
+        "ornament": "Ornement",
+        "plane": "Plan {n} sur {total}",
+        "forward": "{name} : un plan devant",
+        "backward": "{name} : un plan derrière",
+        "lock": "Verrouiller {name}",
+        "unlock": "Déverrouiller {name}",
+        "lockedTag": "verrouillé"
+      },
+      "ctx": {
+        "label": "{count, plural, one {Élément sélectionné} other {# éléments sélectionnés}}",
+        "forward": "Avant",
+        "backward": "Arrière",
+        "size": "Taille",
+        "rotation": "Rotation",
+        "mount": "Monture",
+        "remove": "Retirer",
+        "smaller": "Plus petite",
+        "bigger": "Plus grande",
+        "width": "Largeur : {value} %",
+        "sizeMany": "{count} éléments : − et + pour tous",
+        "rotateLeft": "Tourner de {step}° vers la gauche",
+        "rotateRight": "Tourner de {step}° vers la droite",
+        "angle": "Rotation : {value}°",
+        "rotateMany": "{count} éléments : chacun tourne sur lui-même",
+        "straighten": "Droite",
+        "done": "OK",
+        "edit": "Modifier",
+        "flip": "Miroir",
+        "align": "Aligner",
+        "lock": "Verrouiller",
+        "unlock": "Déverrouiller",
+        "alignMany": "Aligner la sélection",
+        "alignCanvas": "Aligner sur la toile",
+        "alignModes": {
+          "left": "Gauche",
+          "centerX": "Centre",
+          "right": "Droite",
+          "top": "Haut",
+          "centerY": "Milieu",
+          "bottom": "Bas"
+        },
+        "alignHints": {
+          "left": "Aligner à gauche",
+          "centerX": "Centrer à l'horizontale",
+          "right": "Aligner à droite",
+          "top": "Aligner en haut",
+          "centerY": "Centrer à la verticale",
+          "bottom": "Aligner en bas",
+          "distX": "Répartir à l'horizontale, à écarts égaux",
+          "distY": "Répartir à la verticale, à écarts égaux",
+          "same": "Même largeur que le plus grand"
+        },
+        "distributeX": "Répartir ↔",
+        "distributeY": "Répartir ↕",
+        "sameSize": "Même taille"
+      },
+      "mounts": {
+        "title": "Monture",
+        "hint": "Ce qui entoure la carte. Chaque carte a la sienne.",
+        "shadow": {
+          "name": "Ombre",
+          "hint": "La carte seule"
+        },
+        "urushi-box": {
+          "name": "Boîte laquée",
+          "hint": "Laque rouge, filet d'or"
+        },
+        "byobu-mat": {
+          "name": "Passe-partout",
+          "hint": "Laque noire cerclée d'or"
+        },
+        "kakejiku": {
+          "name": "Rouleau",
+          "hint": "Kakejiku suspendu"
+        },
+        "ema": {
+          "name": "Ema",
+          "hint": "Plaquette de vœux"
+        },
+        "shikishi": {
+          "name": "Shikishi",
+          "hint": "Carton crème, filet doré"
+        },
+        "shelf": {
+          "name": "Étagère",
+          "hint": "Debout sur une planche"
+        },
+        "gold-leaf": {
+          "name": "Feuille d'or",
+          "hint": "Cadre de feuilles d'or"
+        },
+        "hintMany": "{count} cartes sélectionnées : elles prennent toutes cette monture."
+      },
+      "dock": {
+        "label": "Panneaux du compositeur",
+        "cards": "Cartes",
+        "layers": "Calques",
+        "preview": "Aperçu",
+        "ornaments": "Ornements",
+        "templates": "Modèles"
+      },
+      "empty": {
+        "title": "Ta toile est vide",
+        "body": "Pose des cartes de ta collection, puis place-les où tu veux.",
+        "add": "Ajouter des cartes"
+      },
+      "more": {
+        "title": "Plus",
+        "format": "Format",
+        "theme": "Décor",
+        "helpers": "Aides",
+        "magnet": "Aimantation",
+        "magnetHint": "Aligne les cartes sur les autres et sur la toile (Alt pour s'en passer).",
+        "grid": "Grille",
+        "gridHint": "Montre une grille de 5 % et s'y aimante."
+      },
+      "format": {
+        "title": "Passer en {format} ?",
+        "body": "Ta composition est réajustée au nouveau format : chaque élément garde sa place relative et rétrécit si besoin. Tu pourras annuler.",
+        "yes": "Changer de format",
+        "before": "Maintenant : {format}",
+        "after": "Après : {format}"
+      },
+      "formatName": {
+        "3x4": "portrait 3:4",
+        "1x1": "carré 1:1",
+        "16x9": "paysage 16:9"
+      },
+      "quitSheet": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Tes derniers changements ne sont pas enregistrés : les visiteurs voient encore l'ancienne version.",
+        "save": "Enregistrer et quitter",
+        "discard": "Quitter sans enregistrer",
+        "stay": "Continuer"
+      },
+      "conflict": {
+        "title": "Ta vitrine a changé ailleurs",
+        "body": "Elle a été modifiée depuis un autre onglet ou un autre appareil pendant que tu composais.",
+        "reload": "Recharger (mes changements sont perdus)",
+        "keep": "Garder la mienne"
+      },
+      "draft": {
+        "title": "Reprendre ton brouillon ?",
+        "body": "Tu as des changements non enregistrés du {date, date, short} à {date, time, short}.",
+        "changed": "Ta vitrine a changé depuis : si tu le reprends, il remplacera la version enregistrée quand tu enregistreras.",
+        "ignore": "Ignorer",
+        "restore": "Reprendre"
+      },
+      "live": {
+        "selected": "Sélection : {name}",
+        "selectedMany": "{count, plural, one {# élément sélectionné} other {# éléments sélectionnés}}",
+        "moved": "{name} : position {x} %, {y} %",
+        "movedMany": "{count} éléments déplacés",
+        "resized": "{name} : {value} % de la largeur",
+        "rotated": "{name} : {value}°",
+        "transformed": "{name} : {value} % de la largeur, {angle}°",
+        "added": "{name} posée sur la toile",
+        "removed": "Retiré : {name}",
+        "removedMany": "{count} éléments retirés",
+        "forward": "Un plan devant",
+        "backward": "Un plan derrière",
+        "front": "Au premier plan",
+        "back": "À l'arrière-plan",
+        "undone": "Annulé",
+        "redone": "Rétabli",
+        "saved": "Vitrine enregistrée",
+        "mount": "Monture : {mount}",
+        "format": "Format : {format}",
+        "theme": "Décor changé",
+        "draft": "Brouillon repris",
+        "locked": "{count, plural, one {Verrouillé} other {# éléments verrouillés}}",
+        "unlocked": "{count, plural, one {Déverrouillé} other {# éléments déverrouillés}}",
+        "ornamentAdded": "{name} posé sur la toile",
+        "ornamentEdited": "Ornement modifié",
+        "template": "Modèle « {name} » appliqué",
+        "plane": "Plan {n}",
+        "aligned": "Aligné : {mode}",
+        "distributed": "Répartis à écarts égaux",
+        "sameSize": "Même taille",
+        "flipped": "Miroir"
+      },
+      "preview": {
+        "device": "Écran de l'aperçu",
+        "phone": "Téléphone",
+        "desktop": "Ordinateur"
+      },
+      "lockedLabel": "{label}, verrouillé",
+      "nodeName": {
+        "TEXT": "Étiquette « {text} »",
+        "SEAL": "Sceau {kanji} ({meaning})",
+        "WASHI": "Ruban {name}",
+        "STICKER": "Sticker {name}"
+      },
+      "textSheet": {
+        "titleNew": "Nouvelle étiquette",
+        "titleEdit": "Modifier l'étiquette",
+        "label": "Ton texte",
+        "placeholder": "Ma collection",
+        "counter": "{count} / {max}",
+        "hint": "Une ligne, {max} caractères au plus. Tous les visiteurs la verront.",
+        "charset": "Caractères non pris en charge : {chars}",
+        "tooLong": "{max} caractères au plus.",
+        "previewEmpty": "Ton étiquette apparaîtra ici.",
+        "style": "Style",
+        "color": "Couleur",
+        "place": "Poser",
+        "apply": "Appliquer",
+        "cancel": "Annuler"
+      },
+      "templates": {
+        "hint": "Range tes cartes en un geste : places, tailles et montures changent, les ornements restent. Tu pourras annuler.",
+        "empty": "Pose d'abord des cartes : un modèle les range.",
+        "arrangements": "Rangements",
+        "layouts": "Dispositions",
+        "arrange": {
+          "grid": {
+            "name": "Grille",
+            "description": "Toutes de la même taille, en rangées."
+          },
+          "collage": {
+            "name": "Collage",
+            "description": "En désordre, légèrement penchées, la première plus grande."
+          },
+          "fan": {
+            "name": "Éventail",
+            "description": "Une main de cartes autour d'un même pivot."
+          },
+          "pyramid": {
+            "name": "Pyramide",
+            "description": "Une au sommet, puis des rangées de plus en plus larges."
+          },
+          "spiral": {
+            "name": "Spirale",
+            "description": "La première au centre, les autres en spirale, de plus en plus petites."
+          }
+        },
+        "confirmTitle": "Appliquer « {name} » ?",
+        "confirmBody": "{count, plural, one {Ta carte change} other {Tes # cartes changent}} de place, de taille et de monture (celle du décor). Les ornements ne bougent pas. Tu pourras annuler.",
+        "apply": "Appliquer"
+      },
+      "inspector": {
+        "title": "Inspecteur",
+        "none": "Sélectionne une carte ou un ornement pour régler sa place au chiffre près.",
+        "format": "Format",
+        "cards": "Cartes",
+        "ornaments": "Ornements",
+        "count": "{count} / {max}",
+        "many": "{count} éléments sélectionnés",
+        "lockedHint": "Verrouillé : il garde sa place, sa taille et sa rotation.",
+        "fields": {
+          "x": "X (centre)",
+          "y": "Y (centre)",
+          "w": "Largeur",
+          "rot": "Rotation"
+        },
+        "plane": "Plan",
+        "of": "sur {total}",
+        "alignCanvas": "Sur la toile",
+        "mixed": "Différentes"
+      },
+      "ornaments": {
+        "title": "Ornements",
+        "kinds": {
+          "TEXT": "Texte",
+          "SEAL": "Sceaux",
+          "WASHI": "Washi",
+          "STICKER": "Stickers"
+        },
+        "hint": {
+          "TEXT": "Écris une étiquette, puis place-la où tu veux.",
+          "SEAL": "Choisis une forme, puis touche un kanji (ou glisse-le sur la toile).",
+          "WASHI": "Touche un ruban pour le poser, ou glisse-le sur la toile.",
+          "STICKER": "Touche un sticker pour le poser, ou glisse-le sur la toile."
+        },
+        "count": "{count} / {max}",
+        "full": "{max} ornements au plus : retire-en un pour en poser un autre.",
+        "soon": "Bientôt",
+        "lockedStyle": "{name} : bientôt disponible",
+        "place": "Poser {name}",
+        "cancel": "Annuler",
+        "apply": "Appliquer",
+        "text": {
+          "new": "Nouvelle étiquette",
+          "newIn": "Nouvelle étiquette : {family}",
+          "sample": "Kiraku",
+          "disabled": "Les étiquettes de texte sont fermées pour le moment.",
+          "guest": "Les étiquettes sont réservées aux comptes inscrits : relie ton compte à Discord pour en écrire une."
+        },
+        "families": {
+          "dela-none": "Affiche",
+          "shippori-washi": "Mincho sur washi",
+          "shippori-lacquer": "Plaque laquée",
+          "zen-700-ribbon": "Ruban",
+          "zen-500-washi": "Bande de washi"
+        },
+        "tones": {
+          "shu": "Vermillon",
+          "ai": "Indigo",
+          "kin": "Or",
+          "hisui": "Jade",
+          "sumi": "Encre",
+          "washi": "Papier"
+        },
+        "seal": {
+          "shape": "Forme",
+          "kanji": "Kanji",
+          "place": "Poser le sceau {kanji} : {meaning}",
+          "choose": "{kanji} : {meaning}",
+          "edit": "Modifier le sceau"
+        },
+        "washi": {
+          "edit": "Changer de motif"
+        },
+        "sticker": {
+          "soon": "Les stickers arrivent bientôt : leurs images sont en préparation."
+        },
+        "styles": {
+          "text-dela-shu": "Affiche · vermillon",
+          "text-dela-kin": "Affiche · or",
+          "text-dela-ai": "Affiche · indigo",
+          "text-dela-hisui": "Affiche · jade",
+          "text-mincho-washi": "Mincho sur washi · encre",
+          "text-mincho-shu": "Mincho sur washi · vermillon",
+          "text-mincho-urushi": "Plaque laquée · or",
+          "text-zen-ribbon": "Ruban · papier",
+          "text-zen-ai": "Bande de washi · indigo",
+          "text-zen-sumi": "Bande de washi · encre",
+          "text-zen-hisui": "Bande de washi · jade",
+          "seal-maru-shu": "Rond vermillon",
+          "seal-kaku-shu": "Carré vermillon",
+          "seal-daen-shu": "Ovale vermillon",
+          "seal-maru-kin": "Rond or",
+          "seal-kaku-sumi": "Carré encre",
+          "washi-asanoha": "Asanoha (chanvre)",
+          "washi-seigaiha": "Seigaiha (vagues)",
+          "washi-shippo": "Shippō (cercles)",
+          "washi-ichimatsu": "Ichimatsu (damier)",
+          "washi-yagasuri": "Yagasuri (flèches)",
+          "washi-kikko": "Kikkō (tortue)",
+          "washi-uroko": "Uroko (écailles)",
+          "washi-sakura": "Sakura (cerisier)",
+          "sticker-daruma": "Daruma",
+          "sticker-koi": "Carpe koï",
+          "sticker-orizuru": "Grue en papier",
+          "sticker-chochin": "Lanterne",
+          "sticker-kitsune": "Masque de renard",
+          "sticker-fuji": "Mont Fuji",
+          "sticker-uchiwa": "Éventail",
+          "sticker-hanabi": "Feu d'artifice",
+          "sticker-omamori": "Omamori",
+          "sticker-onigiri": "Onigiri"
+        },
+        "kanji": {
+          "love": "amour",
+          "dream": "rêve",
+          "heart": "cœur",
+          "soul": "âme",
+          "strength": "force",
+          "courage": "courage",
+          "sincerity": "sincérité",
+          "justice": "droiture",
+          "bond": "lien",
+          "friend": "ami",
+          "fate": "destin",
+          "luck": "chance",
+          "fortune": "bonne fortune",
+          "happiness": "bonheur",
+          "celebration": "fête",
+          "harmony": "harmonie",
+          "calm": "calme",
+          "way": "voie",
+          "martial": "arts martiaux",
+          "samurai": "samouraï",
+          "ninja": "ninja",
+          "sword": "épée",
+          "dragon": "dragon",
+          "tiger": "tigre",
+          "oni": "démon",
+          "fox": "renard",
+          "cat": "chat",
+          "crane": "grue",
+          "god": "divinité",
+          "heaven": "cieux",
+          "sky": "ciel",
+          "moon": "lune",
+          "star": "étoile",
+          "light": "lumière",
+          "darkness": "ténèbres",
+          "flame": "flamme",
+          "water": "eau",
+          "wind": "vent",
+          "thunder": "tonnerre",
+          "snow": "neige",
+          "flower": "fleur",
+          "sakura": "cerisier",
+          "beauty": "beauté",
+          "king": "roi",
+          "princess": "princesse",
+          "oshi": "favori",
+          "ultimate": "ultime",
+          "eternity": "éternité",
+          "treasure": "trésor",
+          "spring": "printemps"
+        }
       }
     },
     "themes": {
@@ -5841,7 +6395,11 @@
     "makeMainShort": "Afficher",
     "mainBadge": "Affichée sur ton profil : tout le monde la voit",
     "privateBadge": "Privée : visible par toi seul",
-    "capacityUpTo": "jusqu'à {count}"
+    "capacityUpTo": "jusqu'à {count}",
+    "og": {
+      "by": "Vitrine de {owner}",
+      "cards": "{count, plural, one {# carte} other {# cartes}}"
+    }
   },
   "event": {
     "title": "Event vitrines",
@@ -6863,9 +7421,7 @@
       "cta": "Trouver un adversaire"
     },
     "ranked": {
-      "title": "Classé",
-      "text": "Divisions de Bronze à Champion, saisons et récompenses.",
-      "soon": "Bientôt"
+      "title": "Classé"
     },
     "friend": {
       "title": "Code ami",
@@ -6920,13 +7476,11 @@
       "title": "Ton équipe",
       "hint": "Choisis 3 cartes différentes. Elles restent bloquées le temps de la partie.",
       "slot": "Emplacement {n}",
-      "empty": "Vide",
       "search": "Chercher une carte",
       "none": "Aucune carte disponible : ouvre des boosters !",
       "noMatch": "Aucune carte ne correspond.",
       "loading": "Chargement de tes cartes…",
       "retry": "Réessayer",
-      "confirm": "Valider l'équipe",
       "remove": "Retirer {name}",
       "add": "Ajouter {name}",
       "stats": "ATQ {atk} · {hp} PV",
@@ -7076,7 +7630,6 @@
       "cardsBack": "Tes cartes sont de retour dans ta collection."
     },
     "replay": {
-      "title": "Replay",
       "play": "Lecture",
       "pause": "Pause",
       "step": "Action suivante",
@@ -7431,8 +7984,6 @@
     "rank": "{tier} {division}",
     "pc": "{pc, number} PC",
     "toNext": "{count, number} PC avant {target}",
-    "toGrand": "Top {top} à partir de {min, number} PC pour devenir Grand Champion",
-    "grand": "Grand Champion : top {top} du classement",
     "protection": "{count, plural, one {Protégé encore # partie} other {Protégé encore # parties}}",
     "protectionHint": "Tu viens de monter de rang : une défaite ne te fera pas redescendre.",
     "season": "Saison {number}",
@@ -7450,7 +8001,6 @@
       "cards": "{count, plural, one {# carte} other {# cartes}}"
     },
     "result": {
-      "title": "Classé",
       "crushing": "Victoire écrasante",
       "crushed": "Défaite écrasante",
       "promoted": "Montée en {tier} !",
@@ -7636,7 +8186,6 @@
       "pendingTitle": "Suppression demandée",
       "pendingBody": "Ton compte sera anonymisé le {date}.",
       "cancel": "Annuler la suppression",
-      "cancelled": "Suppression annulée.",
       "pendingNotice": "Ton compte sera supprimé le {date}.",
       "cancelLink": "Annuler"
     },
@@ -7910,8 +8459,7 @@
       "title": "Le casino est ouvert",
       "body": "Pose une fuda ou relève la table d'un autre joueur.",
       "enter": "Entrer au casino",
-      "skip": "Passer",
-      "label": "Cérémonie d'ouverture du casino"
+      "skip": "Passer"
     }
   },
   "pwa": {
@@ -7961,7 +8509,6 @@
     "accept": "Accepter",
     "decline": "Refuser",
     "withdraw": "Retirer",
-    "discuss": "Discuter",
     "confirm": "Accepter cet échange ? C'est définitif.",
     "cancelConfirm": "Annuler",
     "yesAccept": "Oui, accepter",

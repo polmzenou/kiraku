@@ -46,7 +46,7 @@ export async function measureProgress(db: Db, userId: string, measure: Measure, 
         where: { userId, reason: { in: [...SPEND_REASONS] }, amount: { lt: 0 }, createdAt },
         _sum: { amount: true },
       });
-      return Math.abs(agg._sum.amount ?? 0);
+      return Math.abs(agg._sum.amount ?? 0) + (await marketSpend(db, userId, window));
     }
     case "SEND_GIFTS":
       return db.gift.count({ where: { senderId: userId, createdAt } });
@@ -55,4 +55,23 @@ export async function measureProgress(db: Db, userId: string, measure: Measure, 
         where: { status: "ACCEPTED", acceptedAt: createdAt, OR: [{ requesterId: userId }, { addresseeId: userId }] },
       });
   }
+}
+
+/**
+ * Zeni payés sur le marché par `userId`, comptés quand l'achat devient définitif : avis de recherche remplis
+ * (date du remplissage, prix de l'avis) et ventes remportées, achat immédiat compris (date de clôture, prix final).
+ * Le journal ne les voit pas : l'acheteur n'y a que le séquestre (ORDER_HOLD, BID_HOLD), posé à la publication ou à
+ * la mise et rendu si l'avis est annulé, échu ou la mise dépassée. Sans fenêtre : depuis toujours (succès).
+ */
+export async function marketSpend(db: Pick<Db, "buyOrder" | "auction">, userId: string, window?: PeriodWindow): Promise<number> {
+  const within = window ? { gte: window.start, lt: window.end } : undefined;
+  const orders = await db.buyOrder.aggregate({
+    where: { buyerId: userId, status: "FILLED", ...(within && { filledAt: within }) },
+    _sum: { price: true },
+  });
+  const won = await db.auction.aggregate({
+    where: { currentBidderId: userId, status: "SOLD", ...(within && { settledAt: within }) },
+    _sum: { finalPrice: true },
+  });
+  return (orders._sum.price ?? 0) + (won._sum.finalPrice ?? 0);
 }

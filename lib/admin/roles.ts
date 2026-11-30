@@ -23,6 +23,7 @@ export const DEV_ADMIN_PAGES = [
   "/admin/nouveautes",
   "/admin/univers",
   "/admin/vitrines",
+  "/admin/vitrines/textes",
   "/admin/boosters",
   "/admin/boosters/types",
   "/admin/test-ouverture",

@@ -1,6 +1,6 @@
 import "server-only";
 import { mergeLots, scaleLot } from "@/lib/economy/lot-merge";
-import { milestonePays, nextMilestone, reachedMilestones } from "@/lib/referral/ladder";
+import { nextMilestone, reachedMilestones } from "@/lib/referral/ladder";
 import { stepMultiplier, type RewardKind, type RewardSide } from "@/lib/referral/payout";
 import type { ReferralV2Rules } from "@/lib/referral/rules";
 import { stepProgress, type StepState, type StepTimes } from "@/lib/referral/steps";
@@ -8,7 +8,7 @@ import { refereeTrust, trustPartDue, type Trust } from "@/lib/referral/trust";
 import { lockEnd } from "@/lib/referral/locks";
 import type { VoucherGroup } from "@/lib/referral/vouchers";
 import { prisma } from "../db";
-import { lotViews, type LotLine, type LotView } from "../economy/lot-view";
+import { lotLineKey, lotViews, type LotLine, type LotView } from "../economy/lot-view";
 import { getSetting } from "../settings";
 import { installedCount } from "./payout-core";
 import { refereeFactsWith } from "./progress-core";
@@ -91,8 +91,7 @@ const iso = (d: Date | null) => (d ? d.toISOString() : null);
 const MAX_ROWS = 50;
 const DAY = 86_400_000;
 
-const lineKey = (l: LotLine) => (l.kind === "BOOSTER" ? `B:${l.look.slug}` : l.kind === "CARD" ? `C:${l.card?.cardId ?? l.name}` : `R:${l.rarity}`);
-const merge = (lots: readonly (LotView | null)[]) => mergeLots<LotLine, LotView>(lots, lineKey);
+const merge = (lots: readonly (LotView | null)[]) => mergeLots<LotLine, LotView>(lots, lotLineKey);
 /** Lot multiplié (×2 de l'Ennichi sur les étapes 1 et 2), pour l'additionner à d'autres. */
 const scale = (lot: LotView | null, m: number) => scaleLot<LotLine, LotView>(lot, m);
 
@@ -356,6 +355,3 @@ export async function legacyReferralClaims(userId: string, locale: string): Prom
     return { referralId: r.id, name: asReferrer ? r.referee.username : r.referrer.username, lot: lotId ? (lots.get(lotId) ?? null) : null };
   });
 }
-
-/** Un palier verse-t-il quelque chose ? (badges et cadre seuls : conditions de profil) */
-export const rungPays = (r: RungView) => milestonePays({ installed: r.installed, lotId: r.lot?.id ?? null, choiceVouchers: r.choiceVouchers, oneOfOne: r.oneOfOne, ambassador: r.ambassador, legend: r.legend });

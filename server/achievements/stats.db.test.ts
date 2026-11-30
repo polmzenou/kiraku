@@ -39,7 +39,7 @@ describe.skipIf(!url)("statistiques des succès (base réelle)", () => {
 
   const at = (iso: string) => new Date(iso);
   const stats = (needed: string[]) =>
-    getAchievementStatsWith(prisma, me, new Set(needed), { timeZone: TZ, now: at("2026-11-25T12:00:00Z"), loadProfile: async () => EMPTY_PROFILE });
+    getAchievementStatsWith(prisma, me, new Set(needed), { timeZone: TZ, now: at("2026-11-25T12:00:00Z"), loadProfile: async () => EMPTY_PROFILE, freeFullAt: 6 });
 
   async function newCard(rarity: string, over: Partial<Prisma.CardUncheckedCreateInput> = {}) {
     const n = cards.length;

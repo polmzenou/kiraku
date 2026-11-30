@@ -3,25 +3,45 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "@/i18n/navigation";
-import { DEFAULT_LAYOUT, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import type { FreeOptions } from "@/lib/showcase/content";
+import type { FreeFormat } from "@/lib/showcase/free/formats";
+import { DEFAULT_LAYOUT, FREE_LAYOUT, type LayoutChoice } from "@/lib/showcase/layouts";
 import { SHOWCASE_NAME_MAX } from "@/lib/showcase/name";
 import { DEFAULT_THEME, type ShowcaseThemeId, type ThemeChoice } from "@/lib/showcase/theme-registry";
 import { createShowcaseAction, myThemeChoicesAction, type ShowcaseActionError } from "@/server/actions/showcases";
 import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
+import { FormatPicker } from "./FormatPicker";
 import { LayoutPicker } from "./LayoutPicker";
 import { ThemePicker } from "./ThemePicker";
 import "./showcase.css";
 
 type Fill = "none" | "all" | "mythic";
 
-/** Nouvelle vitrine : nom facultatif, disposition, thème, remplissage avec les meilleures cartes. */
-function CreateShowcaseSheet({ username, count, max, onClose }: { username: string; count: number; max: number; onClose: () => void }) {
+/**
+ * Nouvelle vitrine : nom facultatif, disposition (ou disposition libre et le format de sa toile, si l'admin l'a
+ * ouverte), thème, remplissage avec les meilleures cartes. Une vitrine libre s'ouvre ensuite dans le compositeur.
+ */
+function CreateShowcaseSheet({
+  username,
+  count,
+  max,
+  free,
+  onClose,
+}: {
+  username: string;
+  count: number;
+  max: number;
+  free: FreeOptions | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("showcase");
   const router = useRouter();
   const nameId = useId();
   const [name, setName] = useState("");
-  const [layout, setLayout] = useState<ShowcaseLayoutId>(DEFAULT_LAYOUT);
+  const [layout, setLayout] = useState<LayoutChoice>(DEFAULT_LAYOUT);
+  const [format, setFormat] = useState<FreeFormat | null>(free?.formats[0] ?? null);
+  const isFree = layout === FREE_LAYOUT;
   const [theme, setTheme] = useState<ShowcaseThemeId>(DEFAULT_THEME);
   const [fill, setFill] = useState<Fill>("all");
   const [error, setError] = useState<ShowcaseActionError | null>(null);
@@ -45,6 +65,7 @@ function CreateShowcaseSheet({ username, count, max, onClose }: { username: stri
       const res = await createShowcaseAction({
         name,
         layout,
+        ...(isFree && format ? { format } : {}),
         theme,
         autofill: fill === "none" ? null : { series: null, minRarity: fill === "mythic" ? "MYTHIC" : null },
       }).catch(() => ({ ok: false as const, error: "UNAVAILABLE" as const }));
@@ -52,7 +73,8 @@ function CreateShowcaseSheet({ username, count, max, onClose }: { username: stri
         setError(res.error);
         return;
       }
-      router.push(`/u/${username}/vitrines/${res.id}?modifier=1`);
+      // Vitrine libre : directement dans le compositeur
+      router.push(`/u/${username}/vitrines/${res.id}?${isFree ? "composer=1" : "modifier=1"}`);
     });
 
   return (
@@ -83,8 +105,20 @@ function CreateShowcaseSheet({ username, count, max, onClose }: { username: stri
 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-sm font-bold">{t("layoutTitle")}</legend>
-          <LayoutPicker value={layout} onChange={setLayout} disabled={pending} />
+          <LayoutPicker
+            value={isFree ? null : layout}
+            onChange={setLayout}
+            disabled={pending}
+            free={free && format ? { checked: isFree, maxCards: free.maxCards, onChoose: () => setLayout(FREE_LAYOUT) } : null}
+          />
         </fieldset>
+
+        {isFree && free && (
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 text-sm font-bold">{t("formats.label")}</legend>
+            <FormatPicker value={format} formats={free.formats} onChange={setFormat} disabled={pending} />
+          </fieldset>
+        )}
 
         <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-sm font-bold">{t("themeTitle")}</legend>
@@ -128,8 +162,18 @@ function CreateShowcaseSheet({ username, count, max, onClose }: { username: stri
   );
 }
 
-/** Bouton « Nouvelle vitrine » et sa feuille de création (propriétaire). */
-export function CreateShowcaseButton({ compact = false, ...props }: { username: string; count: number; max: number; compact?: boolean }) {
+/** Bouton « Nouvelle vitrine » et sa feuille de création (propriétaire). `free` : vitrine libre proposée (null : coupée). */
+export function CreateShowcaseButton({
+  compact = false,
+  free = null,
+  ...props
+}: {
+  username: string;
+  count: number;
+  max: number;
+  compact?: boolean;
+  free?: FreeOptions | null;
+}) {
   const t = useTranslations("showcase");
   const [open, setOpen] = useState(false);
   if (props.count >= props.max) return null;
@@ -151,7 +195,7 @@ export function CreateShowcaseButton({ compact = false, ...props }: { username: 
           <span aria-hidden="true">+</span> {t("newShowcase")}
         </Button>
       )}
-      {open && <CreateShowcaseSheet {...props} onClose={() => setOpen(false)} />}
+      {open && <CreateShowcaseSheet {...props} free={free} onClose={() => setOpen(false)} />}
     </>
   );
 }

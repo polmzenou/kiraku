@@ -17,10 +17,3 @@ export function nextMilestone(installed: number, milestones: readonly ReferralMi
 export function milestonePays(m: ReferralMilestone): boolean {
   return m.lotId !== null || m.choiceVouchers > 0 || m.oneOfOne || m.ambassador;
 }
-
-/** Avancement vers le prochain palier, depuis le dernier atteint. */
-export function ladderProgress(installed: number, milestones: readonly ReferralMilestone[]): { from: number; to: number | null; have: number } {
-  const reached = reachedMilestones(installed, milestones);
-  const next = nextMilestone(installed, milestones);
-  return { from: reached.at(-1)?.installed ?? 0, to: next?.installed ?? null, have: installed };
-}

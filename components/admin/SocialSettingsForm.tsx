@@ -9,6 +9,7 @@ import { useId, useState, useTransition } from "react";
 import { changedSocialKeys, socialSettingsSchema, type SocialSettings } from "@/lib/settings/social-form";
 import { updateSocialSettings } from "@/server/actions/admin-settings";
 import { Button } from "../ui/Button";
+import { Toggle } from "./fields";
 import { useSettingsDraft } from "./SettingsSaveBar";
 
 const input =
@@ -72,15 +73,6 @@ function NumberInput({ label, value, onChange, min, max }: { label: string; valu
         className={input}
       />
     </div>
-  );
-}
-
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex min-h-11 items-center gap-3">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="choice" />
-      <span>{label}</span>
-    </label>
   );
 }
 

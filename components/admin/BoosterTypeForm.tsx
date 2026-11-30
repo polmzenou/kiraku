@@ -21,6 +21,7 @@ import {
 } from "@/server/actions/admin-boosters";
 import { BoosterArt } from "../boosters/BoosterArt";
 import { Button } from "../ui/Button";
+import { toLocalInput } from "./fields";
 
 const input =
   "min-h-11 w-full min-w-0 rounded-control border border-border bg-surface-2 px-3 text-base aria-invalid:border-shu";
@@ -32,14 +33,6 @@ const list = (s: string) =>
     .filter(Boolean);
 
 const numOrNull = (s: string) => (s.trim() === "" || !Number.isFinite(Number(s)) ? null : Math.trunc(Number(s)));
-
-/** Date ISO → valeur d'un champ datetime-local (heure locale du navigateur). */
-const toLocalInput = (iso: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();

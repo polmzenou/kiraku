@@ -20,6 +20,9 @@ export type LotLine =
 
 export type LotView = { id: string; name: string; zeni: number; lines: LotLine[] };
 
+/** Clé d'une ligne pour additionner des lots (lib/economy/lot-merge) : même booster, même carte, même rareté. */
+export const lotLineKey = (l: LotLine) => (l.kind === "BOOSTER" ? `B:${l.look.slug}` : l.kind === "CARD" ? `C:${l.card?.cardId ?? l.name}` : `R:${l.rarity}`);
+
 export async function lotViews(lotIds: readonly string[], locale: string): Promise<Map<string, LotView>> {
   const ids = [...new Set(lotIds)];
   if (ids.length === 0) return new Map();

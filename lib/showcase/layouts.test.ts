@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  FREE_LAYOUT,
   gridFit,
-  isHeroSlot,
+  isLayoutChoice,
   isLayoutId,
   layoutCapacity,
   LAYOUT_IDS,
@@ -80,15 +81,25 @@ describe("dispositions des vitrines", () => {
     for (const id of LAYOUT_IDS) {
       SHOWCASE_LAYOUTS[id].heroes.forEach((hero, i) => expect(hero).toBe(i));
     }
-    expect(isHeroSlot("TRIPTYCH", 1)).toBe(true);
-    expect(isHeroSlot("FEATURED_LEFT", 1)).toBe(false);
-    expect(isHeroSlot("GRID_3X2", 0)).toBe(false);
+    expect(SHOWCASE_LAYOUTS.TRIPTYCH.heroes).toContain(1);
+    expect(SHOWCASE_LAYOUTS.FEATURED_LEFT.heroes).not.toContain(1);
+    expect(SHOWCASE_LAYOUTS.GRID_3X2.heroes).not.toContain(0);
   });
 
   it("reconnaît les identifiants", () => {
     expect(isLayoutId("PYRAMID")).toBe(true);
     expect(isLayoutId("GRID")).toBe(false);
     expect(isLayoutId(3)).toBe(false);
+  });
+
+  it("disposition libre : un choix à part, hors des 16 dispositions et de leurs cases", () => {
+    expect(FREE_LAYOUT).toBe("FREE");
+    expect(isLayoutChoice(FREE_LAYOUT)).toBe(true);
+    expect(isLayoutChoice("GRID_3X2")).toBe(true);
+    expect(isLayoutChoice("free")).toBe(false);
+    expect(isLayoutId(FREE_LAYOUT)).toBe(false);
+    expect(LAYOUT_IDS as readonly string[]).not.toContain(FREE_LAYOUT);
+    expect(Object.keys(SHOWCASE_LAYOUTS)).not.toContain(FREE_LAYOUT);
   });
 
   it("zones au format CSS", () => {

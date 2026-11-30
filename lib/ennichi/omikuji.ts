@@ -7,7 +7,7 @@
 //      est pris parmi ceux qui n'ont encore rien gagné, à partir de HMAC-SHA256(graine, « omikuji:i:k »). Chaque ticket
 //      gagne au plus un lot ; s'il n'en reste plus, le reste de la cagnotte n'est pas distribué.
 //   4. La graine est révélée : SHA-256(graine) redonne l'empreinte, et le tirage se refait à l'identique.
-import { commitOf, isSeedHex, toHex } from "@/lib/casino/fairness";
+import { commitOf, isSeedHex, subtle, toHex } from "@/lib/casino/fairness";
 
 /** Chance écrite sur chaque feuille, par ligne de la cagnotte (du plus rare au moins rare). */
 export const OMIKUJI_LUCK = ["大吉", "中吉", "小吉", "吉", "末吉", "末小吉"] as const;
@@ -21,12 +21,6 @@ export type OmikujiDraw = {
   /** Ticket gagnant (son index dans la liste figée). */
   ticket: number;
 };
-
-function subtle(): SubtleCrypto {
-  const s = globalThis.crypto?.subtle;
-  if (!s) throw new Error("Web Crypto indisponible");
-  return s;
-}
 
 function bytesOf(hex: string): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(new ArrayBuffer(hex.length / 2));

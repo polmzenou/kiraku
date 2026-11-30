@@ -182,4 +182,4 @@ export function labelFor(label: CosmeticLabel, locale: string, agreement: "MASC"
 }
 
 // Bio et badges : dans lib/profile/badges.ts (sans Zod, importé côté client), réexportés ici
-export { BADGE_CLASS, BADGE_KANJI, BADGES, BIO_MAX, earnedBadges, orderedBadges, type Badge } from "./badges";
+export { BADGE_KANJI, BADGES, BIO_MAX, earnedBadges, orderedBadges, type Badge } from "./badges";

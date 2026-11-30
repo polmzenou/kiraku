@@ -234,6 +234,44 @@ Après un changement de schéma, régénérer le client et redémarrer le serveu
   (« Vérifier ») et le message des résultats dans le salon privé.
 - [ ] Gagnants de bons (Mythique au choix, carte 1/1) : ils choisissent leur carte sur `/parrainage/bons`.
 
+## Lancement de la vitrine libre
+
+Étape 19 (`docs/PLAN.md`, « Vitrine libre (étape 19) »). Un interrupteur coupé par défaut, `showcase.free.enabled`
+(`/admin/vitrines`, formulaire « Vitrine libre ») ; il ouvre aussi les images de partage des vitrines, figées
+comprises. Pas d'aperçu pour l'équipe : en production, l'allumer l'ouvre à tous.
+
+**Avant :**
+
+- [ ] Migration `20261201120000_vitrines_libres` appliquée par `npm run db:deploy`, **avant** le redémarrage PM2 de la
+  version qui la lit. Uniquement additive ; elle pose le déclencheur `kiraku_showcase_free_geometry`.
+- [ ] Tests sur base réelle passés (CI de la PR, ou base de test `DATABASE_URL_TEST`) :
+  `server/showcase/free-core.db.test.ts`, `server/showcase/moderation.db.test.ts`, `server/showcase/core.db.test.ts`,
+  `server/og/showcase-access.db.test.ts`, `server/achievements/stats.db.test.ts`, `server/account/account.db.test.ts`,
+  `server/market/market.db.test.ts`, `server/market/buy-orders.db.test.ts`.
+- [ ] Essai hors production (copie de la base, interrupteur allumé) sur un vrai téléphone en 375 px, iPhone Safari et
+  Android Chrome, puis sur ordinateur, en Yoru et en Washi : création dans chaque format, passage figée → libre puis
+  retour (confirmation), compositeur (déplacer, tirer un coin, tourner, deux doigts, lasso à la souris, aimantation,
+  annuler et rétablir, brouillon retrouvé après fermeture de l'onglet, conflit entre deux onglets, bouton retour
+  d'Android, clavier seul), ornements, montures et modèles, « Voir en grand » (zoom aux doigts, téléphone en
+  paysage), VoiceOver ou TalkBack, mouvement réduit.
+- [ ] Lighthouse mobile (section ci-dessous) sur une vitrine libre de 20 cartes.
+- [ ] `/admin/vitrines`, formulaire « Vitrine libre » relu : formats, plafonds (20 cartes, 24 ornements, pleine à 6),
+  étiquettes (32 caractères, comptes inscrits seulement), liste de mots bloqués remplie et essayée (« Essayer une
+  étiquette »), stickers « Bientôt ».
+
+**Lancement :**
+
+- [ ] Cible du retour arrière vérifiée : la release précédente contient le lot 3 (`deploy/README.md`, « Vitrine
+  libre »). Sinon, redéployer une fois avant d'allumer.
+- [ ] `showcase.free.enabled` allumé.
+- [ ] 20 rendus d'image de partage sur le VPS en surveillant `pm2 show kiraku` et `RssAnon` (`deploy/README.md`,
+  « Image de partage : mémoire »). Un lien de profil collé dans Discord montre la vitrine.
+
+**Les jours suivants :**
+
+- [ ] `/admin/vitrines/textes` relu (« Publique » d'abord) ; les retraits sont au journal (`SHOWCASE_ORNAMENT_REMOVE`).
+- [ ] Stickers, quand leurs images existent : `deploy/README.md`, « Stickers (plus tard) ».
+
 ## Contrôles techniques
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run audit:actions` passent.

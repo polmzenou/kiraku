@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
-import { gridFit, SHOWCASE_LAYOUTS, templateAreas, type LayoutGrid, type ShowcaseLayoutDef, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import type { FreeComposition } from "@/lib/showcase/content";
+import { FREE_LAYOUT, gridFit, SHOWCASE_LAYOUTS, templateAreas, type LayoutGrid, type ShowcaseLayoutDef, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
 import { SHOWCASE_THEMES, type ShowcaseThemeId } from "@/lib/showcase/theme-registry";
+import { FreeCanvas } from "./FreeCanvas";
 import { CARD_RADIUS_PX, RarityHalo } from "./RarityHalo";
 import { StageObserver } from "./StageObserver";
 import { ThemeBackdrop } from "./ThemeBackdrop";
@@ -9,6 +11,7 @@ import "./theme-mounts.css";
 
 // Scène d'une vitrine : le thème (fond vidéo), la disposition et les cartes. Sans hook :
 // la page la rend côté serveur, le mode édition côté client avec ses propres cartes déplaçables.
+// Vitrine libre : la toile au format choisi (FreeCanvas), ajustée et centrée dans le décor.
 
 export type StageSlot = {
   /** Carte, case vide cliquable ou case vide muette. */
@@ -54,20 +57,9 @@ function slotVars(def: ShowcaseLayoutDef, index: number): CSSProperties {
   return base as CSSProperties;
 }
 
-export function ShowcaseStage({
-  layout,
-  theme,
-  slots,
-  label,
-  listRef,
-  slotRef,
-  gallery = false,
-  children,
-}: {
-  layout: ShowcaseLayoutId;
+type StageCommon = {
   /** Thème affiché (déjà ramené à Sans décor s'il n'est plus disponible). */
   theme: ShowcaseThemeId;
-  slots: readonly StageSlot[];
   label: string;
   listRef?: Ref<HTMLOListElement>;
   slotRef?: (index: number, el: HTMLLIElement | null) => void;
@@ -76,9 +68,21 @@ export function ShowcaseStage({
    * de rareté autour des cartes. Mêmes dispositions et thèmes.
    */
   gallery?: boolean;
-  /** Au-dessus des cartes (barre d'édition…). */
+  /**
+   * Au-dessus des cartes (barre d'édition…). Vitrine libre (bouton « Voir en grand ») : dans un coin de la scène, sur
+   * les bandes du décor ; sans décor, dans le coin de la toile.
+   */
   children?: ReactNode;
-}) {
+};
+
+/** Disposition figée : une case par position (`slots`). */
+export type FixedStageProps = StageCommon & { layout: ShowcaseLayoutId; slots: readonly StageSlot[] };
+/** Vitrine libre : sa composition, et une case par carte dans l'ordre de `free.cards` (importance). */
+export type FreeStageProps = StageCommon & { layout: typeof FREE_LAYOUT; free: FreeComposition; slots: readonly StageSlot[] };
+
+export function ShowcaseStage(props: FixedStageProps | FreeStageProps) {
+  if (props.layout === FREE_LAYOUT) return <FreeStage {...props} />;
+  const { layout, theme, slots, label, listRef, slotRef, gallery = false, children } = props;
   const def = SHOWCASE_LAYOUTS[layout];
   const themeDef = SHOWCASE_THEMES[theme];
   return (
@@ -115,6 +119,29 @@ export function ShowcaseStage({
         ))}
       </ol>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Vitrine libre : la scène garde le format de son décor (3:4 sur téléphone, 16:9 au-delà) et la toile s'y centre,
+ * bandes de décor autour ; sans décor, la scène prend le format de la toile (showcase.css). Les habillages de thème
+ * (theme-mounts.css) ne s'y appliquent pas : chaque carte a sa monture.
+ */
+function FreeStage({ theme, free, slots, label, listRef, slotRef, gallery = false, children }: FreeStageProps) {
+  const themeDef = SHOWCASE_THEMES[theme];
+  return (
+    <div className="vt-stage" data-theme={theme} data-kind="free" data-format={free.format} data-media={themeDef.media ? "" : undefined}>
+      {!gallery && <StageObserver />}
+      {themeDef.media && (
+        <div className="vt-backdrop" aria-hidden="true">
+          <ThemeBackdrop media={themeDef.media} stillOnly={gallery} />
+        </div>
+      )}
+      <FreeCanvas composition={free} slots={slots} label={label} halo={!gallery} decor={Boolean(themeDef.media)} listRef={listRef} slotRef={slotRef}>
+        {!themeDef.media && children}
+      </FreeCanvas>
+      {themeDef.media && children}
     </div>
   );
 }

@@ -28,12 +28,14 @@ import { getPathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { completion } from "@/lib/collection/view";
 import { bypassesProfilePrivacy } from "@/lib/collection/visibility";
+import { stageCards, type StageContent } from "@/lib/showcase/content";
+import { DEFAULT_LAYOUT } from "@/lib/showcase/layouts";
 import { effectiveTheme } from "@/lib/showcase/themes";
 import { displayName, USERNAME_REGEX } from "@/lib/username";
 import { anonymousAccess, findProfileOwner } from "@/server/collection/profile";
 import { loadProfile } from "@/server/collection/profile-page";
 import { getCollectionSummary } from "@/server/collection/queries";
-import { getShowcaseCards, listShowcases } from "@/server/showcase/queries";
+import { freeShowcaseOptions, getShowcaseContent, listShowcases } from "@/server/showcase/queries";
 import { showcaseFresco } from "@/server/fresco/queries";
 import { getProfileSales, getWishlist } from "@/server/collection/profile-cards";
 import { ownedCardIds } from "@/server/collection/owned";
@@ -44,6 +46,8 @@ import type { Badge } from "@/lib/profile/conditions";
 import { getIncenseState } from "@/server/boosters/incense";
 import { isStaff, presenceOf } from "@/lib/social/presence";
 import { wrappedTeaser } from "@/server/wrapped/queries";
+import { imagePreview } from "@/lib/seo/open-graph";
+import { showcaseShareImage } from "@/server/og/showcase-data";
 import { referralPreview } from "@/server/referral/preview";
 import { ProfileReferralTree } from "@/components/profile/ReferralTree";
 import { EnnichiTitles } from "@/components/ennichi/EnnichiTitles";
@@ -66,13 +70,16 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[lo
   const href = `/u/${owner.username}`;
   const title = t("metaTitle", { name });
   const description = t("metaDescription", { name });
+  // Image de la vitrine principale (profil public d'un joueur inscrit), même pour un lien avec le code d'un parrain
+  const main = followable ? (await listShowcases(owner.id))[0] : undefined;
+  const image = main ? await showcaseShareImage(main.id, locale, title) : null;
   return {
     title,
     description,
     robots: { index: false, follow: followable },
     alternates: { canonical: getPathname({ href, locale }) },
-    // Lien partagé avec le code d'un parrain : aperçu de l'invitation
-    ...(await referralPreview(sp.ref, locale, title, description)),
+    // Sans image de vitrine, lien partagé avec le code d'un parrain : aperçu de l'invitation
+    ...(image ? imagePreview(locale, title, description, image) : await referralPreview(sp.ref, locale, title, description)),
   };
 }
 
@@ -110,7 +117,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
 
   // Lectures indépendantes en parallèle ; ne restent après que celles qui attendent la vitrine principale, le
   // barème du recyclage ou le prestige
-  const [values, decor, showcases, themesSetting, maxShowcases, customize, wrappedYear, achievements, tShowcase, tWrapped, prestigeOn] = await Promise.all([
+  const [values, decor, showcases, themesSetting, maxShowcases, customize, wrappedYear, achievements, tShowcase, tWrapped, prestigeOn, freeOptions] = await Promise.all([
     getSetting("collection.recycleValues"),
     getProfileDecor(owner.id, locale),
     listShowcases(owner.id),
@@ -126,9 +133,11 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     getTranslations("wrapped"),
     // Prestige : bandeau et record pour un joueur qui a renaît
     getSetting("prestige.enabled"),
+    // Vitrine libre proposée au propriétaire (feuille de création)
+    access.isOwner ? freeShowcaseOptions(owner.isGuest) : null,
   ]);
-  const [featuredCards, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
-    showcases[0] ? getShowcaseCards(showcases[0].id, owner.id, showcases[0].layout, locale) : [],
+  const [mainContent, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
+    showcases[0] ? getShowcaseContent(showcases[0].id, owner.id, locale) : null,
     // Fresque de la vitrine principale : seulement les fragments du propriétaire, l'image entière une fois complète
     showcaseFresco(owner.id, showcases[0], locale),
     getCollectionSummary(owner.id, values),
@@ -137,18 +146,22 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     access.isOwner && viewer && !viewer.bannedAt ? getIncenseState(owner.id) : null,
     decor.prestige > 0 ? getPrestigeSummary(owner.id) : null,
   ]);
+  // Vitrine principale : ses cases, ou sa composition libre
+  const mainView: StageContent = mainContent ?? { kind: "slots", layout: DEFAULT_LAYOUT, cards: [] };
+  const featuredCards = stageCards(mainView);
   const shelf = showcases.map((s, i) => ({
     id: s.id,
     name: s.name ?? tShowcase("untitled", { n: i + 1 }),
     layout: s.layout,
     theme: effectiveTheme(s.theme, themesSetting),
     count: s.count,
+    thumb: s.thumb,
   }));
   // Profil d'un autre joueur : ses cartes que le visiteur a déjà (pastille « Acquise »)
   const owned = access.isOwner
     ? []
     : await ownedCardIds(viewer?.id, [
-        ...featuredCards.flatMap((s) => (s ? [s.cardId] : [])),
+        ...featuredCards.map((c) => c.cardId),
         ...wishlist.map((c) => c.cardId),
         ...sales.map((c) => c.cardId),
       ]);
@@ -255,10 +268,10 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
         isOwner={access.isOwner}
         // Les vitrines privées ne quittent jamais le serveur pour un visiteur : la principale seulement
         showcases={access.isOwner ? shelf : shelf.slice(0, 1)}
-        mainCards={featuredCards}
+        mainContent={mainView}
         owned={owned}
         linkBase={access.isOwner ? "/collection" : "/wiki"}
-        create={access.isOwner ? <CreateShowcaseButton username={owner.username} count={showcases.length} max={maxShowcases} /> : undefined}
+        create={access.isOwner ? <CreateShowcaseButton username={owner.username} count={showcases.length} max={maxShowcases} free={freeOptions} /> : undefined}
         mainFresco={mainFresco}
       />
       {/* Prestige : sanctuaire des cartes consacrées, puis rouleaux des cycles (rien avant la première renaissance) */}

@@ -4,6 +4,8 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { saleFee, type MarketRules } from "@/lib/market/rules";
 import { SETTING_DEFAULTS } from "@/lib/settings/defaults";
 import { createPgAdapter } from "@/server/pg-adapter";
+import { getAchievementStatsWith } from "../achievements/stats-core";
+import { measureProgress } from "../economy/mission-progress";
 import { alertOwnersWith, BuyOrderError, cancelOrderWith, createOrderWith, expireDueWith, fillOrderWith } from "./buy-order-core";
 
 // Avis de recherche sous concurrence, sur une vraie base (base de test isolée) : sauté sans DATABASE_URL_TEST.
@@ -216,6 +218,32 @@ describe.skipIf(!url)("avis de recherche atomiques (base réelle)", () => {
     expect((await prisma.user.findUniqueOrThrow({ where: { id: buyer } })).coins).toBe(START);
     expect(await prisma.notification.count({ where: { userId: buyer, type: "BUY_ORDER_EXPIRED" } })).toBe(1);
     expect(await balanceMatchesLedger(buyer)).toBe(true);
+  });
+
+  it("un avis rempli compte comme dépense (mission et succès) à son remplissage, un avis annulé jamais", async () => {
+    const buyer = await player();
+    const seller = await holder(1);
+    const window = { key: "test", start: new Date(Date.now() - HOUR), end: new Date(Date.now() + HOUR) };
+    const mission = () => measureProgress(prisma, buyer, { metric: "SPEND_ZENI", rarity: null }, window);
+    const lifetime = async () => {
+      const ctx = { timeZone: "Europe/Paris", now: new Date(), loadProfile: () => Promise.reject(new Error("inutile")), freeFullAt: 6 };
+      return (await getAchievementStatsWith(prisma, buyer, new Set(["ZENI_SPENT"]), ctx)).values.get("ZENI_SPENT");
+    };
+
+    const filled = await order(buyer, 800);
+    const cancelled = await order(buyer, 150);
+    // Publiés : le prix est bloqué, rien n'est encore dépensé
+    expect(await mission()).toBe(0);
+    await cancelOrderWith(prisma, { buyerId: buyer, orderId: cancelled.orderId, now: new Date() });
+    await fillOrderWith(prisma, { sellerId: seller, orderId: filled.orderId, expectedPrice: 800, now: new Date(), rules });
+    expect(await mission()).toBe(800);
+    expect(await lifetime()).toBe(800);
+    // Rempli hors de la période : il ne compte plus pour la mission de cette période
+    await prisma.buyOrder.update({ where: { id: filled.orderId }, data: { filledAt: new Date(Date.now() - 2 * HOUR) } });
+    expect(await mission()).toBe(0);
+    expect(await lifetime()).toBe(800);
+    // Le vendeur, lui, n'a rien dépensé
+    expect(await measureProgress(prisma, seller, { metric: "SPEND_ZENI", rarity: null }, window)).toBe(0);
   });
 
   it("prévient les détenteurs au-dessus de la cote, une fois par jour et par carte", async () => {

@@ -2,7 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import type { Locale } from "next-intl";
 import { parseInviteCode } from "@/lib/referral/codes";
-import { baseOpenGraph, OG_IMAGE_SIZE, ogImageUrl } from "@/lib/seo/open-graph";
+import { imagePreview, OG_IMAGE_SIZE, ogImageUrl } from "@/lib/seo/open-graph";
 import { referrerByCode } from "../og/data";
 
 /**
@@ -16,9 +16,5 @@ export async function referralPreview(ref: unknown, locale: Locale, title: strin
   if (!code) return null;
   const referrer = await referrerByCode(code).catch(() => null);
   if (!referrer) return null;
-  const image = { url: ogImageUrl(locale, `/og-image/parrainage/${code}`), ...OG_IMAGE_SIZE, alt: title };
-  return {
-    openGraph: { ...baseOpenGraph(locale), title, description, images: [image] },
-    twitter: { card: "summary_large_image", title, description, images: [image.url] },
-  };
+  return imagePreview(locale, title, description, { url: ogImageUrl(locale, `/og-image/parrainage/${code}`), ...OG_IMAGE_SIZE, alt: title });
 }

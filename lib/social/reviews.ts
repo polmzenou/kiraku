@@ -26,8 +26,6 @@ export const reviewInputSchema = z.object({
     .pipe(z.string().min(1).max(REVIEW_BODY_MAX)),
 });
 
-export type ReviewInput = z.infer<typeof reviewInputSchema>;
-
 /** Seuls les comptes liés (Discord ou e-mail), non bannis, donnent leur avis : pas les invités. */
 export function canReview(user: { isGuest: boolean; bannedAt: Date | null; role: string } | null): boolean {
   return user !== null && !user.isGuest && user.bannedAt === null && (user.role === "USER" || user.role === "ADMIN");

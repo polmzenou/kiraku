@@ -128,13 +128,21 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
     db.showcase.findMany({
       where: { userId },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      select: { id: true, name: true, layout: true, theme: true, sortOrder: true, frescoId: true, createdAt: true, updatedAt: true, items: { orderBy: { position: "asc" }, select: { position: true, userCardId: true } } },
+      select: {
+        id: true, name: true, layout: true, format: true, version: true, theme: true, sortOrder: true, frescoId: true, createdAt: true, updatedAt: true,
+        items: { orderBy: { position: "asc" }, select: { position: true, userCardId: true, x: true, y: true, w: true, rot: true, z: true, mount: true } },
+        // Vitrine libre : ornements posés, dans l'ordre des plans (étiquettes saisies par le joueur comprises)
+        ornaments: {
+          orderBy: { z: "asc" },
+          select: { kind: true, style: true, text: true, x: true, y: true, w: true, rot: true, z: true, flip: true, createdAt: true, textAt: true },
+        },
+      },
     }),
     // Event vitrines : vitrines engagées (photo figée) et votes donnés
     db.showcaseEventEntry.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
-      select: { id: true, edition: true, showcaseId: true, name: true, layout: true, theme: true, cards: true, createdAt: true },
+      select: { id: true, edition: true, showcaseId: true, name: true, layout: true, theme: true, cards: true, composition: true, createdAt: true },
     }),
     db.showcaseEventVote.findMany({ where: { voterId: userId }, orderBy: { createdAt: "asc" }, select: { edition: true, entryId: true, createdAt: true, updatedAt: true } }),
     db.boosterCredit.findMany({ where: { userId }, select: { boosterTypeId: true, count: true } }),
@@ -426,9 +434,13 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
       id: s.id,
       name: s.name,
       layout: s.layout,
+      format: s.format,
+      version: s.version,
       theme: s.theme,
       sortOrder: s.sortOrder,
-      cards: s.items.map((i) => ({ position: i.position, userCardId: i.userCardId })),
+      // Géométrie et monture nulles dans une vitrine figée
+      cards: s.items.map((i) => ({ position: i.position, userCardId: i.userCardId, x: i.x, y: i.y, w: i.w, rot: i.rot, z: i.z, mount: i.mount })),
+      ornaments: s.ornaments.map((o) => ({ ...o, createdAt: o.createdAt.toISOString(), textAt: o.textAt?.toISOString() ?? null })),
       frescoId: s.frescoId,
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,

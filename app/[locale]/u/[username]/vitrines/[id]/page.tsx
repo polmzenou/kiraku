@@ -12,6 +12,8 @@ import { ShowcaseView } from "@/components/showcase/ShowcaseView";
 import { VisitorShowcaseBar } from "@/components/showcase/VisitorShowcaseBar";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { stageCards } from "@/lib/showcase/content";
+import { FREE_LAYOUT } from "@/lib/showcase/layouts";
 import { isThemeId } from "@/lib/showcase/theme-registry";
 import { effectiveTheme } from "@/lib/showcase/themes";
 import { displayName, USERNAME_REGEX } from "@/lib/username";
@@ -19,12 +21,14 @@ import { accessFor, anonymousAccess, findProfileOwner } from "@/server/collectio
 import { loadProfile } from "@/server/collection/profile-page";
 import { ownedCardIds } from "@/server/collection/owned";
 import { getSetting } from "@/server/settings";
-import { getShowcaseCards, listShowcases } from "@/server/showcase/queries";
+import { freeShowcaseOptions, getShowcaseContent, listShowcases } from "@/server/showcase/queries";
 import { hasPublishedFresco, playerFrescoes, showcaseFresco } from "@/server/fresco/queries";
 import { FrescoPlate } from "@/components/fresco/FrescoPlate";
 import { FrescoStage } from "@/components/fresco/FrescoStage";
 import { ShowcaseViewSwitch } from "@/components/showcase/ShowcaseViewSwitch";
 import { frescoProgress } from "@/lib/fresco/view";
+import { imagePreview } from "@/lib/seo/open-graph";
+import { showcaseShareImage } from "@/server/og/showcase-data";
 import { referralPreview } from "@/server/referral/preview";
 import { getCurrentUser } from "@/server/user";
 
@@ -45,14 +49,18 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[lo
   const showcaseName = showcases[index].name ?? t("untitled", { n: index + 1 });
   const title = t("metaTitle", { name: showcaseName, owner: name });
   const description = t("metaDescription", { name: showcaseName, owner: name, count: showcases[index].count });
+  const followable = !owner.isGuest && anonymousAccess(owner).profile;
+  // Image de la vitrine (vitrine principale du profil public d'un joueur inscrit), même pour un lien avec le code d'un
+  // parrain ; vérifiée de nouveau par showcaseShareImage, comme par la route de l'image
+  const image = followable ? await showcaseShareImage(id, locale, title) : null;
   return {
     title,
     description,
     // Comme le profil : jamais indexée, liens suivis seulement s'il est public pour tous
-    robots: { index: false, follow: !owner.isGuest && anonymousAccess(owner).profile },
+    robots: { index: false, follow: followable },
     alternates: { canonical: getPathname({ href: `/u/${owner.username}/vitrines/${id}`, locale }) },
-    // Lien partagé avec le code d'un parrain : aperçu de l'invitation
-    ...(await referralPreview(sp.ref, locale, title, description)),
+    // Sans image de vitrine, lien partagé avec le code d'un parrain : aperçu de l'invitation
+    ...(image ? imagePreview(locale, title, description, image) : await referralPreview(sp.ref, locale, title, description)),
   };
 }
 
@@ -68,15 +76,22 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
   // Seule la vitrine principale (la première) est publique ; les autres n'existent que pour leur propriétaire
   if (index < 0 || (index !== 0 && !access.isOwner)) notFound();
   const current = showcases[index];
-  const [t, tAccount, tFresco, cards, fresco, frescoOn] = await Promise.all([
+  const ownFree = current.layout === FREE_LAYOUT && access.isOwner;
+  const [t, tAccount, tFresco, content, fresco, frescoOn, freeMaxCards, freeOptions, textShown] = await Promise.all([
     getTranslations("showcase"),
     getTranslations("account"),
     getTranslations("fresco"),
-    getShowcaseCards(current.id, owner.id, current.layout, locale),
+    // Propriétaire d'une vitrine libre : ses étiquettes même coupées par l'admin, que le compositeur réenregistre
+    getShowcaseContent(current.id, owner.id, locale, ownFree),
     // Fragments du propriétaire seulement ; l'image entière une fois la fresque complète
     showcaseFresco(owner.id, current, locale),
     hasPublishedFresco(),
+    ownFree ? getSetting("showcase.free.maxCards") : undefined,
+    // Vitrine libre proposée au propriétaire (création, passage en libre, compositeur)
+    access.isOwner ? freeShowcaseOptions(owner.isGuest) : null,
+    ownFree ? getSetting("showcase.free.text.enabled") : true,
   ]);
+  if (!content) notFound();
   // Choix de la fresque (propriétaire) : rien tant qu'aucune fresque n'est publiée
   const frescoChoices = access.isOwner && frescoOn ? await playerFrescoes(owner.id, locale) : null;
   const frescoLabel = (view: NonNullable<typeof fresco>["view"]) => {
@@ -87,7 +102,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
   const nameOf = (i: number) => showcases[i].name ?? t("untitled", { n: i + 1 });
   const theme = effectiveTheme(current.theme, setting);
   const tabs = showcases.map((s, i) => ({ id: s.id, name: nameOf(i), theme: effectiveTheme(s.theme, setting) }));
-  const cardIds = cards.flatMap((c) => (c ? [c.cardId] : []));
+  const cardIds = stageCards(content).map((c) => c.cardId);
   // Visiteur : barre des relations et pastilles « Acquise », lues ensemble
   const [social, owned] = access.isOwner
     ? [null, []]
@@ -114,7 +129,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
           ownerName={ownerName}
           tabs={tabs}
           currentId={current.id}
-          extra={<CreateShowcaseButton username={owner.username} count={showcases.length} max={max} compact />}
+          extra={<CreateShowcaseButton username={owner.username} count={showcases.length} max={max} compact free={freeOptions} />}
         />
       )}
 
@@ -129,7 +144,14 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
           layout={current.layout}
           theme={theme}
           storedTheme={isThemeId(current.theme) ? current.theme : "none"}
-          cards={cards}
+          cards={content.kind === "slots" ? content.cards : []}
+          // Vitrine libre : sa composition (cartes par ordre d'importance, ornements)
+          composition={content.kind === "free" ? { format: content.format, cards: content.cards, ornaments: content.ornaments } : null}
+          {...(freeMaxCards === undefined ? {} : { freeMaxCards })}
+          version={content.version}
+          freeOptions={freeOptions}
+          startComposer={query.composer === "1"}
+          hideText={!textShown}
           showcaseIds={showcases.map((s) => s.id)}
           isMain={index === 0}
           startEditing={query.modifier === "1"}
@@ -156,9 +178,8 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
                 <>
                   <ShowcaseView
                     name={nameOf(index)}
-                    layout={current.layout}
                     theme={theme}
-                    cards={cards}
+                    content={content}
                     owned={owned}
                     linkBase="/wiki"
                     isOwner={false}
@@ -178,9 +199,8 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
             <>
               <ShowcaseView
                 name={nameOf(index)}
-                layout={current.layout}
                 theme={theme}
-                cards={cards}
+                content={content}
                 owned={owned}
                 linkBase="/wiki"
                 isOwner={false}

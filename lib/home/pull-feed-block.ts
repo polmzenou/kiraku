@@ -19,8 +19,3 @@ export function pullFeedBlockUntil(duration: PullFeedBlockDuration, now: Date): 
 export function isPermanentBlock(until: Date): boolean {
   return until.getTime() >= PERMANENT_BLOCK.getTime();
 }
-
-/** Joueur retiré du carrousel à cet instant. */
-export function isPullFeedBlocked(until: Date | null, now: Date): boolean {
-  return until !== null && until > now;
-}

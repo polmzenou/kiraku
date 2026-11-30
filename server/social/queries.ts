@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { Prisma } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import {
   hasPlayerNote,
   KEPT_WHEN_BLOCKED,
@@ -443,10 +443,6 @@ export async function recentGifts(take = 50) {
       recipient: { select: { username: true } },
     },
   });
-}
-
-export function isUniqueViolation(e: unknown) {
-  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 }
 
 /**

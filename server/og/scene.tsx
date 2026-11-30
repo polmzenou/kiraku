@@ -1,15 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- rendu Satori (next/og), pas du DOM */
 import "server-only";
 import type { CSSProperties, ReactNode } from "react";
-import { conicRingSvg, parseConic } from "@/lib/og/conic";
 import { RARITY_SEAL } from "@/lib/catalog/rarity";
-import { FRAME_KANJI, FRAME_RING, type FrameStyle } from "@/lib/profile/frames";
-import { NAME_COLOR_GRADIENT, type NameColorStyle } from "@/lib/profile/name-colors";
-import { plateMaterial, toRoman, type PlateMaterial } from "@/lib/prestige/roman";
 import type { OgCard } from "./data";
 
 // Briques des images de partage (1200 × 630), palette Yoru. Satori : chaque bloc à plusieurs enfants
-// est en flex, pas de conic-gradient (anneaux en SVG), pas de WebP.
+// est en flex, pas de conic-gradient, pas de WebP.
 
 export const OG = {
   bg: "#15120F",
@@ -94,10 +90,37 @@ const MATERIAL: Record<string, string> = {
   RARE: "linear-gradient(140deg, #1e3557 0%, #557ca5 40%, #a9c2e2 60%, #2a4a78 100%)",
 };
 
-/** Fuda papier : cadre de rareté, illustration, sceau kanji, nom en Shippori. */
-export function OgFuda({ card, width, style }: { card: OgCard; width: number; style?: CSSProperties }) {
+/** Largeurs (px) d'une fuda compacte au-dessous desquelles son sceau perd son kanji (illisible), puis disparaît. */
+const SEAL_KANJI_MIN_WIDTH = 140;
+const SEAL_MIN_WIDTH = 64;
+
+/**
+ * Fuda papier : cadre de rareté, illustration, sceau kanji, nom en Shippori. Sans illustration (`image` null) : le
+ * papier et le kanji de la rareté en filigrane. `compact` (petites cartes d'une vitrine, dessinées par dizaines) : sans
+ * bandeau du nom ni découpe arrondie du papier, l'illustration occupe tout le papier ; son sceau perd son kanji, puis
+ * disparaît, quand la carte rapetisse. `blur` faux : ni ombre floue sous la carte ni sous son sceau. Le moteur SVG de
+ * next/og recalcule chaque découpe, ombre floue et kanji au pinceau : sans ces économies, l'image d'une vitrine de
+ * 20 cartes prenait 5 s au lieu d'une demi-seconde.
+ */
+export function OgFuda({
+  card,
+  width,
+  style,
+  compact = false,
+  blur = true,
+}: {
+  card: Omit<OgCard, "image"> & { image: string | null };
+  width: number;
+  style?: CSSProperties;
+  compact?: boolean;
+  blur?: boolean;
+}) {
   const height = Math.round(width * 1.4);
-  const pad = Math.round(width / 30);
+  const pad = Math.max(1, Math.round(width / 30));
+  const band = compact ? 0 : width * 0.17;
+  const seal = !compact || width >= SEAL_MIN_WIDTH;
+  const sealKanji = !compact || width >= SEAL_KANJI_MIN_WIDTH;
+  const clip = compact ? {} : { overflow: "hidden" as const };
   return (
     <div
       style={{
@@ -108,50 +131,71 @@ export function OgFuda({ card, width, style }: { card: OgCard; width: number; st
         padding: pad,
         borderRadius: width / 16,
         backgroundImage: MATERIAL[card.rarity] ?? (card.frame ? `linear-gradient(140deg, ${card.frame} 0%, #f7efe0 35%, ${card.frame} 60%, #f7efe0 85%, ${card.frame} 100%)` : MATERIAL.RARE),
-        boxShadow: "0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.4)",
+        // Satori refuse une propriété à undefined : omise sans ombre
+        ...(blur ? { boxShadow: "0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.4)" } : {}),
         ...style,
       }}
     >
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: width / 24, background: OG.washi }}>
-        <div style={{ flex: 1, display: "flex", position: "relative", overflow: "hidden", background: "#e4d9c4" }}>
-          <img src={card.image} alt="" width={width - 2 * pad} height={height - 2 * pad - width * 0.17} style={{ objectFit: "cover", objectPosition: "50% 0%" }} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", ...clip, borderRadius: width / 24, background: OG.washi }}>
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            position: "relative",
+            ...clip,
+            alignItems: "center",
+            justifyContent: "center",
+            background: card.image ? "#e4d9c4" : `radial-gradient(circle at 50% 42%, ${card.frame ?? OG.kin}55, #e4d9c4 72%)`,
+          }}
+        >
+          {card.image ? (
+            <img src={card.image} alt="" width={width - 2 * pad} height={height - 2 * pad - band} style={{ objectFit: "cover", objectPosition: "50% 0%" }} />
+          ) : (
+            <div style={{ display: "flex", fontFamily: FONT.seal, fontSize: width * 0.42, lineHeight: 1, color: card.frame ?? OG.kin, opacity: 0.55 }}>
+              {RARITY_SEAL[card.rarity] ?? "札"}
+            </div>
+          )}
+          {seal && (
+            <div
+              style={{
+                position: "absolute",
+                top: width * 0.04,
+                left: width * 0.04,
+                width: width * 0.16,
+                height: width * 0.16,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: width * 0.03,
+                background: OG.shuButton,
+                color: OG.washi,
+                fontFamily: FONT.seal,
+                fontSize: width * 0.11,
+                ...(blur ? { boxShadow: "0 2px 6px rgba(0,0,0,0.35)" } : {}),
+              }}
+            >
+              {sealKanji ? (RARITY_SEAL[card.rarity] ?? "札") : null}
+            </div>
+          )}
+        </div>
+        {band > 0 && (
           <div
             style={{
-              position: "absolute",
-              top: width * 0.04,
-              left: width * 0.04,
-              width: width * 0.16,
-              height: width * 0.16,
+              height: band,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: width * 0.03,
-              background: OG.shuButton,
-              color: OG.washi,
-              fontFamily: FONT.seal,
-              fontSize: width * 0.11,
-              boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
+              padding: `0 ${pad * 2}px`,
+              color: OG.sumi,
+              fontFamily: FONT.title,
+              fontWeight: 800,
+              fontSize: width * 0.075,
+              borderTop: "1px solid #d9cfbc",
             }}
           >
-            {RARITY_SEAL[card.rarity] ?? "札"}
+            <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{card.name}</span>
           </div>
-        </div>
-        <div
-          style={{
-            height: width * 0.17,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: `0 ${pad * 2}px`,
-            color: OG.sumi,
-            fontFamily: FONT.title,
-            fontWeight: 800,
-            fontSize: width * 0.075,
-            borderTop: "1px solid #d9cfbc",
-          }}
-        >
-          <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{card.name}</span>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -167,116 +211,6 @@ export function FudaFan({ cards }: { cards: OgCard[] }) {
       {middle && <OgFuda card={middle} width={262} style={{ left: 128, top: 92 }} />}
     </div>
   );
-}
-
-/** Avatar rond du joueur dans son cadre (anneau conique en SVG, sceau du cadre en bas), ou l'initiale sur papier. */
-export function OgAvatar({ username, avatar, frame, prestige = 0, size }: { username: string; avatar: string | null; frame: FrameStyle | null; prestige?: number; size: number }) {
-  const ring = Math.round(size / 15);
-  const conic = frame ? parseConic(FRAME_RING[frame]) : null;
-  const inner = conic ? size - 2 * ring - 4 : size;
-  const face = avatar ? (
-    <img src={avatar} alt="" width={inner} height={inner} style={{ borderRadius: inner / 2, objectFit: "cover" }} />
-  ) : (
-    <div
-      style={{
-        width: inner,
-        height: inner,
-        borderRadius: inner / 2,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: OG.surface2,
-        border: `2px solid ${OG.border}`,
-        color: OG.text,
-        fontFamily: FONT.title,
-        fontWeight: 800,
-        fontSize: inner * 0.42,
-      }}
-    >
-      {username.charAt(0).toUpperCase()}
-    </div>
-  );
-  return (
-    <div style={{ position: "relative", width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-      <div style={{ position: "absolute", top: -24, left: -24, width: size + 48, height: size + 48, display: "flex", borderRadius: size, backgroundImage: "radial-gradient(circle, rgba(217,181,86,0.28), transparent 68%)" }} />
-      {conic ? (
-        <img src={svgUri(conicRingSvg(conic, size, ring))} width={size} height={size} alt="" style={{ position: "absolute", top: 0, left: 0 }} />
-      ) : (
-        <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", display: "flex", borderRadius: size / 2, border: `${Math.round(ring / 2)}px solid ${OG.border}` }} />
-      )}
-      <div style={{ display: "flex", padding: 2, borderRadius: size / 2, background: OG.bg }}>{face}</div>
-      {frame && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: -size * 0.04,
-            left: size / 2 - size * 0.09,
-            width: size * 0.18,
-            height: size * 0.18,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: size * 0.03,
-            border: `2px solid ${OG.border}`,
-            background: OG.surface,
-            color: OG.shu,
-            fontFamily: FONT.seal,
-            fontSize: size * 0.11,
-          }}
-        >
-          {FRAME_KANJI[frame]}
-        </div>
-      )}
-      {prestige > 0 && <OgPlate prestige={prestige} size={size} />}
-    </div>
-  );
-}
-
-/** Matières de la plaque du prestige (components/profile/AvatarFrame.tsx, globals.css), en dégradés SVG. */
-const PLATE: Record<PlateMaterial, { edge: string; stops: [number, string][]; vertical?: boolean; num: string }> = {
-  laque: { edge: "#d9b556", stops: [[0, "#332d27"], [1, "#0d0b09"]], vertical: true, num: "#f0d583" },
-  or: { edge: "#6e5012", stops: [[0, "#f8e7aa"], [0.46, "#d9b556"], [1, "#b08a2e"]], num: "#2a1f08" },
-  emeraude: { edge: "#d9b556", stops: [[0, "#062a1c"], [0.22, "#0f5a3a"], [0.4, "#2fae74"], [0.52, "#0c4a30"], [0.68, "#1f8a5a"], [1, "#052317"]], num: "#f6dd8e" },
-  nacre: { edge: "#c9a447", stops: [[0, "#f6ecff"], [0.3, "#cdeee9"], [0.55, "#f8ecc9"], [0.8, "#dcd0ff"], [1, "#d2e6f8"]], num: "#3b2a5c" },
-};
-
-/** Hexagone kikkō de la plaque, en SVG (le moteur des images de partage ne découpe pas en polygone). */
-function plateSvg(material: PlateMaterial, width: number, height: number): string {
-  const m = PLATE[material];
-  const cut = Math.round(height * 0.42);
-  const hexagon = (inset: number) =>
-    `${cut + inset},${inset} ${width - cut - inset},${inset} ${width - inset},${height / 2} ${width - cut - inset},${height - inset} ${cut + inset},${height - inset} ${inset},${height / 2}`;
-  const stops = m.stops.map(([offset, color]) => `<stop offset="${offset}" stop-color="${color}"/>`).join("");
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `<defs><linearGradient id="f" x1="0" y1="0" x2="${m.vertical ? 0 : 1}" y2="1">${stops}</linearGradient></defs>` +
-    `<polygon points="${hexagon(0)}" fill="${m.edge}"/><polygon points="${hexagon(2)}" fill="url(#f)"/></svg>`
-  );
-}
-
-/** Plaque du prestige au-dessus de l'avatar, mêmes matières que components/profile/AvatarFrame.tsx (thème Yoru). */
-function OgPlate({ prestige, size }: { prestige: number; size: number }) {
-  const label = toRoman(prestige);
-  const material = plateMaterial(prestige);
-  const height = Math.round(size * 0.17);
-  const fontSize = size * 0.11;
-  const width = Math.round(label.length * fontSize * 0.72 + height * 1.7);
-  return (
-    <div style={{ position: "absolute", top: -size * 0.07, left: 0, width: "100%", display: "flex", justifyContent: "center" }}>
-      <div style={{ position: "relative", width, height, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <img src={svgUri(plateSvg(material, width, height))} width={width} height={height} alt="" style={{ position: "absolute", top: 0, left: 0 }} />
-        <span style={{ color: PLATE[material].num, fontFamily: FONT.title, fontWeight: 800, fontSize, letterSpacing: "0.05em" }}>{label}</span>
-      </div>
-    </div>
-  );
-}
-
-/** Pseudo dans sa couleur (dégradé clippé au texte) ; sans couleur, le texte Yoru. */
-export function OgName({ name, color, fontSize }: { name: string; color: NameColorStyle | null; fontSize: number }) {
-  const paint: CSSProperties = color
-    ? { backgroundImage: NAME_COLOR_GRADIENT[color], backgroundClip: "text", color: "transparent" }
-    : { color: OG.text };
-  return <div style={{ display: "flex", fontFamily: FONT.heading, fontSize, lineHeight: 1.1, letterSpacing: -1, ...paint }}>{name}</div>;
 }
 
 /** Pastille (chips de l'accueil, code d'invitation). */
