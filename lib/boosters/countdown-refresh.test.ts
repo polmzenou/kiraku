@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COUNTDOWN_MAX_REFRESHES, COUNTDOWN_RETRY_MS, countdownRefreshDue } from "./countdown-refresh";
+import { COUNTDOWN_MAX_REFRESHES, COUNTDOWN_RETRY_MS, STALE_VIEW_MS, countdownRefreshDue, deadlineRetryDelay, viewStaleOnReturn } from "./countdown-refresh";
 
 // Compte à rebours arrivé à zéro : un seul rendu serveur par échéance, puis des essais espacés, trois au plus.
 
@@ -24,5 +24,19 @@ describe("rafraîchissement d'un compte à rebours à zéro", () => {
   it("abandonne après trois essais (le serveur renvoie toujours la même échéance)", () => {
     expect(countdownRefreshDue({ at: now - 60_000, count: COUNTDOWN_MAX_REFRESHES - 1 }, now, true)).toBe(true);
     expect(countdownRefreshDue({ at: now - 60_000, count: COUNTDOWN_MAX_REFRESHES }, now, true)).toBe(false);
+  });
+});
+
+describe("écran qui attend une échéance côté serveur", () => {
+  it("réessaie vite, puis une fois par minute sans jamais s'arrêter", () => {
+    expect([0, 1, 2, 3, 4, 5, 40].map(deadlineRetryDelay)).toEqual([1_500, 5_000, 15_000, 30_000, 60_000, 60_000, 60_000]);
+    expect(deadlineRetryDelay(-3)).toBe(1_500);
+    expect(deadlineRetryDelay(1.7)).toBe(5_000);
+  });
+
+  it("redemande la page au retour sur l'onglet si le rendu a 30 s ou plus", () => {
+    expect(viewStaleOnReturn(now, now + STALE_VIEW_MS - 1)).toBe(false);
+    expect(viewStaleOnReturn(now, now + STALE_VIEW_MS)).toBe(true);
+    expect(viewStaleOnReturn(now, now + 3_600_000)).toBe(true);
   });
 });

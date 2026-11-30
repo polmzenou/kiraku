@@ -4,8 +4,8 @@ import { AnimatePresence, m } from "motion/react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { useClock, useFormatCountdown } from "@/components/boosters/useBoosterClock";
+import { useState, useTransition } from "react";
+import { useClock, useFormatCountdown, useRefreshWhileWaiting } from "@/components/boosters/useBoosterClock";
 import { Fuda } from "@/components/fuda/Fuda";
 import { EMAKI_IMAGE, TRAIL_PATH, TRAIL_STATIONS, trailPointAt, walkedPath } from "@/lib/expedition/trail";
 import { EXPEDITION_OUTCOMES } from "@/lib/expedition/types";
@@ -58,12 +58,9 @@ export function ExpeditionEmaki({ active, serverNow, cooldownHours, reduced }: {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  // Arrivée : le serveur clôt l'expédition au prochain rendu (gains, cartes rendues, rapport)
-  useEffect(() => {
-    if (!arrived) return;
-    const id = setTimeout(() => router.refresh(), 1500);
-    return () => clearTimeout(id);
-  }, [arrived, router]);
+  // Arrivée : le serveur clôt l'expédition au prochain rendu (gains, cartes rendues, rapport). Tant qu'il renvoie
+  // encore l'expédition en route (horloge de l'appareil en avance, clôture retentée), la page est redemandée.
+  useRefreshWhileWaiting(arrived, active.id);
 
   const hours = Math.floor(remaining / 3_600_000);
   const minutes = Math.floor((remaining % 3_600_000) / 60_000);
