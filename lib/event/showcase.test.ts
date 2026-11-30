@@ -14,6 +14,7 @@ import {
   seededOrder,
   showcaseEventPhase,
   voteError,
+  withoutEntryLabel,
 } from "./showcase";
 
 const START = "2026-12-01T18:00:00.000Z";
@@ -128,6 +129,24 @@ describe("photo d'une vitrine libre engagée", () => {
     const hidden = entryFreeView(composition, new Map([["petite", view("petite")]]), false);
     expect(hidden.cards.map((c) => c.cardId)).toEqual(["petite"]);
     expect(hidden.ornaments.map((o) => o.kind)).toEqual(["WASHI"]);
+  });
+
+  it("étiquette retirée par l'équipe : même id ou même texte écartés, le reste gardé tel quel", () => {
+    const stored = JSON.parse(JSON.stringify(entryComposition(composition)));
+    stored.later = { anything: true };
+    // Photographiée avant une retouche (même id, ancien texte), puis la même reposée sous un autre id
+    stored.nodes.push({ kind: "ornament", id: "o9", ornament: "TEXT", style: "text-zen-ai", text: " Vilain ", x: 1000, y: 1000, w: 2000, rot: 0, flip: false });
+    stored.nodes.push({ kind: "ornament", id: "o8", ornament: "SEAL", style: "seal-maru-shu", text: "Vilain", x: 1000, y: 2000, w: 900, rot: 0 });
+    const out = withoutEntryLabel(stored, { id: "o2", text: "Vilain" });
+    expect(out?.removed).toBe(2);
+    expect(out?.value.later).toEqual({ anything: true });
+    expect(out?.value.v).toBe(1);
+    expect((out?.value.nodes as { id?: string; cardId?: string }[]).map((n) => n.id ?? n.cardId)).toEqual(["o1", "petite", "grande", "o8"]);
+    // Relue comme avant, sans l'étiquette
+    expect(parseEntryComposition(out?.value).composition?.nodes.filter((n) => n.kind === "ornament" && n.ornament === "TEXT")).toEqual([]);
+    // Rien à retirer, ou valeur illisible : laissée telle quelle
+    expect(withoutEntryLabel(stored, { id: "absent", text: "Autre chose" })).toBeNull();
+    for (const value of [null, "texte", 42, [], { format: "3x4" }, { format: "3x4", nodes: "x" }]) expect(withoutEntryLabel(value, { id: "o2", text: "Mes reines" })).toBeNull();
   });
 
   it("composition illisible : les cartes de l'entrée en grille, par importance, dans la toile", () => {

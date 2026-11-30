@@ -166,6 +166,31 @@ export function entryFreeView(composition: Composition, views: ReadonlyMap<strin
   return { format: composition.format, cards: ranked, ornaments };
 }
 
+/** Étiquette retirée par l'équipe : l'id de l'ornement et son texte. */
+export type RemovedLabel = { id: string; text: string };
+
+function isRemovedLabel(node: unknown, label: RemovedLabel): boolean {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+  const n = node as Record<string, unknown>;
+  if (n.kind !== "ornament" || n.ornament !== "TEXT") return false;
+  return n.id === label.id || (typeof n.text === "string" && n.text.trim() === label.text.trim());
+}
+
+/**
+ * Composition engagée (valeur brute de la colonne) sans l'étiquette retirée par l'équipe : les nœuds d'étiquette de
+ * même id (photographiés avant une retouche du texte) ou de même texte (reposée sous un autre id) en sortent ; tout le
+ * reste est gardé tel quel, clés inconnues comprises. null si rien ne change, ou si la valeur est illisible (laissée
+ * telle quelle : sa lecture tolérante n'en montre de toute façon aucun ornement).
+ */
+export function withoutEntryLabel(value: unknown, label: RemovedLabel): { value: Record<string, unknown>; removed: number } | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (!Array.isArray(record.nodes)) return null;
+  const kept = record.nodes.filter((n) => !isRemovedLabel(n, label));
+  const removed = record.nodes.length - kept.length;
+  return removed === 0 ? null : { value: { ...record, nodes: kept }, removed };
+}
+
 /**
  * Vitrine libre dont la composition est illisible : ses cartes (par ordre d'importance) rangées en grille dans le format
  * par défaut, avec une ombre, sans ornement. L'entrée reste visible et votable plutôt que vide.
