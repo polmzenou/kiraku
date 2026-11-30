@@ -821,7 +821,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, XR: 2250 },
   "showcase.maxPerPlayer": 6,
   "showcase.themes": THEMES_DEFAULT,
-  "showcase.free.enabled": false, // cachée tant que l'admin ne l'allume pas (après un déploiement du lot 3)
+  "showcase.free.enabled": false, // cachée tant que l'admin ne l'allume pas (quand : deploy/README.md, « Vitrine libre »)
   "showcase.free.formats": [...FREE_FORMATS],
   "showcase.free.maxCards": 20,
   "showcase.free.fullAt": 6, // comme une vitrine de 6 cases remplie

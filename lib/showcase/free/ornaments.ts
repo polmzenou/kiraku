@@ -120,7 +120,7 @@ const sticker = (motif: string): StickerStyle => ({
   minW: 600,
   maxW: 4000,
   defaultW: 1600,
-  // Images pas encore générées (fiche de prompts du lot 0) : « bientôt »
+  // Images pas encore générées : « bientôt » (mise en service : deploy/README.md, « Stickers (plus tard) »)
   ready: false,
   assets: {
     web: `/vitrines/ornaments/sticker/${motif}-v${STICKER_VERSION}.webp`,
