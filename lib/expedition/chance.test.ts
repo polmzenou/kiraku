@@ -11,13 +11,13 @@ const rules = (minRarity: string, base: number, max: number, triumph = 10) => ({
 
 describe("paliers de rareté", () => {
   it("regroupe les raretés de même rang", () => {
-    expect(tierLevels(defs)).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 750, 800]);
+    expect(tierLevels(defs)).toEqual([0, 100, 200, 300, 400, 450, 500, 600, 700, 750, 800]);
     expect(tierOf("MYTHIC", defs)).toBe(tierOf("BR", defs));
     expect(tierOf("AR", defs)).toBe(tierOf("VR", defs));
     expect(tierOf("GOLD", defs)).toBe(tierOf("MR", defs));
     // L'Esprit est seul à son rang, entre Gold/MR et XR
-    expect(tierOf("SR", defs)).toBe(8);
-    expect(tierOf("XR", defs)).toBe(9);
+    expect(tierOf("SR", defs)).toBe(9);
+    expect(tierOf("XR", defs)).toBe(10);
     expect(tierOf("INCONNUE", defs)).toBeNull();
   });
 
@@ -25,10 +25,10 @@ describe("paliers de rareté", () => {
     expect(tierDelta("XR", "GOLD", defs)).toBe(2);
     expect(tierDelta("SR", "GOLD", defs)).toBe(1);
     expect(tierDelta("MR", "GOLD", defs)).toBe(0);
-    expect(tierDelta("COMMON", "XR", defs)).toBe(-9);
+    expect(tierDelta("COMMON", "XR", defs)).toBe(-10);
     expect(tierDelta("INCONNUE", "EPIC", defs)).toBe(Number.NEGATIVE_INFINITY);
     expect(headroom("XR", defs)).toBe(0);
-    expect(headroom("EPIC", defs)).toBe(6);
+    expect(headroom("EPIC", defs)).toBe(7);
   });
 });
 

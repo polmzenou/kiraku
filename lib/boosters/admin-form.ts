@@ -59,7 +59,7 @@ export const boosterTypeFormSchema = z
     featuredRate: z.number().int().min(0).max(10_000),
     featuredPity: z.number().int().min(0).max(10_000),
     /** Sachet de fête : poids propres des raretés d'événement (Noël, Halloween, Pâques) ; vide = aucune carte de fête. */
-    rateOverrides: rateOverridesSchema,
+    rateOverrides: rateOverridesSchema.default({}),
     /** Focus série : œuvres mises en avant (ids AniList). */
     focusSeriesIds: z.array(z.number().int().positive()).max(MAX_FOCUS_SERIES),
     minPoolSize: z.number().int().min(1).max(10_000).nullable(),

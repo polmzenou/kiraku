@@ -46,7 +46,7 @@ beforeEach(() => {
   mocks.staff.mockResolvedValue({ user: { id: "dev", role: "DEV" } });
   mocks.rateLimit.mockResolvedValue({ success: true });
   // Registre complet, variantes comprises : les raretés des échanges ouverts (listings.allowedRarities) y sont vérifiées
-  mocks.rarities.mockResolvedValue(["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"]);
+  mocks.rarities.mockResolvedValue(["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"]);
   storeRows({});
 });
 

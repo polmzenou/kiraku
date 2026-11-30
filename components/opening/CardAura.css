@@ -11,6 +11,9 @@
 .card-aura-fx[data-rarity="RARE"] { --card-aura-color: var(--color-rarity-rare); }
 .card-aura-fx[data-rarity="EPIC"] { --card-aura-color: var(--color-rarity-epic); }
 .card-aura-fx[data-rarity="LEGENDARY"] { --card-aura-color: var(--color-rarity-legendary); }
+.card-aura-fx[data-rarity="NOEL"] { --card-aura-color: var(--color-rarity-noel); }
+.card-aura-fx[data-rarity="HALLOWEEN"] { --card-aura-color: var(--color-rarity-halloween); }
+.card-aura-fx[data-rarity="PAQUES"] { --card-aura-color: var(--color-rarity-paques); }
 .card-aura-fx[data-rarity="MYTHIC"] { --card-aura-color: var(--color-rarity-mythic); }
 .card-aura-fx[data-rarity="AR"] { --card-aura-color: var(--color-rarity-ar); }
 .card-aura-fx[data-rarity="GOLD"] { --card-aura-color: var(--color-rarity-gold); }

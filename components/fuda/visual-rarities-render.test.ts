@@ -17,6 +17,12 @@ const render = (rarity: string, appearance: object = {}, props: object = {}) =>
   renderToStaticMarkup(createElement(Fuda, { card: { ...card, rarity, appearance }, tilt: false, ...props }));
 
 describe("préréglages des raretés visuelles", () => {
+  it.each([["NOEL", "聖"], ["HALLOWEEN", "魔"], ["PAQUES", "卵"]])("rend le cadre et le sceau de %s", (rarity, seal) => {
+    const html = render(rarity);
+    expect(html).toContain(`data-rarity="${rarity}"`);
+    expect(html).toContain(`>${seal}</span>`);
+    expect(html).not.toContain("NaN");
+  });
   it("MR, VR et BR : l'image telle quelle, l'holographie et le sceau kanji", () => {
     for (const [rarity, seal] of [["MR", "漫"], ["VR", "彩"], ["BR", "闇"]]) {
       const html = render(rarity);

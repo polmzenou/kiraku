@@ -1237,6 +1237,12 @@
       "compliance": "Compliance"
     },
     "users": {
+    "copyDelete": "Delete this copy",
+    "copyDeleteConfirm": "This copy will be permanently deleted. The player will be notified. Discoveries and achievements remain. Enter a reason in the player editor.",
+    "copyDeleteAuction": "Auction cancelled (scheduled end: {date}): {amount} Zeni refunded to {name}.",
+    "copyDeleteExpedition": "Removed from expedition {id}, which continues with its original chances and rewards.",
+    "copyDeleteCasino": "The coin flip table will be cancelled.",
+    "copyDeleteShowcases": "Removed from {count} showcase(s).",
       "title": "User management",
       "intro": "Find a player to manage their account, Zeni, cards, boosters and progress. Every change is recorded in the admin log.",
       "search": "Find a player",
@@ -1425,6 +1431,7 @@
         "USER_BANNERPITY": "Featured pity",
         "USER_CARD": "Card collection",
         "USER_COPYHERITAGE": "Copy prestige",
+        "USER_COPYDELETE": "Copy deleted",
         "USER_COPYENGRAVING": "Copy engraving",
         "USER_DISCOVERIES": "Catalog discoveries",
         "USER_SESSIONS": "Session sign-out",
@@ -1438,6 +1445,8 @@
         "USER_NETWORK_AUTO": "Ban following the device"
       },
       "errors": {
+      "COPY_CHANGED": "This copy changed in the meantime. Reload the page and try again.",
+      "COPY_IN_BATTLE": "This copy is in battle. Try again after the battle.",
         "FORBIDDEN": "Access denied: administrator permissions are required.",
         "INVALID": "Invalid values. Check the fields and reason.",
         "RATE_LIMITED": "Too many changes. Wait a minute.",
@@ -4292,6 +4301,7 @@
       "scenario": "End of the pull",
       "hint": "Pick 1, 5 or 10 boosters under the pack. The aurora only shows when the stack holds a Mythic or better. Without a published card, a rarity shows on another card for the test.",
       "scenarios": {
+        "event": "Event",
         "all": "Mythic + AR + Gold",
         "mythic": "Mythic",
         "ar": "AR",
@@ -6937,6 +6947,10 @@
     "offer": "Gift"
   },
   "notifications": {
+    "teamCardRemoved": "The team removed {card} from your collection.",
+    "removedAuction": "The auction was cancelled and the highest bid refunded.",
+    "removedExpedition": "The card left your expedition, which continues with its original chances and rewards.",
+    "removedCasino": "The coin flip table was cancelled.",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",

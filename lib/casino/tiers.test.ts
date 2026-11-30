@@ -27,6 +27,7 @@ describe("paliers", () => {
       { order: 200, rarities: ["RARE"] },
       { order: 300, rarities: ["EPIC"] },
       { order: 400, rarities: ["LEGENDARY"] },
+      { order: 450, rarities: ["HALLOWEEN", "NOEL", "PAQUES"] },
       { order: 500, rarities: ["MYTHIC", "BR"] },
       { order: 600, rarities: ["AR", "VR"] },
       { order: 700, rarities: ["GOLD", "MR"] },

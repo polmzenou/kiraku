@@ -1237,6 +1237,12 @@
       "compliance": "Conformité"
     },
     "users": {
+    "copyDelete": "Supprimer cet exemplaire",
+    "copyDeleteConfirm": "Cet exemplaire sera supprimé définitivement. Le joueur sera prévenu. Les découvertes et succès restent acquis. Renseigne le motif dans la fiche du joueur.",
+    "copyDeleteAuction": "Vente annulée (fin prévue : {date}) : {amount} Zeni rendus à {name}.",
+    "copyDeleteExpedition": "Retirée de l’expédition {id}, qui continue avec ses chances et gains de départ.",
+    "copyDeleteCasino": "La table de pile ou face sera annulée.",
+    "copyDeleteShowcases": "Retirée de {count} vitrine(s).",
       "title": "Gestion des utilisateurs",
       "intro": "Recherche un joueur pour gérer son compte, ses Zeni, ses cartes, ses boosters et sa progression. Chaque modification est tracée dans le journal admin.",
       "search": "Rechercher un joueur",
@@ -1425,6 +1431,7 @@
         "USER_BANNERPITY": "Pitié vedette",
         "USER_CARD": "Collection de cartes",
         "USER_COPYHERITAGE": "Prestige d'un exemplaire",
+        "USER_COPYDELETE": "Suppression d’un exemplaire",
         "USER_COPYENGRAVING": "Gravure d'un exemplaire",
         "USER_DISCOVERIES": "Catalogue découvert",
         "USER_SESSIONS": "Déconnexion des sessions",
@@ -1438,6 +1445,8 @@
         "USER_NETWORK_AUTO": "Ban qui suit l'appareil"
       },
       "errors": {
+      "COPY_CHANGED": "Cet exemplaire a changé entre-temps. Recharge la fiche et réessaie.",
+      "COPY_IN_BATTLE": "Cet exemplaire est en combat. Réessaie après le combat.",
         "FORBIDDEN": "Accès refusé : les droits administrateur sont requis.",
         "INVALID": "Valeurs refusées. Vérifie les champs et le motif.",
         "RATE_LIMITED": "Trop de modifications : attends une minute.",
@@ -4292,6 +4301,7 @@
       "scenario": "Fin du tirage",
       "hint": "Choisis 1, 5 ou 10 boosters sous le sachet. L'aurore n'apparaît que si la pile contient une Mythique ou mieux. Sans carte publiée, une rareté s'affiche sur une autre carte, le temps de l'essai.",
       "scenarios": {
+        "event": "Événement",
         "all": "Mythique + AR + Gold",
         "mythic": "Mythique",
         "ar": "AR",
@@ -6937,6 +6947,10 @@
     "offer": "Offrir"
   },
   "notifications": {
+    "teamCardRemoved": "L’équipe a retiré {card} de ta collection.",
+    "removedAuction": "La vente a été annulée et la meilleure mise remboursée.",
+    "removedExpedition": "La carte a quitté ton expédition, qui continue avec ses chances et ses gains de départ.",
+    "removedCasino": "La table de pile ou face a été annulée.",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# notification non lue} other {# notifications non lues}}",

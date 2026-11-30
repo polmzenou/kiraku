@@ -1,3 +1,4 @@
+import { eventRaritiesOf } from "@/lib/boosters/events";
 // Ouverture atomique de boosters. Le client Prisma est injecté (serveur ou test de concurrence) :
 // pas de server/db.ts ici. Le serveur décide de tout : stock ou prix, tirage, cartes, pitiés.
 import { randomUUID } from "node:crypto";
@@ -59,6 +60,9 @@ export type OpenType = Pick<
 > & {
   /** Poids propres des raretés d'événement : sans eux, une carte d'événement tirée est refusée. */
   rateOverrides?: BoosterTypeView["rateOverrides"];
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  active?: boolean;
 };
 
 export type OpenInput = {
@@ -348,6 +352,8 @@ export async function openBoostersWith(db: PrismaClient, input: OpenInput): Prom
       if (user.bannedAt) throw new OpenError("BANNED");
 
       const now = new Date();
+      // Même un crédit de fête reste soumis à sa période, y compris si l'ouverture attendait un verrou à minuit.
+      if (eventRaritiesOf(type.rateOverrides).length > 0 && (type.active === false || (type.startsAt && now < type.startsAt) || (type.endsAt && now >= type.endsAt))) throw new OpenError("NOT_FOR_SALE");
       // Stock max lu sous le verrou : un rôle Ambassadeur retiré entre-temps ne laisse pas dépasser
       const stockRules = stockRulesFor(rules.stock, user.ambassadorSince !== null);
       const current = computeStock(user.boosterStock, user.boosterAnchor, now, stockRules);

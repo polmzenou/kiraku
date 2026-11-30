@@ -1,13 +1,13 @@
 import "server-only";
 import type { OpeningTestPool } from "@/lib/admin/opening-test";
-import { BASE_RARITIES, VARIANT_RARITIES } from "@/lib/catalog/rarity";
+import { BASE_RARITIES, EVENT_RARITIES, VARIANT_RARITIES } from "@/lib/catalog/rarity";
 import type { BoosterState } from "../boosters/state";
 import { cardViews } from "../boosters/display";
 import { prisma } from "../db";
 
 /** Quelques cartes publiées de chaque rareté pour le banc de test de l'ouverture (lecture seule). */
 export async function openingTestPool(locale: string): Promise<OpeningTestPool> {
-  const rarities = [...BASE_RARITIES, ...VARIANT_RARITIES];
+  const rarities = [...BASE_RARITIES, ...EVENT_RARITIES, ...VARIANT_RARITIES];
   const rows = await Promise.all(
     rarities.map((rarity) =>
       prisma.card.findMany({ where: { status: "PUBLISHED", rarity }, select: { id: true }, orderBy: { publicId: "asc" }, take: 6 }),

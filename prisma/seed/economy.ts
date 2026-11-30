@@ -178,6 +178,7 @@ function sellsAsPack(s: BoosterSeed): boolean {
   if (s.kind === "FORMAT") return true;
   // L'Impérial se vend à l'unité, une fois par jour : pas de pack
   return (
+    !Object.values(s.rateOverrides ?? {}).some((weight) => (weight ?? 0) > 0) &&
     s.usesFreeStock !== false &&
     s.kind !== "STANDARD" &&
     s.kind !== "DROP" &&

@@ -28,6 +28,7 @@ const odds = { COMMON: 1, UNCOMMON: 1, RARE: 1, EPIC: 0.2, LEGENDARY: 0.03, MYTH
 
 function boosterType(over: Partial<BoosterTypeView>): BoosterTypeView {
   return {
+    rateOverrides: {},
     id: "t-shonen",
     slug: "shonen",
     kind: "FILTERED",

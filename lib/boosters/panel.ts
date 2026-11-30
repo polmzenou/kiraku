@@ -1,7 +1,7 @@
 import { EVENT_OF, VARIANT_RARITIES, type EventKind, type Rarity } from "@/lib/catalog/rarity";
 import { eventRaritiesOf } from "./events";
 import { boostersUntilGolden, boostersUntilPity, rarityIndex, type CardPool, type DrawRules, type DuplicateGuard } from "./draw";
-import { atLeastOdds, featuredBoosterChance, type PoolCounts, type RarityOdds } from "./odds";
+import { atLeastOdds, featuredBoosterChance, rarityBoosterChance, type PoolCounts, type RarityOdds } from "./odds";
 import { priceFor, typeDrawRules, type Availability, type BoosterTypeView, type Price } from "./types";
 
 // Ce que la page affiche pour un booster : composition, chances calculées sur son vrai pool,
@@ -65,7 +65,7 @@ export function boosterPanelData(input: {
     featured:
       featuredTotal > 0 && input.featuredCounts
         ? {
-            chance: featuredBoosterChance(rules.rates, slotFloors, {
+            chance: eventOfType(type) ? rarityBoosterChance(rules.rates, slotFloors, eventRaritiesOf(type.rateOverrides), counts) : featuredBoosterChance(rules.rates, slotFloors, {
               rate: type.featuredRate,
               featured: input.featuredCounts,
               counts,
