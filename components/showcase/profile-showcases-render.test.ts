@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import fr from "@/messages/fr.json";
+import type { ShowcaseLayoutId } from "@/lib/showcase/layouts";
 import { SHOWCASE_THEMES } from "@/lib/showcase/theme-registry";
 import { ProfileShowcases, type ShelfShowcase } from "./ProfileShowcases";
 import { ShowcaseBanner } from "./ShowcaseBanner";
@@ -14,15 +15,21 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...props }: { href: string; children: ReactNode }) => createElement("a", { ...props, href }, children),
 }));
 // La scène et le bouton « Afficher » ont leurs propres tests : ici, seulement leur place
-vi.mock("./ShowcaseView", () => ({ ShowcaseView: ({ theme }: { theme: string }) => createElement("div", { className: "vt-stage", "data-theme": theme }, "SCÈNE") }));
+vi.mock("./ShowcaseView", () => ({
+  ShowcaseView: ({ theme, layout }: { theme: string; layout: string }) => createElement("div", { className: "vt-stage", "data-theme": theme, "data-layout": layout }, "SCÈNE"),
+}));
 vi.mock("./MakeMainButton", () => ({ MakeMainButton: () => createElement("button", null, "AFFICHER") }));
 
 const gold: ShelfShowcase = { id: "sc-1", name: "Lumière divine", layout: "PYRAMID", theme: "gold", count: 6 };
 const eclat: ShelfShowcase = { id: "sc-2", name: "Nuées d'or", layout: "FAN", theme: "eclat", count: 5 };
 const plain: ShelfShowcase = { id: "sc-3", name: "Effets", layout: "GRID_3X3", theme: "none", count: 9 };
 
-const render = (showcases: ShelfShowcase[], isOwner: boolean) =>
-  renderToStaticMarkup(createElement(ProfileShowcases, { username: "Tristren", isOwner, showcases, mainCards: [], owned: [], linkBase: isOwner ? "/collection" : "/wiki" }));
+const free: ShelfShowcase = { id: "sc-4", name: "Collage", layout: "FREE", theme: "none", count: 3 };
+
+const render = (showcases: ShelfShowcase[], isOwner: boolean, mainLayout: ShowcaseLayoutId = "GRID_3X2") =>
+  renderToStaticMarkup(
+    createElement(ProfileShowcases, { username: "Tristren", isOwner, showcases, mainCards: [], mainLayout, owned: [], linkBase: isOwner ? "/collection" : "/wiki" }),
+  );
 
 describe("bannière du profil", () => {
   it("montre l'image fixe du décor de la vitrine principale, téléphone et ordinateur", () => {
@@ -72,5 +79,12 @@ describe("section Vitrines du profil", () => {
     expect(items[0]).not.toContain(SHOWCASE_THEMES.eclat.media!.mobile.still);
     expect(items[1]).not.toContain("data-media");
     expect(items[1]).not.toContain("<img");
+  });
+
+  it("vitrine libre : scène dans la grille provisoire reçue, « Libre » au cartel et sur l'étagère", () => {
+    const html = render([free, { ...plain, layout: "FREE" }], true, "GRID_2X2");
+    expect(html).toContain('data-layout="GRID_2X2"');
+    expect(html).toContain("3 cartes · Libre");
+    expect(html).toContain("9 cartes · Libre");
   });
 });

@@ -36,6 +36,7 @@ export async function syncAchievements(userId: string, now = new Date()): Promis
           timeZone: await getSetting("game.timeZone"),
           now,
           loadProfile: () => getProfileStats(userId, []),
+          freeFullAt: await getSetting("showcase.free.fullAt"),
         });
   const progress = evaluateAll(defs, stats, stored, settings.goals);
   const fresh = freshUnlocks(progress);

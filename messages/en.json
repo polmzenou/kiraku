@@ -5531,7 +5531,8 @@
           "CASINO": "won at the casino"
         }
       },
-      "consecrateLater": "At the heritage cap: keep it yourself through one more prestige to be able to consecrate it."
+      "consecrateLater": "At the heritage cap: keep it yourself through one more prestige to be able to consecrate it.",
+      "showcaseLocked": "Unavailable right now"
     },
     "views": {
       "label": "Collection view",
@@ -5646,7 +5647,13 @@
       "hero": "Make featured",
       "selected": "{name} · slot {n}",
       "saving": "Saving…",
-      "saved": "Saved"
+      "saved": "Saved",
+      "selectFree": "{name}: tap to select it, then remove it",
+      "freeHint": "Tap a card to remove it. An added card goes on top of the others.",
+      "toFixedTitle": "Switch to a fixed layout",
+      "toFixedHint": "Pick a fixed layout: you'll confirm before your free composition is erased.",
+      "toFixedConfirm": "Switching to “{layout}” erases your free composition: positions, sizes, mounts and ornaments. Your cards stay, sorted from the biggest to the smallest.",
+      "toFixedYes": "Switch to “{layout}”"
     },
     "errors": {
       "NO_SESSION": "Sign in to edit your showcases.",
@@ -5657,7 +5664,17 @@
       "NOT_FOUND": "This showcase no longer exists.",
       "LIMIT": "You already have the maximum number of showcases.",
       "FULL": "The showcase is full.",
-      "THEME_LOCKED": "This theme isn't unlocked yet."
+      "THEME_LOCKED": "This theme isn't unlocked yet.",
+      "STALE": "Your showcase changed elsewhere in the meantime: reload it before saving.",
+      "CONFIRM": "Going back to a fixed layout erases your free composition: confirm first.",
+      "FREE_DISABLED": "The free showcase isn't available right now.",
+      "FORMAT_LOCKED": "This format isn't offered right now.",
+      "ORNAMENT_LIMIT": "Too many ornaments: remove a few.",
+      "STYLE_LOCKED": "This ornament isn't available yet.",
+      "TEXT_DISABLED": "Text labels are closed right now.",
+      "TEXT_GUEST": "Create your account to write a label.",
+      "TEXT_INVALID": "This label is empty, too long or uses unsupported characters.",
+      "TEXT_BLOCKED": "This label contains a forbidden word."
     },
     "visitor": {
       "inCollection": "{owned} of the {total} cards are in your collection",
@@ -5763,6 +5780,10 @@
       "FRIEZE": {
         "name": "Frieze",
         "description": "Up to 20 cards that scroll by."
+      },
+      "FREE": {
+        "name": "Free",
+        "description": "Place, enlarge and overlap your cards wherever you like."
       }
     },
     "themes": {

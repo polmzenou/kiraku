@@ -5531,7 +5531,8 @@
           "CASINO": "gagnée au casino"
         }
       },
-      "consecrateLater": "Au plafond de l'héritage : garde-la encore un prestige toi-même pour pouvoir la consacrer."
+      "consecrateLater": "Au plafond de l'héritage : garde-la encore un prestige toi-même pour pouvoir la consacrer.",
+      "showcaseLocked": "Indisponible pour le moment"
     },
     "views": {
       "label": "Affichage de la collection",
@@ -5646,7 +5647,13 @@
       "hero": "Vedette",
       "selected": "{name} · case {n}",
       "saving": "Enregistrement…",
-      "saved": "Enregistré"
+      "saved": "Enregistré",
+      "selectFree": "{name} : toucher pour la sélectionner, puis la retirer",
+      "freeHint": "Touche une carte pour la retirer. Une carte ajoutée se place au-dessus des autres.",
+      "toFixedTitle": "Passer à une disposition figée",
+      "toFixedHint": "Choisis une disposition figée : tu confirmeras avant que ta composition libre soit effacée.",
+      "toFixedConfirm": "Passer à « {layout} » efface ta composition libre : places, tailles, montures et ornements. Tes cartes restent, rangées de la plus grande à la plus petite.",
+      "toFixedYes": "Passer à « {layout} »"
     },
     "errors": {
       "NO_SESSION": "Connecte-toi pour modifier tes vitrines.",
@@ -5657,7 +5664,17 @@
       "NOT_FOUND": "Cette vitrine n'existe plus.",
       "LIMIT": "Tu as déjà le nombre maximum de vitrines.",
       "FULL": "La vitrine est pleine.",
-      "THEME_LOCKED": "Ce thème n'est pas encore débloqué."
+      "THEME_LOCKED": "Ce thème n'est pas encore débloqué.",
+      "STALE": "Ta vitrine a changé ailleurs entre-temps : recharge-la avant d'enregistrer.",
+      "CONFIRM": "Repasser à une disposition figée efface ta composition libre : confirme d'abord.",
+      "FREE_DISABLED": "La vitrine libre n'est pas disponible pour le moment.",
+      "FORMAT_LOCKED": "Ce format n'est pas proposé pour le moment.",
+      "ORNAMENT_LIMIT": "Trop d'ornements : retire-en quelques-uns.",
+      "STYLE_LOCKED": "Cet ornement n'est pas encore disponible.",
+      "TEXT_DISABLED": "Les étiquettes de texte sont fermées pour le moment.",
+      "TEXT_GUEST": "Crée ton compte pour écrire une étiquette.",
+      "TEXT_INVALID": "Étiquette vide, trop longue ou avec des caractères non pris en charge.",
+      "TEXT_BLOCKED": "Cette étiquette contient un mot interdit."
     },
     "visitor": {
       "inCollection": "{owned} des {total} cartes sont dans ta collection",
@@ -5763,6 +5780,10 @@
       "FRIEZE": {
         "name": "Frise",
         "description": "Jusqu'à 20 cartes qui défilent au doigt."
+      },
+      "FREE": {
+        "name": "Libre",
+        "description": "Place, agrandis et superpose tes cartes où tu veux."
       }
     },
     "themes": {

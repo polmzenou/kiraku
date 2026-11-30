@@ -28,12 +28,14 @@ import { getPathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { completion } from "@/lib/collection/view";
 import { bypassesProfilePrivacy } from "@/lib/collection/visibility";
+import { slotsView } from "@/lib/showcase/content";
+import { DEFAULT_LAYOUT } from "@/lib/showcase/layouts";
 import { effectiveTheme } from "@/lib/showcase/themes";
 import { displayName, USERNAME_REGEX } from "@/lib/username";
 import { anonymousAccess, findProfileOwner } from "@/server/collection/profile";
 import { loadProfile } from "@/server/collection/profile-page";
 import { getCollectionSummary } from "@/server/collection/queries";
-import { getShowcaseCards, listShowcases } from "@/server/showcase/queries";
+import { getShowcaseContent, listShowcases } from "@/server/showcase/queries";
 import { showcaseFresco } from "@/server/fresco/queries";
 import { getProfileSales, getWishlist } from "@/server/collection/profile-cards";
 import { ownedCardIds } from "@/server/collection/owned";
@@ -127,8 +129,8 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     // Prestige : bandeau et record pour un joueur qui a renaît
     getSetting("prestige.enabled"),
   ]);
-  const [featuredCards, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
-    showcases[0] ? getShowcaseCards(showcases[0].id, owner.id, showcases[0].layout, locale) : [],
+  const [mainContent, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
+    showcases[0] ? getShowcaseContent(showcases[0].id, owner.id, locale) : null,
     // Fresque de la vitrine principale : seulement les fragments du propriétaire, l'image entière une fois complète
     showcaseFresco(owner.id, showcases[0], locale),
     getCollectionSummary(owner.id, values),
@@ -137,6 +139,10 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     access.isOwner && viewer && !viewer.bannedAt ? getIncenseState(owner.id) : null,
     decor.prestige > 0 ? getPrestigeSummary(owner.id) : null,
   ]);
+  // Vitrine principale : ses cases, ou le rendu provisoire d'une vitrine libre (lib/showcase/content.ts) en attendant
+  // son vrai rendu
+  const mainView = mainContent ? slotsView(mainContent) : { layout: DEFAULT_LAYOUT, cards: [] };
+  const featuredCards = mainView.cards;
   const shelf = showcases.map((s, i) => ({
     id: s.id,
     name: s.name ?? tShowcase("untitled", { n: i + 1 }),
@@ -256,6 +262,7 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
         // Les vitrines privées ne quittent jamais le serveur pour un visiteur : la principale seulement
         showcases={access.isOwner ? shelf : shelf.slice(0, 1)}
         mainCards={featuredCards}
+        mainLayout={mainView.layout}
         owned={owned}
         linkBase={access.isOwner ? "/collection" : "/wiki"}
         create={access.isOwner ? <CreateShowcaseButton username={owner.username} count={showcases.length} max={maxShowcases} /> : undefined}

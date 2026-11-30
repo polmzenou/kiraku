@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import type { ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import type { LayoutChoice } from "@/lib/showcase/layouts";
 import { SHOWCASE_THEMES, type ShowcaseThemeId } from "@/lib/showcase/theme-registry";
 
 /** Titre d'une vitrine : nom, nombre de cartes et disposition, pastille du thème, actions. */
@@ -13,7 +13,7 @@ export function ShowcaseHeading({
 }: {
   name: string;
   count: number;
-  layout: ShowcaseLayoutId;
+  layout: LayoutChoice;
   theme: ShowcaseThemeId;
   actions?: ReactNode;
 }) {

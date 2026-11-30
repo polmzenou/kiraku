@@ -26,6 +26,17 @@ const player = { id: "u-akane", username: "Akane", image: null, decor: { frame: 
 const entry: ShowcaseEntryView = {
   id: "e1", player, name: "Nuées d'or", layout: "GRID_3X2", theme: "gold",
   cards: [card("a"), null, card("spoil", true), null, null, null],
+  composition: null,
+};
+// Vitrine libre : ses cartes par ordre d'importance, rendues en grille provisoire tant que le rendu libre manque
+const freeEntry: ShowcaseEntryView = {
+  ...entry, id: "e2", layout: "FREE",
+  cards: [card("a"), card("b"), card("c")].map((c, i) => ({ ...c, position: i + 1 })),
+  composition: {
+    format: "3x4",
+    cards: ["a", "b", "c"].map((id, i) => ({ ...card(id), position: i + 1, x: 2500 + i * 2500, y: 5000, w: 2400 - i * 200, rot: 0, z: i + 1, mount: "shadow" as const })),
+    ornaments: [],
+  },
 };
 
 // Enfants passés en argument de createElement (règle react/no-children-prop) : le type les rend facultatifs
@@ -50,6 +61,15 @@ describe("vitrine de l'event", () => {
     expect(html).not.toContain("rarity-halo");
     expect(html.match(/<img[^>]*data-spoiler/g)).toHaveLength(1);
     expect(html.match(/class="vt-empty"/g)).toHaveLength(4);
+  });
+
+  it("vitrine libre : ses cartes en grille provisoire, sans case vide visible", () => {
+    const html = renderToStaticMarkup(createElement(EntryCard, { entry: freeEntry }));
+    expect(html).toContain('data-kind="grid"');
+    expect(html.match(/class="vt-slot"/g)).toHaveLength(4);
+    expect(html.match(/data-empty="true"/g)).toHaveLength(1);
+    expect(html.match(/class="vt-empty" data-hidden="true"/g)).toHaveLength(1);
+    expect(html).toContain("Nuées d&#x27;or, 3 cartes");
   });
 
   it("vitrine choisie : « Ton vote » et « Retirer mon vote »", () => {

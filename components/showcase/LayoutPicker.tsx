@@ -36,7 +36,8 @@ export function LayoutPicker({
   filled = 0,
   disabled = false,
 }: {
-  value: ShowcaseLayoutId;
+  /** Disposition cochée ; null : aucune (vitrine libre). */
+  value: ShowcaseLayoutId | null;
   onChange: (layout: ShowcaseLayoutId) => void;
   filled?: number;
   disabled?: boolean;

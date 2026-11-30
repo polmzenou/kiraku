@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Fuda } from "@/components/fuda/Fuda";
 import { useRouter } from "@/i18n/navigation";
 import type { CollectionItem, ShowcaseCard } from "@/lib/collection/view";
-import { layoutCapacity, SHOWCASE_LAYOUTS, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import { slotsView } from "@/lib/showcase/content";
+import { FREE_LAYOUT, layoutCapacity, MAX_SHOWCASE_CARDS, SHOWCASE_LAYOUTS, type LayoutChoice, type ShowcaseLayoutId } from "@/lib/showcase/layouts";
 import { SHOWCASE_NAME_MAX } from "@/lib/showcase/name";
 import { addToSlots, fitToCapacity, placeInSlot, slotAtPoint, swapSlots } from "@/lib/showcase/slots";
 import type { ShowcaseThemeId, ThemeChoice } from "@/lib/showcase/theme-registry";
@@ -15,6 +16,7 @@ import {
   deleteShowcaseAction,
   fillShowcaseAction,
   myThemeChoicesAction,
+  removeShowcaseCardAction,
   setShowcaseCardsAction,
   updateShowcaseAction,
   type ShowcaseActionError,
@@ -37,7 +39,7 @@ import { segmentedItemClass, segmentedTrackClass } from "../ui/Segmented";
 import { FrescoPicker } from "./FrescoPicker";
 
 type Slot = ShowcaseCard | null;
-type SheetName = "layout" | "theme" | "more" | "rename" | "delete" | "fresco" | null;
+type SheetName = "layout" | "toFixed" | "theme" | "more" | "rename" | "delete" | "fresco" | null;
 type Status = "idle" | "saving" | "saved" | "error";
 
 const toolButton = "min-h-11 rounded-control border border-border bg-surface-2 px-3 text-sm font-bold disabled:opacity-40";
@@ -49,6 +51,9 @@ const withPositions = (list: readonly Slot[]) => list.map((s, i) => (s ? { ...s,
  * (échange) ; toucher une carte la sélectionne (Changer, Vedette, ← →, Retirer, aussi au clavier).
  * Disposition, thème, remplissage, nom, mise à l'honneur et suppression depuis la barre d'outils.
  * Mise à jour immédiate à l'écran, enregistrement en arrière-plan, retour en arrière si refus.
+ * Vitrine libre (étape 19), en attendant son compositeur : rendu provisoire en grille (lib/showcase/content.ts), ses
+ * cartes par ordre d'importance ; on peut en ajouter (placées par le serveur), en retirer, changer son thème, ou la
+ * repasser à une disposition figée après confirmation (sa composition est alors effacée). Ni glisser, ni cases.
  */
 export function ShowcaseEditor({
   id,
@@ -66,6 +71,7 @@ export function ShowcaseEditor({
   fresco = null,
   frescoFirst = false,
   frescoChoices = null,
+  freeMaxCards = MAX_SHOWCASE_CARDS,
 }: {
   id: string;
   username: string;
@@ -74,11 +80,14 @@ export function ShowcaseEditor({
   name: string | null;
   /** Nom affiché d'une vitrine sans nom (« Vitrine 2 »). */
   untitled: string;
-  layout: ShowcaseLayoutId;
+  layout: LayoutChoice;
   /** Thème affiché (Sans décor s'il n'est plus disponible) et thème enregistré (acquis). */
   theme: ShowcaseThemeId;
   storedTheme: ShowcaseThemeId;
+  /** Cases d'une disposition figée ; cartes par ordre d'importance d'une vitrine libre. */
   cards: Slot[];
+  /** Vitrine libre : cartes au plus (réglage showcase.free.maxCards, jamais moins que celles qu'elle a). */
+  freeMaxCards?: number;
   /** Vitrines du joueur dans l'ordre (la première est la principale). */
   showcaseIds: readonly string[];
   /** Vitrine principale : la seule affichée sur le profil et visible par les autres joueurs. */
@@ -97,7 +106,8 @@ export function ShowcaseEditor({
   const router = useRouter();
   const renameId = useId();
   const [cards, setCards] = useState<Slot[]>(initialCards);
-  const [layout, setLayout] = useState(initialLayout);
+  const [layout, setLayout] = useState<LayoutChoice>(initialLayout);
+  const [toFixed, setToFixed] = useState<ShowcaseLayoutId | null>(null);
   const [theme, setTheme] = useState(initialTheme);
   const [owned, setOwned] = useState(storedTheme);
   const [name, setName] = useState(initialName);
@@ -121,7 +131,10 @@ export function ShowcaseEditor({
   }, [sheet, themes]);
 
   const filled = cards.filter((c) => c !== null).length;
-  const capacity = layoutCapacity(layout);
+  const free = layout === FREE_LAYOUT;
+  // Ce que la scène montre : les cases, ou la grille provisoire d'une vitrine libre
+  const stage = free ? slotsView({ kind: "free", cards: cards.filter((c) => c !== null) }) : { layout, cards };
+  const capacity = free ? Math.max(freeMaxCards, filled) : layoutCapacity(layout);
   const shownIds = new Set(cards.flatMap((c) => (c ? [c.cardId] : [])));
   const displayName = name ?? untitled;
 
@@ -166,8 +179,24 @@ export function ShowcaseEditor({
     setSelected(to);
   };
   const remove = (index: number) => {
-    saveCards(cards.map((c, i) => (i === index ? null : c)));
     setSelected(null);
+    if (!free) {
+      saveCards(cards.map((c, i) => (i === index ? null : c)));
+      return;
+    }
+    // Vitrine libre : la carte quitte la toile, les autres ne bougent pas
+    const card = stage.cards[index];
+    if (!card) return;
+    const next = withPositions(cards.filter((c) => c !== null && c.cardId !== card.cardId));
+    setCards(next);
+    persist(
+      async () => {
+        const res = await removeShowcaseCardAction({ showcaseId: id, cardId: card.cardId });
+        if (res.ok) saved.current.cards = next;
+        return res;
+      },
+      () => setCards(saved.current.cards),
+    );
   };
 
   const pickOne = (item: CollectionItem) => {
@@ -180,6 +209,10 @@ export function ShowcaseEditor({
 
   const addMany = (items: CollectionItem[]) => {
     setPicking(null);
+    if (free) {
+      addFree(items);
+      return;
+    }
     const ids = addToSlots(cards.map((c) => c?.cardId ?? null), items.map((i) => i.cardId));
     if (!ids) {
       setError("FULL");
@@ -198,6 +231,30 @@ export function ShowcaseEditor({
     );
   };
 
+  /** Vitrine libre : le serveur place les cartes ajoutées et renvoie l'ordre d'importance. */
+  const addFree = (items: CollectionItem[]) => {
+    const fresh = items.filter((i) => !shownIds.has(i.cardId));
+    if (fresh.length === 0) return;
+    if (filled + fresh.length > capacity) {
+      setError("FULL");
+      return;
+    }
+    const map = byId(fresh.map((i) => ({ ...i, position: 0 })));
+    setCards(withPositions([...cards, ...fresh.map((i) => map.get(i.cardId)!)]));
+    persist(
+      async () => {
+        const res = await addShowcaseCardsAction({ showcaseId: id, cardIds: fresh.map((i) => i.cardId) });
+        if (res.ok) {
+          const next = withPositions(res.slots.flatMap((cardId) => (cardId && map.has(cardId) ? [map.get(cardId)!] : [])));
+          setCards(next);
+          saved.current.cards = next;
+        }
+        return res;
+      },
+      () => setCards(saved.current.cards),
+    );
+  };
+
   const dropAt = (from: number, point: { x: number; y: number }) => {
     const rects = cells.current.map((el) => {
       const r = el?.getBoundingClientRect();
@@ -209,6 +266,12 @@ export function ShowcaseEditor({
   };
 
   const chooseLayout = (next: ShowcaseLayoutId) => {
+    if (free) {
+      // Destructif : confirmé d'abord
+      setToFixed(next);
+      setSheet("toFixed");
+      return;
+    }
     setSheet(null);
     if (next === layout) return;
     const ids = fitToCapacity(cards.map((c) => c?.cardId ?? null), layoutCapacity(next));
@@ -227,6 +290,27 @@ export function ShowcaseEditor({
         setLayout(saved.current.layout);
         setCards(saved.current.cards);
       },
+    );
+  };
+
+  /** Vitrine libre → disposition figée : la composition s'efface, les cartes reviennent par ordre d'importance. */
+  const convertToFixed = (next: ShowcaseLayoutId) => {
+    setSheet(null);
+    setToFixed(null);
+    setSelected(null);
+    const map = byId();
+    persist(
+      async () => {
+        const res = await updateShowcaseAction({ showcaseId: id, layout: next, confirm: true });
+        if (res.ok) {
+          const nextCards = withPositions(res.slots.map((cardId) => (cardId ? (map.get(cardId) ?? null) : null)));
+          setLayout(next);
+          setCards(nextCards);
+          saved.current = { ...saved.current, layout: next, cards: nextCards };
+        }
+        return res;
+      },
+      () => undefined,
     );
   };
 
@@ -287,11 +371,31 @@ export function ShowcaseEditor({
       router.push(`/u/${username}`);
     });
 
-  const slots: StageSlot[] = cards.map((card, i) => {
+  const slots: StageSlot[] = stage.cards.map((card, i) => {
     if (!editing) {
       return card
-        ? { node: <ShowcaseCardLink card={card} layout={layout} index={i} linkBase="/collection" owned={false} preload={i < 2} />, rarity: card.rarity }
-        : { node: <span aria-hidden="true" className="vt-empty" />, empty: true };
+        ? { node: <ShowcaseCardLink card={card} layout={stage.layout} index={i} linkBase="/collection" owned={false} preload={i < 2} />, rarity: card.rarity }
+        : { node: <span aria-hidden="true" className="vt-empty" data-hidden={free || undefined} />, empty: true };
+    }
+    if (free) {
+      // Grille provisoire d'une vitrine libre : pas de cases à remplir, toucher une carte la sélectionne
+      if (!card) return { node: <span aria-hidden="true" className="vt-empty" data-hidden />, empty: true };
+      const { size, sizes } = cardSizing(stage.layout, i);
+      return {
+        rarity: card.rarity,
+        selected: selected === i,
+        node: (
+          <button
+            type="button"
+            onClick={() => setSelected((s) => (s === i ? null : i))}
+            aria-pressed={selected === i}
+            aria-label={t("editor.selectFree", { name: card.name })}
+            className="block w-full rounded-[7px]"
+          >
+            <Fuda card={card} series={card.series} size={size} sizes={sizes} tilt={false} />
+          </button>
+        ),
+      };
     }
     if (!card) {
       return {
@@ -303,7 +407,7 @@ export function ShowcaseEditor({
         empty: true,
       };
     }
-    const { size, sizes } = cardSizing(layout, i);
+    const { size, sizes } = cardSizing(stage.layout, i);
     return {
       rarity: card.rarity,
       selected: selected === i,
@@ -340,8 +444,8 @@ export function ShowcaseEditor({
     };
   });
 
-  const current = selected !== null ? cards[selected] : null;
-  const hasHero = SHOWCASE_LAYOUTS[layout].heroes.length > 0;
+  const current = selected !== null ? stage.cards[selected] : null;
+  const hasHero = !free && SHOWCASE_LAYOUTS[stage.layout].heroes.length > 0;
 
   return (
     <LazyMotion features={loadDomMax} strict>
@@ -424,7 +528,7 @@ export function ShowcaseEditor({
           </>
         ) : (
           <ShowcaseStage
-            layout={layout}
+            layout={stage.layout}
             theme={theme}
             slots={slots}
             label={t("stageLabel", { name: displayName, count: filled })}
@@ -434,7 +538,16 @@ export function ShowcaseEditor({
           />
         )}
 
-        {editing && current && selected !== null && (
+        {editing && free && current && selected !== null && (
+          <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-surface p-3">
+            <p className="w-full truncate text-sm font-bold">{current.name}</p>
+            <button type="button" className={`${toolButton} text-shu`} onClick={() => remove(selected)}>
+              {t("removeShort")}
+            </button>
+          </div>
+        )}
+
+        {editing && !free && current && selected !== null && (
           <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-surface p-3">
             <p className="w-full text-sm font-bold">{t("editor.selected", { name: current.name, n: selected + 1 })}</p>
             <button type="button" className={toolButton} onClick={() => setPicking({ index: selected })}>
@@ -469,7 +582,7 @@ export function ShowcaseEditor({
           ) : notice ? (
             <span className="text-text-muted">{notice}</span>
           ) : editing ? (
-            <span className="text-text-muted">{status === "saving" ? t("editor.saving") : status === "saved" ? t("editor.saved") : filled === 0 ? t("emptyOwner", { count: capacity }) : t("dragHint")}</span>
+            <span className="text-text-muted">{status === "saving" ? t("editor.saving") : status === "saved" ? t("editor.saved") : filled === 0 ? t("emptyOwner", { count: capacity }) : free ? t("editor.freeHint") : t("dragHint")}</span>
           ) : null}
         </p>
       </div>
@@ -498,9 +611,37 @@ export function ShowcaseEditor({
       )}
 
       {sheet === "layout" && (
-        <Sheet open onClose={() => setSheet(null)} title={t("layoutTitle")} wide>
-          <p className="text-sm text-text-muted">{t("layoutHint")}</p>
-          <LayoutPicker value={layout} onChange={chooseLayout} filled={filled} />
+        <Sheet open onClose={() => setSheet(null)} title={free ? t("editor.toFixedTitle") : t("layoutTitle")} wide>
+          <p className="text-sm text-text-muted">{free ? t("editor.toFixedHint") : t("layoutHint")}</p>
+          <LayoutPicker value={free ? null : stage.layout} onChange={chooseLayout} filled={filled} />
+        </Sheet>
+      )}
+
+      {sheet === "toFixed" && toFixed && (
+        <Sheet
+          open
+          onClose={() => {
+            setSheet(null);
+            setToFixed(null);
+          }}
+          title={t("editor.toFixedTitle")}
+        >
+          <p className="text-sm">{t("editor.toFixedConfirm", { layout: t(`layouts.${toFixed}.name`) })}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              onClick={() => {
+                setSheet(null);
+                setToFixed(null);
+              }}
+              disabled={pending}
+            >
+              {t("editor.cancel")}
+            </Button>
+            <Button type="button" variant="primary" onClick={() => convertToFixed(toFixed)} disabled={pending}>
+              {t("editor.toFixedYes", { layout: t(`layouts.${toFixed}.name`) })}
+            </Button>
+          </div>
         </Sheet>
       )}
 

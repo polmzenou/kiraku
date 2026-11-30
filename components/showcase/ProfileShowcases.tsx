@@ -4,7 +4,7 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Link } from "@/i18n/navigation";
 import type { ShowcaseCard } from "@/lib/collection/view";
-import type { ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import type { LayoutChoice, ShowcaseLayoutId } from "@/lib/showcase/layouts";
 import { SHOWCASE_THEMES, type ShowcaseThemeId } from "@/lib/showcase/theme-registry";
 import type { FrescoView } from "@/lib/fresco/view";
 import { FrescoPlate, useFrescoLabel } from "../fresco/FrescoPlate";
@@ -17,7 +17,7 @@ import "./showcase.css";
 export type ShelfShowcase = {
   id: string;
   name: string;
-  layout: ShowcaseLayoutId;
+  layout: LayoutChoice;
   /** Thème affiché (déjà ramené à Sans décor s'il n'est plus disponible). */
   theme: ShowcaseThemeId;
   count: number;
@@ -60,6 +60,7 @@ export function ProfileShowcases({
   isOwner,
   showcases,
   mainCards,
+  mainLayout,
   owned,
   linkBase,
   create,
@@ -71,6 +72,11 @@ export function ProfileShowcases({
   showcases: readonly ShelfShowcase[];
   /** Cartes de la vitrine principale, case par case. */
   mainCards: readonly (ShowcaseCard | null)[];
+  /**
+   * Disposition de rendu de la vitrine principale : la sienne, ou la grille provisoire d'une vitrine libre
+   * (lib/showcase/content.ts, slotsView) tant que le rendu libre n'est pas là.
+   */
+  mainLayout: ShowcaseLayoutId;
   owned: readonly string[];
   linkBase: "/collection" | "/wiki";
   /** Bouton « Nouvelle vitrine » (propriétaire, sous le maximum). */
@@ -98,7 +104,7 @@ export function ProfileShowcases({
               <>
                 <ShowcaseView
                   name={main.name}
-                  layout={main.layout}
+                  layout={mainLayout}
                   theme={main.theme}
                   cards={mainCards}
                   owned={owned}
@@ -123,7 +129,7 @@ export function ProfileShowcases({
             <>
               <ShowcaseView
                 name={main.name}
-                layout={main.layout}
+                layout={mainLayout}
                 theme={main.theme}
                 cards={mainCards}
                 owned={owned}

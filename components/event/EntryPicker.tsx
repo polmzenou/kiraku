@@ -4,10 +4,10 @@ import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import type { ShowcaseLayoutId } from "@/lib/showcase/layouts";
+import type { LayoutChoice } from "@/lib/showcase/layouts";
 import { enterShowcaseEventAction, withdrawShowcaseEntryAction, type ShowcaseEventResult } from "@/server/actions/showcase-event";
 
-export type PickableShowcase = { id: string; name: string | null; order: number; layout: ShowcaseLayoutId; count: number };
+export type PickableShowcase = { id: string; name: string | null; order: number; layout: LayoutChoice; count: number };
 
 /** Lance une action de l'event et renvoie le message d'erreur traduit (null si tout va bien). */
 function useEventAction() {

@@ -4,10 +4,12 @@
 // L'action a déjà vérifié que l'event est allumé et en cours ; elle transmet l'édition et la phase.
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { isFrozen } from "@/lib/account/deletion";
-import { entrySnapshot, parseEntryCards, voteError, type ShowcaseEventPhase } from "@/lib/event/showcase";
+import { entryComposition, entrySnapshot, parseEntryCards, voteError, type ShowcaseEventPhase } from "@/lib/event/showcase";
+import { fromRows } from "@/lib/showcase/free/model";
+import { FREE_LAYOUT } from "@/lib/showcase/layouts";
 import { effectiveTheme, type ThemesSetting } from "@/lib/showcase/themes";
 import { writeAdminLog } from "../admin/log";
-import { storedLayout } from "../showcase/core";
+import { storedFormat, storedLayout } from "../showcase/core";
 
 export type ShowcaseEventErrorCode =
   | "NO_USER"
@@ -60,8 +62,13 @@ export async function enterShowcaseEventWith(
           id: true,
           name: true,
           layout: true,
+          format: true,
           theme: true,
-          items: { where: { userCard: { ownerId: input.userId } }, select: { position: true, userCard: { select: { cardId: true } } } },
+          items: {
+            where: { userCard: { ownerId: input.userId } },
+            select: { position: true, x: true, y: true, w: true, rot: true, z: true, mount: true, userCard: { select: { cardId: true } } },
+          },
+          ornaments: { select: { id: true, kind: true, style: true, text: true, x: true, y: true, w: true, rot: true, z: true, flip: true } },
         },
       });
       if (!showcase) throw new ShowcaseEventError("NOT_FOUND");
@@ -72,6 +79,17 @@ export async function enterShowcaseEventWith(
         input.minCards,
       );
       if (!snapshot.ok) throw new ShowcaseEventError(snapshot.error);
+      // Vitrine libre : sa composition (cartes encore à lui, ornements), à côté des cartes par ordre d'importance
+      const composition =
+        layout === FREE_LAYOUT
+          ? entryComposition(
+              fromRows(
+                storedFormat(showcase.format),
+                showcase.items.map((i) => ({ ...i, cardId: i.userCard.cardId })),
+                showcase.ornaments,
+              ).composition,
+            )
+          : null;
       const existing = await tx.showcaseEventEntry.findUnique({ where: { edition_userId: { edition: input.edition, userId: input.userId } }, select: { id: true } });
       if (existing) throw new ShowcaseEventError("ALREADY_ENTERED");
       const entry = await tx.showcaseEventEntry.create({
@@ -83,6 +101,7 @@ export async function enterShowcaseEventWith(
           layout,
           theme: effectiveTheme(showcase.theme, input.themes),
           cards: snapshot.cards,
+          ...(composition ? { composition } : {}),
         },
         select: { id: true },
       });
@@ -162,7 +181,7 @@ export async function removeShowcaseEntryByAdminWith(db: Db, input: { adminId: s
   await db.$transaction(async (tx) => {
     const entry = await tx.showcaseEventEntry.findUnique({
       where: { id: input.entryId },
-      select: { id: true, edition: true, userId: true, name: true, layout: true, theme: true, cards: true, createdAt: true, _count: { select: { votes: true } } },
+      select: { id: true, edition: true, userId: true, name: true, layout: true, theme: true, cards: true, composition: true, createdAt: true, _count: { select: { votes: true } } },
     });
     if (!entry) throw new ShowcaseEventError("NOT_FOUND");
     await tx.showcaseEventEntry.delete({ where: { id: entry.id } });
@@ -178,6 +197,8 @@ export async function removeShowcaseEntryByAdminWith(db: Db, input: { adminId: s
         layout: entry.layout,
         theme: entry.theme,
         cards: parseEntryCards(entry.cards),
+        // Vitrine libre : la composition telle qu'engagée (ses étiquettes, retirées du journal à l'anonymisation)
+        ...(entry.composition !== null ? { composition: entry.composition } : {}),
         votes: entry._count.votes,
         createdAt: entry.createdAt.toISOString(),
       },

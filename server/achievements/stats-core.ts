@@ -9,7 +9,7 @@ import { BOARD_TIERS } from "@/lib/battle/tiers";
 import { missionsShown } from "@/lib/economy/mission-rotation";
 import { SPEND_REASONS } from "@/lib/economy/missions";
 import type { ProfileStats } from "@/lib/profile/conditions";
-import { isLayoutId, layoutCapacity } from "@/lib/showcase/layouts";
+import { FREE_LAYOUT, isLayoutId, layoutCapacity } from "@/lib/showcase/layouts";
 import { installedReferralWhere } from "../referral/installed";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -20,6 +20,8 @@ export type StatsContext = {
   now: Date;
   /** Statistiques du profil (server/profile/progress.ts), chargées seulement si une métrique en a besoin. */
   loadProfile: () => Promise<ProfileStats>;
+  /** Cartes qui font une vitrine libre « pleine » (réglage showcase.free.fullAt). */
+  freeFullAt: number;
 };
 
 const DAY_MS = 86_400_000;
@@ -341,7 +343,10 @@ export async function getAchievementStatsWith(db: Db, userId: string, needed: Re
   if (want("SHOWCASES_FULL")) {
     tasks.push(
       db.showcase.findMany({ where: { userId }, select: { layout: true, _count: { select: { items: true } } } }).then((rows) => {
-        set("SHOWCASES_FULL", rows.filter((s) => isLayoutId(s.layout) && s._count.items >= layoutCapacity(s.layout)).length);
+        // Disposition figée : toutes ses cases ; vitrine libre : au moins showcase.free.fullAt cartes (elle n'a pas de cases)
+        const full = (s: (typeof rows)[number]) =>
+          s.layout === FREE_LAYOUT ? s._count.items >= ctx.freeFullAt : isLayoutId(s.layout) && s._count.items >= layoutCapacity(s.layout);
+        set("SHOWCASES_FULL", rows.filter(full).length);
       }),
     );
   }

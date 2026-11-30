@@ -1,9 +1,12 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
-import { entrySlots, parseEntryCards, rankEntries, showcaseEventPhase } from "@/lib/event/showcase";
+import type { CardView } from "@/lib/boosters/view";
+import { entryFreeView, entrySlots, parseEntryCards, parseEntryComposition, rankEntries, showcaseEventPhase, type EntryCompositionRead } from "@/lib/event/showcase";
 import type { EntryResult, EventPlayer, PodiumEntry, ShowcaseEntryView, ShowcaseEventState } from "@/lib/event/view";
 import { decorFromRelations } from "@/lib/profile/decor";
+import type { FreeComposition } from "@/lib/showcase/content";
+import { FREE_LAYOUT } from "@/lib/showcase/layouts";
 import { effectiveTheme } from "@/lib/showcase/themes";
 import { cardViews } from "../boosters/display";
 import { prisma } from "../db";
@@ -47,18 +50,35 @@ function playerOf(user: Prisma.UserGetPayload<{ select: typeof playerSelect }>):
   return { id: user.id, username: user.username, image: user.image, decor: decorFromRelations(user) };
 }
 
+/**
+ * Composition d'une vitrine libre engagée, en vues de cartes : lue avec tolérance (parseEntryComposition) ; un échec
+ * est journalisé et l'entrée se montre avec ses seules cartes, sans composition, plutôt que vide. Étiquettes retirées
+ * si l'admin les a coupées.
+ */
+function entryFreeComposition(entryId: string, read: EntryCompositionRead, views: ReadonlyMap<string, CardView>, showText: boolean): FreeComposition | null {
+  if (read.error) console.warn(`[event vitrines] composition de l'inscription ${entryId} : ${read.error}`);
+  return read.composition ? entryFreeView(read.composition, views, showText) : null;
+}
+
 /** Vitrines engagées, dans l'ordre des ids demandés ; les cartes sont relues dans le catalogue (spoil compris). */
 export async function getEntries(ids: readonly string[], locale: string): Promise<ShowcaseEntryView[]> {
   if (ids.length === 0) return [];
-  const [rows, themes] = await Promise.all([
+  const [rows, themes, showText] = await Promise.all([
     prisma.showcaseEventEntry.findMany({
       where: { id: { in: [...ids] } },
-      select: { id: true, name: true, layout: true, theme: true, cards: true, user: { select: playerSelect } },
+      select: { id: true, name: true, layout: true, theme: true, cards: true, composition: true, user: { select: playerSelect } },
     }),
     getSetting("showcase.themes"),
+    getSetting("showcase.free.text.enabled"),
   ]);
-  const parsed = rows.map((r) => ({ ...r, layout: storedLayout(r.layout), cards: parseEntryCards(r.cards) }));
-  const views = await cardViews(parsed.flatMap((r) => r.cards.map((c) => c.cardId)), locale);
+  const parsed = rows.map((r) => {
+    const layout = storedLayout(r.layout);
+    return { ...r, layout, cards: parseEntryCards(r.cards), composition: layout === FREE_LAYOUT ? parseEntryComposition(r.composition) : null };
+  });
+  const views = await cardViews(
+    parsed.flatMap((r) => [...r.cards.map((c) => c.cardId), ...(r.composition?.composition?.nodes ?? []).flatMap((n) => (n.kind === "card" ? [n.cardId] : []))]),
+    locale,
+  );
   const byId = new Map(
     parsed.map((r) => [
       r.id,
@@ -69,6 +89,7 @@ export async function getEntries(ids: readonly string[], locale: string): Promis
         layout: r.layout,
         theme: effectiveTheme(r.theme, themes),
         cards: entrySlots(r.cards, r.layout, (cardId) => views.get(cardId)).map((card, i) => (card ? { ...card, position: i + 1 } : null)),
+        composition: r.composition ? entryFreeComposition(r.id, r.composition, views, showText) : null,
       } satisfies ShowcaseEntryView,
     ]),
   );

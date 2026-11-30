@@ -12,6 +12,8 @@ import { ShowcaseView } from "@/components/showcase/ShowcaseView";
 import { VisitorShowcaseBar } from "@/components/showcase/VisitorShowcaseBar";
 import { getPathname, Link, redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { slotsView } from "@/lib/showcase/content";
+import { FREE_LAYOUT } from "@/lib/showcase/layouts";
 import { isThemeId } from "@/lib/showcase/theme-registry";
 import { effectiveTheme } from "@/lib/showcase/themes";
 import { displayName, USERNAME_REGEX } from "@/lib/username";
@@ -19,7 +21,7 @@ import { accessFor, anonymousAccess, findProfileOwner } from "@/server/collectio
 import { loadProfile } from "@/server/collection/profile-page";
 import { ownedCardIds } from "@/server/collection/owned";
 import { getSetting } from "@/server/settings";
-import { getShowcaseCards, listShowcases } from "@/server/showcase/queries";
+import { getShowcaseContent, listShowcases } from "@/server/showcase/queries";
 import { hasPublishedFresco, playerFrescoes, showcaseFresco } from "@/server/fresco/queries";
 import { FrescoPlate } from "@/components/fresco/FrescoPlate";
 import { FrescoStage } from "@/components/fresco/FrescoStage";
@@ -68,15 +70,21 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
   // Seule la vitrine principale (la première) est publique ; les autres n'existent que pour leur propriétaire
   if (index < 0 || (index !== 0 && !access.isOwner)) notFound();
   const current = showcases[index];
-  const [t, tAccount, tFresco, cards, fresco, frescoOn] = await Promise.all([
+  const [t, tAccount, tFresco, content, fresco, frescoOn, freeMaxCards] = await Promise.all([
     getTranslations("showcase"),
     getTranslations("account"),
     getTranslations("fresco"),
-    getShowcaseCards(current.id, owner.id, current.layout, locale),
+    getShowcaseContent(current.id, owner.id, locale),
     // Fragments du propriétaire seulement ; l'image entière une fois la fresque complète
     showcaseFresco(owner.id, current, locale),
     hasPublishedFresco(),
+    current.layout === FREE_LAYOUT && access.isOwner ? getSetting("showcase.free.maxCards") : undefined,
   ]);
+  if (!content) notFound();
+  // Cases à rendre : celles de la disposition, ou la grille provisoire d'une vitrine libre (lib/showcase/content.ts)
+  // en attendant son vrai rendu
+  const view = slotsView(content);
+  const cards = view.cards;
   // Choix de la fresque (propriétaire) : rien tant qu'aucune fresque n'est publiée
   const frescoChoices = access.isOwner && frescoOn ? await playerFrescoes(owner.id, locale) : null;
   const frescoLabel = (view: NonNullable<typeof fresco>["view"]) => {
@@ -129,7 +137,9 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
           layout={current.layout}
           theme={theme}
           storedTheme={isThemeId(current.theme) ? current.theme : "none"}
-          cards={cards}
+          // Vitrine libre : ses cartes par ordre d'importance (l'éditeur en fait sa grille provisoire)
+          cards={content.cards}
+          {...(freeMaxCards === undefined ? {} : { freeMaxCards })}
           showcaseIds={showcases.map((s) => s.id)}
           isMain={index === 0}
           startEditing={query.modifier === "1"}
@@ -156,7 +166,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
                 <>
                   <ShowcaseView
                     name={nameOf(index)}
-                    layout={current.layout}
+                    layout={view.layout}
                     theme={theme}
                     cards={cards}
                     owned={owned}
@@ -178,7 +188,7 @@ export default async function ShowcasePage({ params, searchParams }: PageProps<"
             <>
               <ShowcaseView
                 name={nameOf(index)}
-                layout={current.layout}
+                layout={view.layout}
                 theme={theme}
                 cards={cards}
                 owned={owned}
