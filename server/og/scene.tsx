@@ -90,10 +90,37 @@ const MATERIAL: Record<string, string> = {
   RARE: "linear-gradient(140deg, #1e3557 0%, #557ca5 40%, #a9c2e2 60%, #2a4a78 100%)",
 };
 
-/** Fuda papier : cadre de rareté, illustration, sceau kanji, nom en Shippori. */
-export function OgFuda({ card, width, style }: { card: OgCard; width: number; style?: CSSProperties }) {
+/** Largeurs (px) d'une fuda compacte au-dessous desquelles son sceau perd son kanji (illisible), puis disparaît. */
+const SEAL_KANJI_MIN_WIDTH = 140;
+const SEAL_MIN_WIDTH = 64;
+
+/**
+ * Fuda papier : cadre de rareté, illustration, sceau kanji, nom en Shippori. Sans illustration (`image` null) : le
+ * papier et le kanji de la rareté en filigrane. `compact` (petites cartes d'une vitrine, dessinées par dizaines) : sans
+ * bandeau du nom ni découpe arrondie du papier, l'illustration occupe tout le papier ; son sceau perd son kanji, puis
+ * disparaît, quand la carte rapetisse. `blur` faux : ni ombre floue sous la carte ni sous son sceau. Le moteur SVG de
+ * next/og recalcule chaque découpe, ombre floue et kanji au pinceau : sans ces économies, l'image d'une vitrine de
+ * 20 cartes prenait 5 s au lieu d'une demi-seconde.
+ */
+export function OgFuda({
+  card,
+  width,
+  style,
+  compact = false,
+  blur = true,
+}: {
+  card: Omit<OgCard, "image"> & { image: string | null };
+  width: number;
+  style?: CSSProperties;
+  compact?: boolean;
+  blur?: boolean;
+}) {
   const height = Math.round(width * 1.4);
-  const pad = Math.round(width / 30);
+  const pad = Math.max(1, Math.round(width / 30));
+  const band = compact ? 0 : width * 0.17;
+  const seal = !compact || width >= SEAL_MIN_WIDTH;
+  const sealKanji = !compact || width >= SEAL_KANJI_MIN_WIDTH;
+  const clip = compact ? {} : { overflow: "hidden" as const };
   return (
     <div
       style={{
@@ -104,50 +131,71 @@ export function OgFuda({ card, width, style }: { card: OgCard; width: number; st
         padding: pad,
         borderRadius: width / 16,
         backgroundImage: MATERIAL[card.rarity] ?? (card.frame ? `linear-gradient(140deg, ${card.frame} 0%, #f7efe0 35%, ${card.frame} 60%, #f7efe0 85%, ${card.frame} 100%)` : MATERIAL.RARE),
-        boxShadow: "0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.4)",
+        // Satori refuse une propriété à undefined : omise sans ombre
+        ...(blur ? { boxShadow: "0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,0,0,0.4)" } : {}),
         ...style,
       }}
     >
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: width / 24, background: OG.washi }}>
-        <div style={{ flex: 1, display: "flex", position: "relative", overflow: "hidden", background: "#e4d9c4" }}>
-          <img src={card.image} alt="" width={width - 2 * pad} height={height - 2 * pad - width * 0.17} style={{ objectFit: "cover", objectPosition: "50% 0%" }} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", ...clip, borderRadius: width / 24, background: OG.washi }}>
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            position: "relative",
+            ...clip,
+            alignItems: "center",
+            justifyContent: "center",
+            background: card.image ? "#e4d9c4" : `radial-gradient(circle at 50% 42%, ${card.frame ?? OG.kin}55, #e4d9c4 72%)`,
+          }}
+        >
+          {card.image ? (
+            <img src={card.image} alt="" width={width - 2 * pad} height={height - 2 * pad - band} style={{ objectFit: "cover", objectPosition: "50% 0%" }} />
+          ) : (
+            <div style={{ display: "flex", fontFamily: FONT.seal, fontSize: width * 0.42, lineHeight: 1, color: card.frame ?? OG.kin, opacity: 0.55 }}>
+              {RARITY_SEAL[card.rarity] ?? "札"}
+            </div>
+          )}
+          {seal && (
+            <div
+              style={{
+                position: "absolute",
+                top: width * 0.04,
+                left: width * 0.04,
+                width: width * 0.16,
+                height: width * 0.16,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRadius: width * 0.03,
+                background: OG.shuButton,
+                color: OG.washi,
+                fontFamily: FONT.seal,
+                fontSize: width * 0.11,
+                ...(blur ? { boxShadow: "0 2px 6px rgba(0,0,0,0.35)" } : {}),
+              }}
+            >
+              {sealKanji ? (RARITY_SEAL[card.rarity] ?? "札") : null}
+            </div>
+          )}
+        </div>
+        {band > 0 && (
           <div
             style={{
-              position: "absolute",
-              top: width * 0.04,
-              left: width * 0.04,
-              width: width * 0.16,
-              height: width * 0.16,
+              height: band,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: width * 0.03,
-              background: OG.shuButton,
-              color: OG.washi,
-              fontFamily: FONT.seal,
-              fontSize: width * 0.11,
-              boxShadow: "0 2px 6px rgba(0,0,0,0.35)",
+              padding: `0 ${pad * 2}px`,
+              color: OG.sumi,
+              fontFamily: FONT.title,
+              fontWeight: 800,
+              fontSize: width * 0.075,
+              borderTop: "1px solid #d9cfbc",
             }}
           >
-            {RARITY_SEAL[card.rarity] ?? "札"}
+            <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{card.name}</span>
           </div>
-        </div>
-        <div
-          style={{
-            height: width * 0.17,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: `0 ${pad * 2}px`,
-            color: OG.sumi,
-            fontFamily: FONT.title,
-            fontWeight: 800,
-            fontSize: width * 0.075,
-            borderTop: "1px solid #d9cfbc",
-          }}
-        >
-          <span style={{ overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{card.name}</span>
-        </div>
+        )}
       </div>
     </div>
   );
