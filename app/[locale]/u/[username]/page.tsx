@@ -46,6 +46,8 @@ import type { Badge } from "@/lib/profile/conditions";
 import { getIncenseState } from "@/server/boosters/incense";
 import { isStaff, presenceOf } from "@/lib/social/presence";
 import { wrappedTeaser } from "@/server/wrapped/queries";
+import { imagePreview } from "@/lib/seo/open-graph";
+import { showcaseShareImage } from "@/server/og/showcase-data";
 import { referralPreview } from "@/server/referral/preview";
 import { ProfileReferralTree } from "@/components/profile/ReferralTree";
 import { EnnichiTitles } from "@/components/ennichi/EnnichiTitles";
@@ -68,13 +70,16 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[lo
   const href = `/u/${owner.username}`;
   const title = t("metaTitle", { name });
   const description = t("metaDescription", { name });
+  // Image de la vitrine principale (profil public d'un joueur inscrit), même pour un lien avec le code d'un parrain
+  const main = followable ? (await listShowcases(owner.id))[0] : undefined;
+  const image = main ? await showcaseShareImage(main.id, locale, title) : null;
   return {
     title,
     description,
     robots: { index: false, follow: followable },
     alternates: { canonical: getPathname({ href, locale }) },
-    // Lien partagé avec le code d'un parrain : aperçu de l'invitation
-    ...(await referralPreview(sp.ref, locale, title, description)),
+    // Sans image de vitrine, lien partagé avec le code d'un parrain : aperçu de l'invitation
+    ...(image ? imagePreview(locale, title, description, image) : await referralPreview(sp.ref, locale, title, description)),
   };
 }
 

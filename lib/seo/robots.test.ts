@@ -42,6 +42,12 @@ describe("robots.txt", () => {
     }
   });
 
+  it("laisse les images de partage des vitrines, avec leur empreinte (?v=…&k=…)", () => {
+    for (const url of ["/og-image/vitrine/cmabc123?v=2&k=Xy_9-AbCdEf01234", "/en/og-image/vitrine/cmabc123?v=2&k=Xy_9-AbCdEf01234"]) {
+      expect(allowed(all, url)).toBe(true);
+    }
+  });
+
   it("ne cite jamais Googlebot ni Bingbot parmi les robots refusés", () => {
     expect(AI_CRAWLERS).not.toContain("Googlebot");
     expect(AI_CRAWLERS).not.toContain("Bingbot");

@@ -27,6 +27,8 @@ import { FrescoPlate } from "@/components/fresco/FrescoPlate";
 import { FrescoStage } from "@/components/fresco/FrescoStage";
 import { ShowcaseViewSwitch } from "@/components/showcase/ShowcaseViewSwitch";
 import { frescoProgress } from "@/lib/fresco/view";
+import { imagePreview } from "@/lib/seo/open-graph";
+import { showcaseShareImage } from "@/server/og/showcase-data";
 import { referralPreview } from "@/server/referral/preview";
 import { getCurrentUser } from "@/server/user";
 
@@ -47,14 +49,18 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[lo
   const showcaseName = showcases[index].name ?? t("untitled", { n: index + 1 });
   const title = t("metaTitle", { name: showcaseName, owner: name });
   const description = t("metaDescription", { name: showcaseName, owner: name, count: showcases[index].count });
+  const followable = !owner.isGuest && anonymousAccess(owner).profile;
+  // Image de la vitrine (vitrine principale du profil public d'un joueur inscrit), même pour un lien avec le code d'un
+  // parrain ; vérifiée de nouveau par showcaseShareImage, comme par la route de l'image
+  const image = followable ? await showcaseShareImage(id, locale, title) : null;
   return {
     title,
     description,
     // Comme le profil : jamais indexée, liens suivis seulement s'il est public pour tous
-    robots: { index: false, follow: !owner.isGuest && anonymousAccess(owner).profile },
+    robots: { index: false, follow: followable },
     alternates: { canonical: getPathname({ href: `/u/${owner.username}/vitrines/${id}`, locale }) },
-    // Lien partagé avec le code d'un parrain : aperçu de l'invitation
-    ...(await referralPreview(sp.ref, locale, title, description)),
+    // Sans image de vitrine, lien partagé avec le code d'un parrain : aperçu de l'invitation
+    ...(image ? imagePreview(locale, title, description, image) : await referralPreview(sp.ref, locale, title, description)),
   };
 }
 

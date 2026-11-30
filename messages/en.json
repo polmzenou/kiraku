@@ -6369,7 +6369,11 @@
     "makeMainShort": "Show",
     "mainBadge": "Shown on your profile: everyone can see it",
     "privateBadge": "Private: only you can see it",
-    "capacityUpTo": "up to {count}"
+    "capacityUpTo": "up to {count}",
+    "og": {
+      "by": "{owner}'s showcase",
+      "cards": "{count, plural, one {# card} other {# cards}}"
+    }
   },
   "event": {
     "title": "Showcase event",

@@ -6369,7 +6369,11 @@
     "makeMainShort": "Afficher",
     "mainBadge": "Affichée sur ton profil : tout le monde la voit",
     "privateBadge": "Privée : visible par toi seul",
-    "capacityUpTo": "jusqu'à {count}"
+    "capacityUpTo": "jusqu'à {count}",
+    "og": {
+      "by": "Vitrine de {owner}",
+      "cards": "{count, plural, one {# carte} other {# cartes}}"
+    }
   },
   "event": {
     "title": "Event vitrines",
