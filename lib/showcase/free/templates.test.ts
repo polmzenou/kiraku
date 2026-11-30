@@ -114,7 +114,8 @@ describe("modèles : les 16 dispositions en géométrie libre", () => {
 describe("vitrine figée convertie en composition libre", () => {
   it("chaque carte à sa position, cases vides sautées, monture du décor, vedette au rouleau", () => {
     const comp = layoutToComposition("FEATURED_4", "3x4", ["a", null, "b", "c", null], "tokonoma");
-    const places = layoutToFree("FEATURED_4", "3x4", 5);
+    // Places calculées avec les montures du décor (rouleau de la vedette, étagères)
+    const places = layoutToFree("FEATURED_4", "3x4", 5, 0, (hero) => (hero ? "kakejiku" : "shelf"));
     expect(comp.format).toBe("3x4");
     expect(comp.nodes.map((n) => (n.kind === "card" ? [n.cardId, n.x, n.y, n.w, n.mount] : null))).toEqual([
       ["a", places[0].x, places[0].y, places[0].w, "kakejiku"],

@@ -3,18 +3,23 @@
 // avec le calcul de gridFit (colonnes égales, écart vertical 1,4 fois l'horizontal, carte centrée dans sa rangée
 // comme `align-items: center`) : zones mobiles en portrait et en carré, zones du bureau en paysage. L'Éventail
 // tourne ses cartes autour de leur pied comme le CSS ; la Frise devient une grille rangée. Au-delà de la capacité
-// d'une disposition, les cartes en trop sont placées par placement.ts, au-dessus.
-import { gridFit, SHOWCASE_LAYOUTS, type FanLayout, type GridLayout, type LayoutGrid, type ShowcaseLayoutId } from "../layouts";
+// d'une disposition, les cartes en trop sont placées par placement.ts, au-dessus. Les montures comptent : chaque
+// zone contient la carte et sa monture (mounted.ts), rien n'est coupé par la toile ni ne déborde sur la zone voisine.
+import { SHOWCASE_LAYOUTS, type FanLayout, type GridLayout, type LayoutGrid, type ShowcaseLayoutId } from "../layouts";
 import type { ShowcaseThemeId } from "../theme-registry";
 import { arrangeGrid, fitToCanvas, type Slot } from "./arrange";
 import { canvasIso, CARD_RATIO, FORMAT_DEFS, formatRatio, maxCardWidth, type FreeFormat } from "./formats";
 import { rotate, type Box } from "./geometry";
 import { settle, type Composition, type FreeCardNode } from "./model";
-import { defaultMount } from "./ornaments";
+import { cardInMounted, mountedSize, mountMargins, type Margins } from "./mounted";
+import { defaultMount, type MountId } from "./ornaments";
 import { placeNewCards } from "./placement";
 
 /** Place d'une carte d'un modèle : pb, plan relatif (plus grand = devant) et vedette de la disposition. */
 export type TemplateSlot = Slot & { hero: boolean };
+
+/** Monture d'une carte d'un modèle selon qu'elle est vedette ou non (celle du décor : defaultMount). */
+export type MountOf = (hero: boolean) => MountId;
 
 /** Marge des modèles autour de la toile, en pb de la largeur. */
 export const TEMPLATE_MARGIN = 300;
@@ -35,34 +40,53 @@ function areasOf(grid: LayoutGrid): Map<string, Area> {
   return out;
 }
 
-/** Cartes d'une grille (boîtes isotropes), dans l'ordre des positions, la grille centrée dans la toile. */
-function gridBoxes(def: GridLayout, format: FreeFormat): Box[] {
+/**
+ * Cartes d'une grille (boîtes isotropes), dans l'ordre des positions, la grille la plus grande qui tient dans la toile,
+ * centrée. Chaque zone contient la carte et sa monture (`margins` de la case i) : la carte prend la largeur de la zone
+ * moins les marges de côté ; la hauteur d'une rangée est celle de sa plus haute carte montée d'une seule rangée ; une
+ * carte sur plusieurs rangées rétrécit si sa monture ne tient pas dans leur hauteur. Sans monture, c'est le calcul de
+ * gridFit (vitrine figée).
+ */
+function gridBoxes(def: GridLayout, format: FreeFormat, margins: (index: number) => Margins): Box[] {
   const grid = FORMAT_DEFS[format].orientation === "landscape" ? def.desktop : def.mobile;
   const { w: W, h: H } = canvasIso(format);
-  const fit = gridFit(grid, def.heroes);
-  // Hauteur h = a·largeur + k·écart, écart = GRID_GAP·largeur : la plus grande grille qui tient dans la toile
-  const gw = Math.min(W - 2 * TEMPLATE_MARGIN, (H - 2 * TEMPLATE_MARGIN) / (fit.a + fit.k * GRID_GAP));
-  const g = gw * GRID_GAP;
-  const col = (gw - (grid.cols - 1) * g) / grid.cols;
-  const width = (a: Area) => (a.c1 - a.c0 + 1) * col + (a.c1 - a.c0) * g;
   const areas = areasOf(grid);
+  const slotOf = (name: string) => Number(name.slice(1)) - 1;
+  // Mesures d'une grille de largeur 1 : toutes sont proportionnelles à sa largeur
+  const g = GRID_GAP;
+  const col = (1 - (grid.cols - 1) * g) / grid.cols;
+  const width = (a: Area) => (a.c1 - a.c0 + 1) * col + (a.c1 - a.c0) * g;
+  const fitWidth = (a: Area, m: Margins) => width(a) / mountedSize(m).w;
   const rowHeights = grid.areas.map((_, r) =>
-    Math.max(...[...areas.values()].filter((a) => a.r0 === r && a.r1 === r).map((a) => CARD_RATIO * width(a))),
+    Math.max(
+      ...[...areas.entries()]
+        .filter(([, a]) => a.r0 === r && a.r1 === r)
+        .map(([name, a]) => {
+          const m = margins(slotOf(name));
+          return fitWidth(a, m) * mountedSize(m).h;
+        }),
+    ),
   );
   const rowTop: number[] = [];
   rowHeights.reduce((top, h, r) => {
     rowTop[r] = top;
-    return top + h + 1.4 * g;
+    return top + h + CARD_RATIO * g;
   }, 0);
-  const gh = rowTop[rowTop.length - 1] + rowHeights[rowHeights.length - 1];
+  const height = rowTop[rowTop.length - 1] + rowHeights[rowHeights.length - 1];
+  const gw = Math.min(W - 2 * TEMPLATE_MARGIN, (H - 2 * TEMPLATE_MARGIN) / height);
   const ox = (W - gw) / 2;
-  const oy = (H - gh) / 2;
+  const oy = (H - height * gw) / 2;
   return Array.from({ length: def.capacity }, (_, i) => {
     const a = areas.get(`s${i + 1}`)!;
-    const w = width(a);
+    const m = margins(i);
     const top = rowTop[a.r0];
     const bottom = rowTop[a.r1] + rowHeights[a.r1];
-    return { cx: ox + a.c0 * (col + g) + w / 2, cy: oy + (top + bottom) / 2, w, h: w * CARD_RATIO, rot: 0 };
+    // Rétrécie seulement si sa hauteur manque vraiment (pas pour un écart d'arrondi : même largeur que ses voisines)
+    const fit = fitWidth(a, m);
+    const byHeight = (bottom - top) / mountedSize(m).h;
+    const w = byHeight < fit - 1e-9 ? byHeight : fit;
+    const center = { x: ox + (a.c0 * (col + g) + width(a) / 2) * gw, y: oy + ((top + bottom) / 2) * gw };
+    return cardInMounted(center, w * gw, m);
   });
 }
 
@@ -80,15 +104,18 @@ function fanBoxes(def: FanLayout): Box[] {
 }
 
 /** Places des cartes de la disposition (toutes ses cases), dans l'ordre des positions. */
-function layoutSlots(layoutId: ShowcaseLayoutId, format: FreeFormat, n: number): TemplateSlot[] {
+function layoutSlots(layoutId: ShowcaseLayoutId, format: FreeFormat, n: number, mountOf?: MountOf): TemplateSlot[] {
   const def = SHOWCASE_LAYOUTS[layoutId];
   const heroes = new Set(def.heroes);
-  if (def.kind === "frieze") return arrangeGrid(Math.min(n, def.capacity), format).map((s) => ({ ...s, hero: false }));
+  const margins = (i: number) => mountMargins(mountOf?.(heroes.has(i)));
+  if (def.kind === "frieze") return arrangeGrid(Math.min(n, def.capacity), format, mountOf?.(false)).map((s) => ({ ...s, hero: false }));
   if (def.kind === "fan") {
-    return fitToCanvas(fanBoxes(def), format, def.slots.map((s) => s.z), TEMPLATE_MARGIN).map((s, i) => ({ ...s, hero: heroes.has(i) }));
+    const boxes = fanBoxes(def);
+    const layers = def.slots.map((s) => s.z);
+    return fitToCanvas(boxes, format, layers, TEMPLATE_MARGIN, boxes.map((_, i) => margins(i))).map((s, i) => ({ ...s, hero: heroes.has(i) }));
   }
   const maxW = maxCardWidth(format);
-  return gridBoxes(def, format).map((b, i) => ({
+  return gridBoxes(def, format, margins).map((b, i) => ({
     x: Math.round(b.cx),
     y: Math.round(b.cy * formatRatio(format)),
     w: Math.round(Math.min(maxW, b.w)),
@@ -101,18 +128,27 @@ function layoutSlots(layoutId: ShowcaseLayoutId, format: FreeFormat, n: number):
 /**
  * Modèle de départ : la disposition `layoutId` convertie dans ce format, pour `n` cartes, dans l'ordre des positions
  * (0 = position 1, la vedette). Au-delà de sa capacité, les cartes en trop sont placées au-dessus, jamais plus
- * grandes que celles du modèle. Pour convertir une vitrine figée aux cases vides, demander toute sa capacité et
- * prendre la place de chaque position occupée (layoutToComposition).
+ * grandes que celles du modèle. `mountOf` : monture de chaque carte (vedette ou non), dont les marges tiennent dans
+ * la toile et dans la zone de la carte ; sans elle, les cartes seules. Pour convertir une vitrine figée aux cases
+ * vides, demander toute sa capacité et prendre la place de chaque position occupée (layoutToComposition).
  */
-export function layoutToFree(layoutId: ShowcaseLayoutId, format: FreeFormat, n: number, seed = 0): TemplateSlot[] {
+export function layoutToFree(layoutId: ShowcaseLayoutId, format: FreeFormat, n: number, seed = 0, mountOf?: MountOf): TemplateSlot[] {
   if (n <= 0) return [];
   const capacity = SHOWCASE_LAYOUTS[layoutId].capacity;
-  const slots = layoutSlots(layoutId, format, n).slice(0, n);
+  const slots = layoutSlots(layoutId, format, n, mountOf).slice(0, n);
   if (n <= capacity) return slots;
-  const existing: FreeCardNode[] = slots.map((s, i) => ({ kind: "card", cardId: `slot-${i}`, x: s.x, y: s.y, w: s.w, rot: s.rot, mount: "shadow" }));
+  const existing: FreeCardNode[] = slots.map((s, i) => ({
+    kind: "card",
+    cardId: `slot-${i}`,
+    x: s.x,
+    y: s.y,
+    w: s.w,
+    rot: s.rot,
+    mount: mountOf?.(s.hero) ?? "shadow",
+  }));
   const smallest = Math.min(...slots.map((s) => s.w));
   const top = Math.max(...slots.map((s) => s.layer));
-  const extra = placeNewCards(existing, n - capacity, format, seed, { maxW: smallest - 1 });
+  const extra = placeNewCards(existing, n - capacity, format, seed, { maxW: smallest - 1, mount: mountOf?.(false) });
   return [...slots, ...extra.map((p) => ({ ...p, layer: top + 1, hero: false }))];
 }
 
@@ -131,13 +167,14 @@ export function layoutToComposition(
   // Frise : les cartes à la suite, en grille rangée à leur nombre (pas à ses 20 cases)
   const frieze = SHOWCASE_LAYOUTS[layoutId].kind === "frieze";
   const cards = frieze ? [...new Set(slots.filter((s): s is string => s !== null))] : slots;
-  const places = layoutToFree(layoutId, format, frieze ? cards.length : Math.max(cards.length, SHOWCASE_LAYOUTS[layoutId].capacity), seed);
+  const mountOf: MountOf = (hero) => defaultMount(theme, hero);
+  const places = layoutToFree(layoutId, format, frieze ? cards.length : Math.max(cards.length, SHOWCASE_LAYOUTS[layoutId].capacity), seed, mountOf);
   const seen = new Set<string>();
   const placed = cards.flatMap((cardId, i) => {
     if (!cardId || seen.has(cardId)) return [];
     seen.add(cardId);
     const s = places[i];
-    const node: FreeCardNode = { kind: "card", cardId, x: s.x, y: s.y, w: s.w, rot: s.rot, mount: defaultMount(theme, s.hero) };
+    const node: FreeCardNode = { kind: "card", cardId, x: s.x, y: s.y, w: s.w, rot: s.rot, mount: mountOf(s.hero) };
     return [{ node: settle(node, format), layer: s.layer, index: i }];
   });
   placed.sort((a, b) => a.layer - b.layer || a.index - b.index);
