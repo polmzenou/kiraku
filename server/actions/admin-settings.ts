@@ -40,6 +40,13 @@ import {
   themeConditionRarities,
   type ShowcaseSettingKey,
 } from "@/lib/settings/showcase-form";
+import {
+  normalizeOrnamentStatuses,
+  SHOWCASE_FREE_SETTING_KEYS,
+  showcaseFreeSettingsSchema,
+  uniqueBlockedWords,
+  type ShowcaseFreeSettingKey,
+} from "@/lib/settings/showcase-free-form";
 import { CASINO_FORM_KEYS, casinoSettingsSchema, type CasinoFormKey } from "@/lib/settings/casino-form";
 import { KYARA_FORM_KEYS, kyaraSettingsSchema, type KyaraFormKey } from "@/lib/settings/kyara-form";
 import { REFERRAL_V2_FORM_KEYS, referralV2SettingsSchema, type ReferralV2FormKey } from "@/lib/settings/referral-v2-form";
@@ -195,6 +202,20 @@ export async function updateShowcaseSettings(input: unknown): Promise<UpdateSett
   }
   return saveSettings(SHOWCASE_SETTING_KEYS, showcaseSettingsSchema, input, {
     finalize: (next) => ({ ...next, "showcase.themes": normalizeThemes(next["showcase.themes"]) }),
+  });
+}
+
+/**
+ * Vitrine libre : interrupteur, formats, plafonds, étiquettes et statut des styles d'ornements. Un style sans ses
+ * images (registre du code, `ready: false`) reste « bientôt » quoi qu'envoie le client ; mots bloqués sans doublon.
+ */
+export async function updateShowcaseFreeSettings(input: unknown): Promise<UpdateSettingsResult<ShowcaseFreeSettingKey>> {
+  return saveSettings(SHOWCASE_FREE_SETTING_KEYS, showcaseFreeSettingsSchema, input, {
+    finalize: (next) => ({
+      ...next,
+      "showcase.free.ornaments": normalizeOrnamentStatuses(next["showcase.free.ornaments"]),
+      "showcase.free.blockedWords": uniqueBlockedWords(next["showcase.free.blockedWords"]),
+    }),
   });
 }
 

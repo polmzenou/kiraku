@@ -4623,6 +4623,84 @@
       "keys": {
         "maxPerPlayer": "Showcases per player",
         "themes": "Showcase themes"
+      },
+      "free": {
+        "title": "Free showcase",
+        "intro": "{count, plural, =0 {No free showcase yet.} one {# free showcase.} other {# free showcases.}} Cards placed anywhere, ornaments and labels. Every change applies immediately and is logged.",
+        "textsLink": "Player labels",
+        "textsLinkHint": "{count, plural, =0 {No label placed.} one {# label placed.} other {# labels placed.}} Newest first, to remove if needed.",
+        "openSection": "Opening",
+        "limitsSection": "Limits",
+        "textSection": "Text labels",
+        "ornamentsSection": "Ornament styles",
+        "ornamentsHint": "Available: offered in the composer palette. Soon: shown locked. Hidden: removed from the palette. An ornament already placed stays in every case. A style whose images are missing stays “soon”.",
+        "formatsEmpty": "Keep at least one format.",
+        "fullTooHigh": "A full showcase cannot require more cards than the limit.",
+        "statuses": {
+          "AVAILABLE": "Available",
+          "SOON": "Soon",
+          "HIDDEN": "Hidden"
+        },
+        "usage": "{count, plural, =0 {Never placed} one {Placed once} other {Placed # times}}",
+        "notReady": "images in progress, cannot be available yet",
+        "tryLabel": "Try a label",
+        "tryBlocked": "Refused: contains “{word}”",
+        "tryAllowed": "Allowed by the list",
+        "keys": {
+          "enabled": "Free showcase open",
+          "formats": "Canvas formats offered",
+          "maxCards": "Cards per free showcase, at most",
+          "fullAt": "Cards in a “full” free showcase",
+          "maxOrnaments": "Ornaments per showcase, at most",
+          "textEnabled": "Text labels open",
+          "textMaxLength": "Label length (characters)",
+          "registeredOnly": "Labels for registered accounts only",
+          "blockedWords": "Blocked words (one per line)",
+          "ornaments": "Ornament styles"
+        },
+        "hints": {
+          "enabled": "Off: nobody can create a free showcase, switch to one or save a composition. Existing free showcases stay visible, and can still be switched back to a fixed layout.",
+          "formats": "Offered at creation and when changing format. A showcase keeps its own even if it is no longer offered.",
+          "maxCards": "A showcase that already has more keeps them, but cannot add any.",
+          "fullAt": "Number of cards that makes a free showcase count as full, for the full showcases achievement.",
+          "maxOrnaments": "0 closes ornaments. A showcase that already has more keeps them, but cannot add any.",
+          "textEnabled": "Off: labels already placed are no longer shown (showcases and event) and nobody can write one.",
+          "textMaxLength": "Checked on every new or edited label: labels already placed keep their text.",
+          "registeredOnly": "The text is visible to everyone: a guest account cannot write one.",
+          "blockedWords": "{count, plural, =0 {No blocked word.} one {# blocked word.} other {# blocked words.}} Compared without accents or capitals, digits and symbols read as letters (0 → o, @ → a), repeated letters squeezed. “=word” only blocks the whole word (“=con” lets “dragon” through). Checked on every new or edited label; labels already placed are removed from the labels list. Never shown to players."
+        }
+      }
+    },
+    "showcaseTexts": {
+      "title": "Free showcase labels",
+      "intro": "Texts written by players on their free showcases, newest first (an edited label moves back up). “Public”: on the main showcase, the one profile visitors see. Removing a label also takes it out of the showcases the player entered in the event. It is final and logged.",
+      "back": "← Showcases",
+      "journal": "See removals in the team log",
+      "empty": "No labels yet.",
+      "emptyPage": "No more labels on this page.",
+      "quote": "“{text}”",
+      "untitled": "Untitled showcase",
+      "public": "Public",
+      "private": "Private",
+      "banned": "Banned",
+      "remove": "Remove",
+      "removeLabel": "Remove the label “{text}”",
+      "confirmLabel": "Confirm removing “{text}”",
+      "confirm": "Remove for good",
+      "cancel": "Cancel",
+      "removed": "{count, plural, =0 {Label removed.} one {Label removed, from its event entry too.} other {Label removed, from # event entries too.}}",
+      "pagination": "Label pages",
+      "previous": "Newer",
+      "next": "Older",
+      "page": "Page {page}",
+      "errors": {
+        "FORBIDDEN": "Only an admin can remove a label.",
+        "INVALID": "Invalid label.",
+        "RATE_LIMITED": "Too many removals in a row: try again in a minute.",
+        "NOT_FOUND": "This label no longer exists: the player removed it, or it already was. Reload the page.",
+        "CHANGED": "The player just edited this label: read its new text before removing it.",
+        "UNAVAILABLE": "Removal unavailable for now.",
+        "unexpected": "Unexpected error: try again."
       }
     },
     "casino": {

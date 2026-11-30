@@ -1,5 +1,5 @@
 // Vitrine libre : schémas Zod des réglages showcase.free.* qui ne sont pas de simples nombres ou interrupteurs
-// (lib/settings/defaults.ts), et leurs valeurs par défaut. Le formulaire de l'admin vient avec la modération (lot 7).
+// (lib/settings/defaults.ts), et leurs valeurs par défaut. Formulaire de l'admin : lib/settings/showcase-free-form.ts.
 import { z } from "@/lib/zod";
 import { FREE_FORMATS } from "./formats";
 import { ORNAMENT_STATUSES, ornamentsDefault, STYLE_ID_PATTERN, type OrnamentsSetting } from "./ornaments";

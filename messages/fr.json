@@ -4623,6 +4623,84 @@
       "keys": {
         "maxPerPlayer": "Vitrines par joueur",
         "themes": "Thèmes de vitrine"
+      },
+      "free": {
+        "title": "Vitrine libre",
+        "intro": "{count, plural, =0 {Aucune vitrine libre pour l'instant.} one {# vitrine libre.} other {# vitrines libres.}} Cartes placées où l'on veut, ornements et étiquettes. Chaque changement s'applique tout de suite et s'inscrit au journal.",
+        "textsLink": "Étiquettes des joueurs",
+        "textsLinkHint": "{count, plural, =0 {Aucune étiquette posée.} one {# étiquette posée.} other {# étiquettes posées.}} Les plus récentes d'abord, à retirer si besoin.",
+        "openSection": "Ouverture",
+        "limitsSection": "Plafonds",
+        "textSection": "Étiquettes de texte",
+        "ornamentsSection": "Styles d'ornements",
+        "ornamentsHint": "Disponible : proposé dans la palette du compositeur. Bientôt : montré verrouillé. Masqué : retiré de la palette. Un ornement déjà posé reste en place dans tous les cas. Un style dont les images manquent reste « bientôt ».",
+        "formatsEmpty": "Garde au moins un format.",
+        "fullTooHigh": "Une vitrine pleine ne peut pas demander plus de cartes que le plafond.",
+        "statuses": {
+          "AVAILABLE": "Disponible",
+          "SOON": "Bientôt",
+          "HIDDEN": "Masqué"
+        },
+        "usage": "{count, plural, =0 {Jamais posé} one {Posé # fois} other {Posé # fois}}",
+        "notReady": "images en préparation, ne peut pas encore être disponible",
+        "tryLabel": "Essayer une étiquette",
+        "tryBlocked": "Refusée : contient « {word} »",
+        "tryAllowed": "Acceptée par la liste",
+        "keys": {
+          "enabled": "Vitrine libre ouverte",
+          "formats": "Formats de la toile proposés",
+          "maxCards": "Cartes par vitrine libre, au plus",
+          "fullAt": "Cartes d'une vitrine libre « pleine »",
+          "maxOrnaments": "Ornements par vitrine, au plus",
+          "textEnabled": "Étiquettes de texte ouvertes",
+          "textMaxLength": "Longueur d'une étiquette (caractères)",
+          "registeredOnly": "Étiquettes réservées aux comptes inscrits",
+          "blockedWords": "Mots bloqués (un par ligne)",
+          "ornaments": "Styles d'ornements"
+        },
+        "hints": {
+          "enabled": "Coupée : personne ne peut créer de vitrine libre, y passer ni enregistrer une composition. Les vitrines libres existantes restent affichées, et l'on peut encore les repasser à une disposition figée.",
+          "formats": "Proposés à la création et au changement de format. Une vitrine garde le sien même s'il n'est plus proposé.",
+          "maxCards": "Une vitrine qui en a déjà plus les garde, sans pouvoir en ajouter.",
+          "fullAt": "Nombre de cartes qui fait compter une vitrine libre comme pleine, pour le succès des vitrines pleines.",
+          "maxOrnaments": "0 ferme les ornements. Une vitrine qui en a déjà plus les garde, sans pouvoir en ajouter.",
+          "textEnabled": "Coupées : les étiquettes déjà posées ne s'affichent plus (vitrines et event) et personne ne peut en écrire.",
+          "textMaxLength": "Vérifiée à chaque étiquette nouvelle ou modifiée : celles déjà posées gardent leur texte.",
+          "registeredOnly": "Le texte est visible de tous : un compte invité ne peut pas en écrire.",
+          "blockedWords": "{count, plural, =0 {Aucun mot bloqué.} one {# mot bloqué.} other {# mots bloqués.}} Comparés sans accents ni majuscules, chiffres et symboles lus comme des lettres (0 → o, @ → a), lettres répétées réduites. « =mot » ne bloque que le mot entier (« =con » laisse passer « dragon »). Vérifiés à chaque étiquette nouvelle ou modifiée ; celles déjà posées se retirent depuis la liste des étiquettes. Jamais montrés aux joueurs."
+        }
+      }
+    },
+    "showcaseTexts": {
+      "title": "Étiquettes des vitrines libres",
+      "intro": "Textes écrits par les joueurs sur leurs vitrines libres, les plus récents d'abord (une étiquette modifiée remonte). « Publique » : sur la vitrine principale, celle que voient les visiteurs du profil. Retirer une étiquette l'enlève aussi des vitrines que le joueur a engagées à l'event. C'est définitif et inscrit au journal.",
+      "back": "← Vitrines",
+      "journal": "Voir les retraits au journal de l'équipe",
+      "empty": "Aucune étiquette pour l'instant.",
+      "emptyPage": "Plus aucune étiquette sur cette page.",
+      "quote": "« {text} »",
+      "untitled": "Vitrine sans nom",
+      "public": "Publique",
+      "private": "Privée",
+      "banned": "Banni",
+      "remove": "Retirer",
+      "removeLabel": "Retirer l'étiquette « {text} »",
+      "confirmLabel": "Confirmer le retrait de « {text} »",
+      "confirm": "Retirer pour de bon",
+      "cancel": "Annuler",
+      "removed": "{count, plural, =0 {Étiquette retirée.} one {Étiquette retirée, aussi de son inscription à l'event.} other {Étiquette retirée, aussi de # inscriptions à l'event.}}",
+      "pagination": "Pages des étiquettes",
+      "previous": "Plus récentes",
+      "next": "Plus anciennes",
+      "page": "Page {page}",
+      "errors": {
+        "FORBIDDEN": "Seul un admin peut retirer une étiquette.",
+        "INVALID": "Étiquette invalide.",
+        "RATE_LIMITED": "Trop de retraits d'affilée : réessaie dans une minute.",
+        "NOT_FOUND": "Cette étiquette n'existe plus : le joueur l'a retirée, ou elle l'a déjà été. Recharge la page.",
+        "CHANGED": "Le joueur vient de modifier cette étiquette : relis son nouveau texte avant de la retirer.",
+        "UNAVAILABLE": "Retrait impossible pour le moment.",
+        "unexpected": "Erreur inattendue : réessaie."
       }
     },
     "casino": {
