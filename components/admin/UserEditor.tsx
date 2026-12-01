@@ -298,10 +298,11 @@ function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserC
       {marks.length > 0 && <p className="text-xs text-text-muted">{marks.join(" · ")}</p>}
       <CopyHeritageForm copy={copy} max={max} />
       <CopyEngravingForm copy={copy} printings={printings} newSize={newSize} current={current} />
-      {copy.status === "BATTLE" ? <p className="text-xs text-text-muted">{t("errors.COPY_IN_BATTLE")}</p> : <ConfirmAction
+      <ConfirmAction
         label={t("copyDelete")} title={t("copyDelete")} confirmLabel={t("copyDelete")}
         description={<>
           <p>{t("copyDeleteConfirm")}</p>
+          {copy.status === "BATTLE" && <p>{t("copyDeleteBattle")}</p>}
           {copy.auction && <p>{t("copyDeleteAuction", { amount: format.number(copy.auction.bid ?? 0), name: copy.auction.bidder ?? "—", date: format.dateTime(copy.auction.endsAt, { dateStyle: "short", timeStyle: "short" }) })}</p>}
           {copy.expedition && <p>{t("copyDeleteExpedition", { id: copy.expedition.id })}</p>}
           {copy.casino && <p>{t("copyDeleteCasino")}</p>}
@@ -313,17 +314,36 @@ function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserC
           const result = await mutateAdminUserAction(input);
           context.report(result);
           return result.ok ? null : t(`errors.${result.error}`);
-        }} />}
+        }} />
     </div>
   );
 }
 
-function CopyList({ copies, max, newSize, current }: { copies: Copies; max: number; newSize: number; current: number }) {
+/** Tous les exemplaires de la carte chez le joueur, quel que soit leur état (vente, vitrine, expédition, casino, combat). */
+function CardPurge({ card, count }: { card: AdminCardCandidate; count: number }) {
+  const t = useTranslations("admin.users");
+  const context = useContext(EditorContext);
+  return (
+    <ConfirmAction
+      label={t("cardPurge")} title={t("cardPurge")} confirmLabel={t("cardPurge")} variant="danger"
+      description={<p>{t("cardPurgeConfirm", { count, card: card.name })}</p>}
+      onConfirm={async () => {
+        const input = { kind: "cardPurge", cardId: card.id, userId: context.userId, reason: context.reason };
+        if (!adminUserMutationSchema.safeParse(input).success) return t("errors.INVALID");
+        const result = await mutateAdminUserAction(input);
+        context.report(result);
+        return result.ok ? null : t(`errors.${result.error}`);
+      }} />
+  );
+}
+
+function CopyList({ card, copies, max, newSize, current }: { card: AdminCardCandidate; copies: Copies; max: number; newSize: number; current: number }) {
   const t = useTranslations("admin.users");
   return (
     <section className={panel} aria-labelledby="admin-user-copies">
       <h3 id="admin-user-copies" className="font-title text-lg font-bold">{t("copiesTitle", { count: copies.total })}</h3>
       <p className="text-xs text-text-muted">{t("copiesHint", { max })}</p>
+      {copies.total > 0 && <div><CardPurge card={card} count={copies.total} /></div>}
       {copies.total === 0 ? <p className="text-sm text-text-muted">{t("copiesEmpty")}</p> : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {copies.copies.map((c) => <li key={`${c.id}:${c.heritage}:${c.printing}:${c.serial}`}>
@@ -395,7 +415,7 @@ function CardForm({ initial, copies, heritageMax, printing }: { initial: AdminCa
         {mode === "ADD" && <NoteField label={t("giftMessage")} placeholder={t("giftMessagePlaceholder")} value={message} onChange={setMessage} />}
       </MutationForm>
       {/* Exemplaires du joueur : seulement pour la carte ouverte depuis sa collection (lus côté serveur) */}
-      {opened ? <CopyList copies={copies} max={heritageMax} newSize={newSize} current={printing.current} /> : selected && <p className="text-xs text-text-muted">{t("copiesFromCollection")}</p>}
+      {opened ? <CopyList card={initial} copies={copies} max={heritageMax} newSize={newSize} current={printing.current} /> : selected && <p className="text-xs text-text-muted">{t("copiesFromCollection")}</p>}
     </section>
   );
 }

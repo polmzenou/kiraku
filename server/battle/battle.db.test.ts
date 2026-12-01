@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { botAction } from "@/lib/battle/bot";
+import { legalActions } from "@/lib/battle/engine";
 import { DEFAULT_BATTLE_RULES, type BattleRules } from "@/lib/battle/config";
 import { DEFAULT_RANKED_RULES } from "@/lib/ranked/defaults";
 import type { Action, BattleSetup, BattleState } from "@/lib/battle/types";
@@ -162,8 +163,11 @@ describe.skipIf(!url)("combat atomique (base réelle)", () => {
     const { a, b, battleId } = await match();
     const row = await battle(battleId);
     const userId = row.state.active === 0 ? a : b;
+    // Premier coup légal du moteur : selon les kits tirés, « carte 0 attaque la carte 0 » peut être refusé (ILLEGAL)
+    const move = legalActions(row.setup, row.state, row.state.active).find((m) => m.type === "ATTACK" || m.type === "TECHNIQUE");
+    if (!move) throw new Error("aucun coup légal à l'ouverture");
     const results = await Promise.allSettled(
-      [0, 1].map(() => playActionWith(prisma, { userId, battleId, version: row.version, action: { type: "ATTACK", actor: 0, target: 0 } }, ctx())),
+      [0, 1].map(() => playActionWith(prisma, { userId, battleId, version: row.version, action: intent(move) }, ctx())),
     );
     expect(results.map(codeOf).sort()).toEqual(["OK", "STALE"]);
     expect(await prisma.battleAction.count({ where: { battleId } })).toBe(1);

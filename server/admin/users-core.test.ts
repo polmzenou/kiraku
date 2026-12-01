@@ -43,8 +43,11 @@ function setup({ role = "ADMIN", banned = false, exists = true, player = {} as P
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     userCardOwner: { createMany: vi.fn(), create: vi.fn(), count: vi.fn().mockResolvedValue(0) },
-    auction: { findFirst: vi.fn().mockResolvedValue(null), update: vi.fn() },
-    coinFlip: { findFirst: vi.fn().mockResolvedValue(null), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    auction: { findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([] as { id: string }[]), update: vi.fn() },
+    coinFlip: { findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([] as { id: string }[]), updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    // Retrait d'un exemplaire engagé en combat (server/battle/battle-core.ts)
+    battleQueue: { findUnique: vi.fn().mockResolvedValue(null as { mode: string } | null), delete: vi.fn() },
+    battle: { findFirst: vi.fn().mockResolvedValue(null as { id: string } | null), update: vi.fn() },
     discordPost: { updateMany: vi.fn() },
     showcaseItem: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) },
     discovery: { createMany: vi.fn(), count: vi.fn().mockResolvedValue(3) },
@@ -416,26 +419,30 @@ describe("classement des collectionneurs", () => {
 describe("suppression admin d’un exemplaire", () => {
   const input = { ...base, kind: "copyDelete" as const, userCardId: "copy" };
   const copy = { id: "copy", cardId: "card", ownerId: "player", status: "COLLECTION", heritage: 2, keptByOwner: 1, printing: 1, serial: 7, owners: [{ ownerId: "player", via: "GIFT" }] };
+  /** Lecture avant le verrou des joueurs, puis sous ce verrou (`after` : changement entre les deux). */
+  const copiesAre = (tx: ReturnType<typeof setup>["tx"], before: object[], after = before) =>
+    tx.userCard.findMany.mockResolvedValueOnce(before as never).mockResolvedValueOnce(after as never);
 
   it("retire les vitrines, conserve les traces au journal et notifie après validation", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue(copy);
+    copiesAre(tx, [copy]);
     const notified = vi.fn();
     await mutateAdminUserWith(db, "admin", input, notified);
-    expect(tx.showcaseItem.deleteMany).toHaveBeenCalledWith({ where: { userCardId: "copy" } });
-    expect(tx.userCard.deleteMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player", status: "COLLECTION" } });
+    expect(tx.userCard.findMany.mock.calls[0][0].where).toEqual({ id: "copy", ownerId: "player" });
+    expect(tx.showcaseItem.deleteMany).toHaveBeenCalledWith({ where: { userCardId: { in: ["copy"] } } });
+    expect(tx.userCard.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["copy"] }, ownerId: "player", status: "COLLECTION" } });
     expect(tx.adminLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ action: "USER_COPYDELETE", before: copy, after: expect.objectContaining({ showcases: 2, reason: "Correction" }) }) });
     expect(tx.notification.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: "TEAM_CARD_REMOVED", userId: "player" }) }));
     expect(notified).toHaveBeenCalledWith(["notif"]);
     expect(tx.discovery.createMany).not.toHaveBeenCalled();
   });
 
-  it.each(["BATTLE", "CHANGED", "FORBIDDEN"])("refuse %s sans supprimer ni notifier", async (state) => {
+  it.each(["CHANGED", "FORBIDDEN", "MISSING"])("refuse %s sans supprimer ni notifier", async (state) => {
     const { tx, db } = setup(state === "FORBIDDEN" ? { role: "DEV" } : {});
-    tx.userCard.findFirst.mockResolvedValueOnce({ ...copy, status: state === "BATTLE" ? "BATTLE" : "COLLECTION" })
-      .mockResolvedValueOnce({ ...copy, status: state === "BATTLE" ? "BATTLE" : state === "CHANGED" ? "BATTLE" : "COLLECTION" });
+    if (state === "MISSING") copiesAre(tx, []);
+    else copiesAre(tx, [copy], [{ ...copy, status: state === "CHANGED" ? "AUCTION" : "COLLECTION" }]);
     const notified = vi.fn();
-    await expect(mutateAdminUserWith(db, "admin", input, notified)).rejects.toMatchObject({ code: state === "BATTLE" ? "COPY_IN_BATTLE" : state === "CHANGED" ? "COPY_CHANGED" : "FORBIDDEN" });
+    await expect(mutateAdminUserWith(db, "admin", input, notified)).rejects.toMatchObject({ code: state === "CHANGED" ? "COPY_CHANGED" : state === "MISSING" ? "NOT_FOUND" : "FORBIDDEN" });
     expect(tx.userCard.deleteMany).not.toHaveBeenCalled();
     expect(tx.notification.create).not.toHaveBeenCalled();
     expect(notified).not.toHaveBeenCalled();
@@ -444,12 +451,12 @@ describe("suppression admin d’un exemplaire", () => {
   it("annule la vente et rembourse son meneur en verrouillant l’enchère avant les joueurs", async () => {
     const { tx, db } = setup();
     const auction = { id: "auction", userCardId: "copy", sellerId: "player", cardId: "card", status: "ACTIVE", currentBid: 1200, currentBidderId: "bidder" };
-    tx.userCard.findFirst.mockResolvedValue({ ...copy, status: "AUCTION" });
-    tx.auction.findFirst.mockResolvedValue({ id: "auction" });
+    copiesAre(tx, [{ ...copy, status: "AUCTION" }]);
+    tx.auction.findMany.mockResolvedValue([{ id: "auction" }]);
     const original = tx.$queryRaw.getMockImplementation()!;
     tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('FROM "Auction"') ? [auction] as never : original(strings, ...values));
     const effects = await mutateAdminUserWith(db, "admin", input);
-    expect(effects).toEqual({ auctionId: "auction" });
+    expect(effects).toEqual({ auctionIds: ["auction"] });
     expect(tx.$queryRaw.mock.calls[0][0].join("")).toContain('FROM "Auction"');
     expect(tx.coinTransaction.createMany).toHaveBeenCalledWith(expect.objectContaining({ data: [expect.objectContaining({ userId: "bidder", amount: 1200, reason: "BID_REFUND", refId: "auction" })] }));
     expect(tx.notification.create.mock.calls.map(([args]) => args.data.type)).toEqual(["AUCTION_CANCELLED", "TEAM_CARD_REMOVED"]);
@@ -457,7 +464,7 @@ describe("suppression admin d’un exemplaire", () => {
 
   it("retire la copie de l’expédition sans modifier la photo ni les cartes du catalogue", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue({ ...copy, status: "EXPEDITION" });
+    copiesAre(tx, [{ ...copy, status: "EXPEDITION" }]);
     const original = tx.$queryRaw.getMockImplementation()!;
     tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('UPDATE "Expedition"') ? [{ id: "expedition" }] as never : original(strings, ...values));
     await mutateAdminUserWith(db, "admin", input);
@@ -469,12 +476,81 @@ describe("suppression admin d’un exemplaire", () => {
 
   it("annule une table ouverte sans annoncer un retour de carte", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue({ ...copy, status: "CASINO" });
-    tx.coinFlip.findFirst.mockResolvedValue({ id: "flip" });
+    copiesAre(tx, [{ ...copy, status: "CASINO" }]);
+    tx.coinFlip.findMany.mockResolvedValue([{ id: "flip" }]);
     const original = tx.$queryRaw.getMockImplementation()!;
     tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('FROM "CoinFlip"') ? [{ id: "flip", creatorId: "player", creatorUserCardId: "copy", status: "OPEN" }] as never : original(strings, ...values));
     await mutateAdminUserWith(db, "admin", input);
     expect(tx.coinFlip.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "CANCELLED" }) }));
     expect(tx.notification.create.mock.calls.map(([args]) => args.data.type)).toEqual(["TEAM_CARD_REMOVED"]);
+  });
+
+  it("retire un exemplaire en combat : file rendue avec le reste de l’équipe, puis supprimé", async () => {
+    const { tx, db } = setup();
+    copiesAre(tx, [{ ...copy, status: "BATTLE" }]);
+    tx.battleQueue.findUnique.mockResolvedValue({ mode: "EXHIBITION" });
+    const original = tx.$queryRaw.getMockImplementation()!;
+    tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('FROM "BattleQueue"')
+      ? [{ userId: "player", mode: "EXHIBITION", rankPoints: 0, team: ["copy", "mate-1", "mate-2"], joinedAt: new Date(0) }] as never
+      : original(strings, ...values));
+    await mutateAdminUserWith(db, "admin", input);
+    expect(tx.battleQueue.delete).toHaveBeenCalledWith({ where: { userId: "player" } });
+    expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: { in: ["copy", "mate-1", "mate-2"] }, ownerId: "player", status: "BATTLE" }, data: { status: "COLLECTION" } });
+    expect(tx.userCard.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["copy"] }, ownerId: "player", status: "COLLECTION" } });
+    expect(tx.notification.create.mock.calls[0][0].data.payload).toMatchObject({ battleLeft: true, count: 1 });
+  });
+
+  it("laisse une partie en cours se finir avec sa photo et ne supprime que l’exemplaire", async () => {
+    const { tx, db } = setup();
+    copiesAre(tx, [{ ...copy, status: "BATTLE" }]);
+    tx.battle.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "battle" });
+    await mutateAdminUserWith(db, "admin", input);
+    expect(tx.battle.update).not.toHaveBeenCalled();
+    expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player", status: "BATTLE" }, data: { status: "COLLECTION" } });
+    expect(tx.adminLog.create.mock.calls[0][0].data.after.battles).toEqual([{ userCardId: "copy", queued: false, roomId: null, battleId: "battle" }]);
+  });
+});
+
+describe("suppression admin de tous les exemplaires d’une carte", () => {
+  const input = { ...base, kind: "cardPurge" as const, cardId: "card" };
+  const copy = (id: string, status: string) => ({ id, cardId: "card", ownerId: "player", status, heritage: 0, keptByOwner: 0, printing: null, serial: null, owners: [] });
+
+  it("supprime chaque exemplaire quel que soit son état, avec une notification et une ligne de journal", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findMany.mockResolvedValue([copy("a", "COLLECTION"), copy("b", "EXPEDITION"), copy("c", "AUCTION")] as never);
+    tx.userCard.deleteMany.mockResolvedValue({ count: 3 });
+    // Ni expédition active ni vente ouverte : les exemplaires restés engagés reviennent en collection avant la suppression
+    await mutateAdminUserWith(db, "admin", input);
+    expect(tx.userCard.findMany.mock.calls[0][0].where).toEqual({ cardId: "card", ownerId: "player" });
+    expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: { in: ["b", "c"] }, ownerId: "player", status: { in: ["AUCTION", "CASINO", "EXPEDITION"] } }, data: { status: "COLLECTION" } });
+    expect(tx.userCard.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["a", "b", "c"] }, ownerId: "player", status: "COLLECTION" } });
+    expect(tx.notification.create).toHaveBeenCalledTimes(1);
+    expect(tx.notification.create.mock.calls[0][0].data.payload).toMatchObject({ cardId: "card", count: 3 });
+    expect(tx.adminLog.create.mock.calls[0][0].data).toMatchObject({ action: "USER_CARDPURGE", after: expect.objectContaining({ cardId: "card", removed: 3 }) });
+  });
+
+  it("annule toutes les ventes en verrouillant les enchères par id croissant avant les joueurs", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findMany.mockResolvedValue([copy("a", "AUCTION"), copy("b", "AUCTION")] as never);
+    tx.userCard.deleteMany.mockResolvedValue({ count: 2 });
+    tx.auction.findMany.mockResolvedValue([{ id: "auction-1" }, { id: "auction-2" }]);
+    const auctions: Record<string, object> = {
+      "auction-1": { id: "auction-1", userCardId: "a", sellerId: "player", cardId: "card", status: "ACTIVE", currentBid: null, currentBidderId: null },
+      "auction-2": { id: "auction-2", userCardId: "b", sellerId: "player", cardId: "card", status: "ACTIVE", currentBid: 300, currentBidderId: "bidder" },
+    };
+    const original = tx.$queryRaw.getMockImplementation()!;
+    tx.$queryRaw.mockImplementation(async (strings, ...values) => strings.join("").includes('FROM "Auction"') ? [auctions[values[0] as string]] as never : original(strings, ...values));
+    const effects = await mutateAdminUserWith(db, "admin", input);
+    expect(effects).toEqual({ auctionIds: ["auction-1", "auction-2"] });
+    expect(tx.$queryRaw.mock.calls.slice(0, 2).map((c) => c[1])).toEqual(["auction-1", "auction-2"]);
+    expect(tx.$queryRaw.mock.calls[2][0].join("")).toContain("FOR UPDATE");
+    expect(tx.$queryRaw.mock.calls[2][0].join("")).not.toContain('FROM "Auction"');
+  });
+
+  it("refuse si un exemplaire est apparu ou parti avant le verrou", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findMany.mockResolvedValueOnce([copy("a", "COLLECTION")] as never).mockResolvedValueOnce([copy("a", "COLLECTION"), copy("b", "COLLECTION")] as never);
+    await expect(mutateAdminUserWith(db, "admin", input)).rejects.toMatchObject({ code: "COPY_CHANGED" });
+    expect(tx.userCard.deleteMany).not.toHaveBeenCalled();
   });
 });

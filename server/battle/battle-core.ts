@@ -657,6 +657,37 @@ export async function dropQueueSeatInTx(tx: Tx, userId: string) {
   await releaseTeam(tx, userId, row.team);
 }
 
+/**
+ * Retrait d'un exemplaire engagé, par l'équipe (joueur déjà verrouillé : file et salle se prennent après lui, comme à
+ * l'entrée). Sa place en file est rendue et sa salle qui attend se ferme, le reste de l'équipe revenant en collection ;
+ * une partie en cours continue avec la photo de son lancement (setup), seul cet exemplaire la quitte. L'exemplaire
+ * revient en COLLECTION pour que l'appelant le supprime. Renvoie ce qui a été fermé, pour le journal.
+ */
+export async function releaseBattleCopyInTx(tx: Tx, userId: string, userCardId: string, now: Date) {
+  const queue = await lockOwnQueue(tx, userId);
+  const queued = queue?.team.includes(userCardId) ?? false;
+  if (queue && queued) {
+    await tx.battleQueue.delete({ where: { userId } });
+    await releaseTeam(tx, userId, queue.team);
+  }
+  let roomId: string | null = null;
+  const room = await tx.battle.findFirst({ where: { status: "WAITING", p1Id: userId, p1Team: { has: userCardId } }, select: { id: true } });
+  if (room) {
+    const b = await lockBattle(tx, { id: room.id });
+    if (b && b.status === "WAITING" && b.p1Id === userId) {
+      await cancelInTx(tx, b, { now });
+      roomId = b.id;
+    }
+  }
+  const active = await tx.battle.findFirst({
+    where: { status: "ACTIVE", OR: [{ p1Id: userId, p1Team: { has: userCardId } }, { p2Id: userId, p2Team: { has: userCardId } }] },
+    select: { id: true },
+  });
+  // Partie en cours (ou exemplaire resté en BATTLE sans partie) : la fin de partie ne rendra rien pour lui
+  await tx.userCard.updateMany({ where: { id: userCardId, ownerId: userId, status: "BATTLE" }, data: { status: "COLLECTION" } });
+  return { queued, roomId, battleId: active?.id ?? null };
+}
+
 export async function leaveQueueWith(db: PrismaClient, input: { userId: string }): Promise<QueueStatus> {
   return db.$transaction(async (tx) => {
     const row = await lockOwnQueue(tx, input.userId);
@@ -808,7 +839,7 @@ export async function cancelRoomWith(db: PrismaClient, input: { userId: string; 
   }, TX);
 }
 
-async function cancelInTx(tx: Tx, b: LockedBattle, ctx: Ctx) {
+async function cancelInTx(tx: Tx, b: LockedBattle, ctx: Pick<Ctx, "now">) {
   await releaseTeam(tx, b.p1Id, b.p1Team);
   await tx.battle.update({ where: { id: b.id }, data: { status: "CANCELLED", code: null, endedAt: ctx.now } });
 }
