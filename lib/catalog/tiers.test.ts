@@ -66,7 +66,7 @@ describe("rangs des raretés visuelles", () => {
   });
   it("à rang égal, la rareté de base d'abord : une BR compte comme « Mythique ou mieux »", () => {
     const order = orderedKeys(BASE_DEFINITIONS);
-    expect(order.slice(4)).toEqual(["LEGENDARY", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"]);
+    expect(order.slice(4)).toEqual(["LEGENDARY", "HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"]);
     expect(order.indexOf("BR")).toBeGreaterThan(order.indexOf("MYTHIC"));
     const rates = Object.fromEntries(order.map((r) => [r, 1]));
     expect(ratesFrom(rates, "MYTHIC").map(([r]) => r)).toContain("BR");

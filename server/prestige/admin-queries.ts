@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import type { CardView } from "@/lib/boosters/view";
 import { SPECIAL_COPY } from "@/lib/collection/copies";
 import type { RebirthBoosterView } from "@/lib/prestige/cinematic";
-import { eligibilityOf, requiredCount } from "@/lib/prestige/eligibility";
+import { eligibilityOf } from "@/lib/prestige/eligibility";
 import { cardViews } from "../boosters/display";
 import { prisma } from "../db";
 import { getSetting } from "../settings";
@@ -41,7 +41,8 @@ const loadOwnership = unstable_cache(
 );
 
 export type PrestigeBalance = {
-  rows: { rarity: string; published: number; pct: number; required: number; players: number }[];
+  /** `capped` : le réglage dépasse les cartes publiées (il faut toute la rareté). */
+  rows: { rarity: string; published: number; required: number; capped: boolean; players: number }[];
   /** Raretés publiées absentes du réglage : elles ne comptent pas. */
   unset: string[];
   eligible: number;
@@ -51,7 +52,7 @@ export type PrestigeBalance = {
   closest: { username: string; progress: number }[];
 };
 
-export async function prestigeBalance(input: { order: readonly string[]; published: Record<string, number>; percent: Record<string, number> }): Promise<PrestigeBalance> {
+export async function prestigeBalance(input: { order: readonly string[]; published: Record<string, number>; required: Record<string, number> }): Promise<PrestigeBalance> {
   const rows = await loadOwnership();
   const byUser = new Map<string, Record<string, number>>();
   for (const r of rows) {
@@ -77,7 +78,7 @@ export async function prestigeBalance(input: { order: readonly string[]; publish
   const names = await prisma.user.findMany({ where: { id: { in: top.map((p) => p.userId) } }, select: { id: true, username: true } });
   const nameOf = new Map(names.map((n) => [n.id, n.username]));
   return {
-    rows: base.rows.map((r) => ({ rarity: r.rarity, published: r.published, pct: r.pct, required: requiredCount(r.published, r.pct), players: players.get(r.rarity) ?? 0 })),
+    rows: base.rows.map((r) => ({ rarity: r.rarity, published: r.published, required: r.required, capped: r.capped, players: players.get(r.rarity) ?? 0 })),
     unset: base.unset,
     eligible,
     near,

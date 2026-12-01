@@ -1,6 +1,6 @@
 import { z } from "@/lib/zod";
 import { rarityKeySchema } from "@/lib/catalog/definitions";
-import { RARITIES, VARIANT_RARITIES } from "@/lib/catalog/rarity";
+import { EVENT_RARITIES, RARITIES, VARIANT_RARITIES } from "@/lib/catalog/rarity";
 import { THEMES_DEFAULT, themesSettingSchema } from "@/lib/showcase/themes";
 import { FREE_FORMATS } from "@/lib/showcase/free/formats";
 import { FREE_MAX_CARDS, FREE_MAX_ORNAMENTS } from "@/lib/showcase/free/model";
@@ -38,10 +38,11 @@ const rarity = rarityKeySchema;
 const pct = z.number().int().min(0).max(100);
 const expeditionCardBonus = z.object({ below2: pct, below1: pct, same: pct, above1: pct, above2: pct, above3: pct });
 
-// Prestige (étape 16) : seuils d'accès par rareté (% des cartes publiées, 0 = rareté ignorée), barème dégressif
-// des Zeni (tranches croissantes, au-delà de la dernière : rien), éditions gravées (chance en points de base,
-// taille des tirages, sceau de chaque tirage) par clé de rareté ; une rareté absente n'est jamais gravée
-const prestigePercent = z.record(rarityKeySchema, z.number().int().min(0).max(100));
+// Prestige (étape 16) : seuils d'accès par rareté (nombre de cartes distinctes publiées à posséder, 0 = rareté
+// ignorée, plafonné au nombre de cartes publiées), barème dégressif des Zeni (tranches croissantes, au-delà de la
+// dernière : rien), éditions gravées (chance en points de base, taille des tirages, sceau de chaque tirage) par clé de
+// rareté ; une rareté absente n'est jamais gravée
+const prestigeCount = z.record(rarityKeySchema, z.number().int().min(0).max(100_000));
 const prestigeZeniTiers = z
   .array(z.object({ upTo: z.number().int().min(1).max(100_000_000), pct: z.number().int().min(0).max(100) }).strict())
   .min(1)
@@ -309,6 +310,8 @@ export const SETTING_SCHEMAS = {
   "incense.boostFrom": rarity,
   // Fuseau du jeu : « aujourd'hui » (anniversaires) et saison AniList en cours
   "game.timeZone": z.string().min(1).max(64).refine(isTimeZone, { message: "Fuseau horaire inconnu" }),
+  // Bonnet de Noël sur le logo : auto = tout le mois de décembre (fuseau du jeu), on = toujours, off = jamais
+  "decor.christmasHat": z.enum(["auto", "on", "off"]),
   "collection.recycleValues": recycleValues,
   // Vitrines du profil : nombre par joueur, statut et condition de déblocage de chaque thème
   "showcase.maxPerPlayer": z.number().int().min(1).max(20),
@@ -638,7 +641,7 @@ export const SETTING_SCHEMAS = {
   "prestige.enabled": z.boolean(),
   // Prestige coupé : l'équipe (ADMIN, DEV) renaît et consacre pour de vrai (oui) ou ne voit que l'aperçu (non)
   "prestige.staffLiveWhenDisabled": z.boolean(),
-  "prestige.requiredPercent": prestigePercent,
+  "prestige.requiredCount": prestigeCount,
   "prestige.keepSlots": z.number().int().min(1).max(100),
   "prestige.minDaysBetween": z.number().int().min(0).max(365),
   "prestige.maxCopies": z.number().int().min(1_000).max(1_000_000),
@@ -778,7 +781,7 @@ export const RARITY_KEYED: Partial<Record<SettingKey, "subset" | "all">> = {
   "casino.coinflip.allowedRarities": "subset",
   "casino.coinflip.feedBigFrom": "subset",
   "discord.casinoMinRarity": "subset",
-  "prestige.requiredPercent": "subset",
+  "prestige.requiredCount": "subset",
   "prestige.printing.chanceBp": "subset",
   "prestige.printing.sizes": "subset",
 };
@@ -791,7 +794,9 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   // Parts de Kyara (total 99 975) : 0,025 % · 0,15 % · 1,4 % · 11,4 % · 25 % · 62 %
   // AR et Gold (variantes au-dessus de Mythique) prennent 10 des 25 parts Mythique : « Mythique ou mieux »
   // reste à 0,025 %, et sans carte AR/Gold publiée le tirage retombe sur Mythique.
-  "booster.rates": { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, MYTHIC: 15, BR: 0, AR: 8, VR: 0, GOLD: 2, MR: 0, SR: 0, XR: 0 },
+  // Raretés d'événement (Noël, Halloween, Pâques) toujours à 0 ici : elles ne sortent que des sachets qui leur donnent un
+  // poids (BoosterType.rateOverrides), jamais du Standard, des sachets scellés ni de la pitié
+  "booster.rates": { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 15, BR: 0, AR: 8, VR: 0, GOLD: 2, MR: 0, SR: 0, XR: 0 },
   "booster.slotFloors": ["COMMON", "COMMON", "UNCOMMON", "RARE"],
   "booster.pityThreshold": 250,
   "booster.goldenEvery": 10,
@@ -804,7 +809,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "booster.apocalypseKarma": 2,
   "booster.apocalypseRuinFloors": ["COMMON", "COMMON", "COMMON", "UNCOMMON"],
   "booster.apocalypseRuinCeiling": "UNCOMMON",
-  "booster.duplicateGuardRarities": ["MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"], // liste vide = règle coupée
+  "booster.duplicateGuardRarities": ["HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"], // liste vide = règle coupée
   "booster.duplicateGuardDivisor": 10_000, // déjà possédée : 1 chance sur 10 000
   "booster.duplicateGuardBlockAt": 2, // en double : plus aucune chance
   "booster.minPool": 100,
@@ -817,8 +822,9 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "incense.rateBoost": 30_000,
   "incense.boostFrom": "LEGENDARY",
   "game.timeZone": "Europe/Paris",
+  "decor.christmasHat": "auto",
   // Valeurs de Kyara : 1 · 1 · 3 · 10 · 40 · 150 Zeni
-  "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, XR: 2250 },
+  "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, HALLOWEEN: 95, NOEL: 95, PAQUES: 95, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, XR: 2250 },
   "showcase.maxPerPlayer": 6,
   "showcase.themes": THEMES_DEFAULT,
   "showcase.free.enabled": false, // cachée tant que l'admin ne l'allume pas (quand : deploy/README.md, « Vitrine libre »)
@@ -857,7 +863,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "gifts.minAccountAgeHours": 48, // comme les enchères
   "gifts.minFriendshipHours": 24,
   "gifts.boosterPriceZeni": 200, // prix du booster standard
-  "gifts.allowedRarities": [...RARITIES, ...VARIANT_RARITIES],
+  "gifts.allowedRarities": [...RARITIES, ...VARIANT_RARITIES, ...EVENT_RARITIES],
   "gifts.sealedRequiresDiscord": true,
   "gifts.sealedMinAccountDays": 7,
   "gifts.sealedPerWindow": 2, // 2 sachets scellés offerts…
@@ -868,7 +874,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "trades.maxOffered": 5,
   "trades.maxPendingSent": 10,
   "trades.perDay": 20,
-  "trades.allowedRarities": [...RARITIES, ...VARIANT_RARITIES],
+  "trades.allowedRarities": [...RARITIES, ...VARIANT_RARITIES, ...EVENT_RARITIES],
   "chat.enabled": true,
   "chat.maxLength": 500,
   "chat.perMinute": 20,
@@ -993,13 +999,13 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "listings.perDay": 20,
   "listings.maxPendingOffers": 20,
   "listings.allowOther": true,
-  "listings.allowedRarities": [...RARITIES, ...VARIANT_RARITIES],
+  "listings.allowedRarities": [...RARITIES, ...VARIANT_RARITIES, ...EVENT_RARITIES],
   "battle.enabled": true,
   "battle.stats": { hpBase: 80, hpPerKiPct: 160 }, // 128 à 218 PV
   "battle.damage": { critPermille: 100, critPct: 150, varianceMinPct: 90, varianceMaxPct: 110 },
   "battle.orbs": { start: 1, perTurn: 1, max: 5, secondBonus: 1 },
   "battle.firstTurnActions": 2, // ~53 % de victoires pour le premier joueur en simulation (65 % sans limite)
-  "battle.keywordsByRarity": { COMMON: 0, UNCOMMON: 0, RARE: 1, EPIC: 1, LEGENDARY: 2, MYTHIC: 2, BR: 2, AR: 2, VR: 2, GOLD: 3, MR: 3, SR: 3, XR: 4 },
+  "battle.keywordsByRarity": { COMMON: 0, UNCOMMON: 0, RARE: 1, EPIC: 1, LEGENDARY: 2, HALLOWEEN: 2, NOEL: 2, PAQUES: 2, MYTHIC: 2, BR: 2, AR: 2, VR: 2, GOLD: 3, MR: 3, SR: 3, XR: 4 },
   "battle.keywordValues": {
     poisonPct: 8,
     poisonTurns: 2,
@@ -1142,8 +1148,11 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "features.casino": true,
   "prestige.enabled": false, // caché tant que l'admin ne l'allume pas
   "prestige.staffLiveWhenDisabled": true, // comme avant : les essais de l'équipe sont réels (choix à trancher)
-  // Variantes à 40 % : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR et XR jamais)
-  "prestige.requiredPercent": { COMMON: 85, UNCOMMON: 85, RARE: 85, EPIC: 80, LEGENDARY: 80, MYTHIC: 70, BR: 40, AR: 40, VR: 40, GOLD: 40, MR: 40, XR: 40 },
+  // Nombres de cartes distinctes, proches des anciens 85 % / 80 % / 70 % d'un catalogue de 6 736 cartes ; variantes
+  // basses : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR, SR et XR jamais).
+  // La migration 20261130120000_prestige_seuil_en_cartes a converti le réglage de la prod au déploiement.
+  // Éditions des fêtes à 0 : elles ne s'obtiennent que le temps d'un événement
+  "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, XR: 10 },
   "prestige.keepSlots": 20,
   "prestige.minDaysBetween": 0,
   "prestige.maxCopies": 100_000, // au-delà, le joueur recycle d'abord ses doublons
@@ -1168,7 +1177,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "casino.coinflip.expiryHours": 24,
   "casino.coinflip.maxOpenTables": 3,
   "casino.coinflip.dailyLimit": 20,
-  "casino.coinflip.allowedRarities": [...RARITIES, ...VARIANT_RARITIES],
+  "casino.coinflip.allowedRarities": [...RARITIES, ...VARIANT_RARITIES, ...EVENT_RARITIES],
   "casino.coinflip.lastCopyAllowed": true,
   "casino.coinflip.lobbyPollSeconds": 20,
   "casino.coinflip.tablePollSeconds": 5,

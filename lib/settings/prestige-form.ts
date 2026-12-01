@@ -8,7 +8,7 @@ import { settingsSchemaFor, type SettingsOf } from "./form";
 export const PRESTIGE_SETTING_KEYS = [
   "prestige.enabled",
   "prestige.staffLiveWhenDisabled",
-  "prestige.requiredPercent",
+  "prestige.requiredCount",
   "prestige.keepSlots",
   "prestige.minDaysBetween",
   "prestige.maxCopies",

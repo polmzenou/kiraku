@@ -94,7 +94,7 @@ export async function getExpeditionPage(user: { id: string; role: string }, loca
   try {
     await settleExpeditionsFor(user.id, now);
   } catch (e) {
-    console.error("[expedition] clôture à l'affichage impossible", e);
+    console.error(`[expedition] clôture à l'affichage impossible (joueur ${user.id})`, e);
   }
 
   const canLaunch = rules.enabled || ctx.preview;

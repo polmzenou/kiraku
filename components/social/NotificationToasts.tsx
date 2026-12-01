@@ -9,7 +9,8 @@ import type { NotificationView } from "@/server/social/queries";
 import { notificationSeal, useDescribeNotification } from "./describe";
 
 const VISIBLE_MS = 7000;
-const REFRESHED_PATHS = ["/notifications", "/amis"];
+// Pages qui montrent ce que la notification annonce : /expedition affiche la lettre de retour
+const REFRESHED_PATHS = ["/notifications", "/amis", "/expedition"];
 
 /**
  * Pile de toasts sous l'en-tête (en haut à droite sur desktop). Chaque toast se ferme seul après
@@ -34,7 +35,7 @@ export function NotificationToasts({
   const router = useRouter();
   const pathname = usePathname();
 
-  // Les pages qui listent ce qui vient d'arriver (notifications, demandes d'ami) se mettent à jour ;
+  // Les pages qui listent ce qui vient d'arriver (notifications, demandes d'ami, retour d'expédition) se mettent à jour ;
   // ailleurs, pas de nouveau rendu serveur complet à chaque toast : le lien du toast y mène
   const latest = toasts[0]?.id;
   const listsNotifications = REFRESHED_PATHS.some((p) => pathname.startsWith(p));

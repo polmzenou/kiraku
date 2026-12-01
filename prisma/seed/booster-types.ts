@@ -1,6 +1,7 @@
+import type { RateOverrides } from "../../lib/boosters/events.ts";
 import type { PoolFilter } from "../../lib/boosters/pool-filter.ts";
 import type { BoosterFamily, BoosterKind, BoosterShape, BoosterTheme, Localized } from "../../lib/boosters/types.ts";
-import type { Rarity } from "../../lib/catalog/rarity.ts";
+import type { EventRarity, Rarity } from "../../lib/catalog/rarity.ts";
 import { ANTAGONIST_ANILIST_IDS } from "./antagonists.ts";
 
 // Les boosters en 8 familles (planche « Choix du booster »). Valeurs de départ seulement :
@@ -31,6 +32,14 @@ export type BoosterSeed = {
   guaranteed?: Rarity;
   minPoolSize?: number;
   active?: boolean;
+  /** Sachet de fête : poids propres des raretés d'événement (lib/boosters/events.ts). Absent = rien d'écrit. */
+  rateOverrides?: RateOverrides;
+  /** Pitié vedette (et d'événement) : une vedette garantie au N-ième sachet sans. Absent = rien d'écrit. */
+  featuredPity?: number;
+  featuredRate?: number;
+  /** Fenêtre de disponibilité. Absent = rien d'écrit. */
+  startsAt?: Date | null;
+  endsAt?: Date | null;
 };
 
 /** Prix d'un sachet gratuit quand le stock est vide (comme Kyara). */
@@ -84,6 +93,26 @@ const filtered = (
   theme: t,
   filter,
   ...free,
+  ...extra,
+});
+
+/**
+ * Sachet d'une fête : tout le catalogue, plus les cartes de sa fête avec leur poids propre (165 sur ~100 000 par carte
+ * tirée, environ 2 % par sachet de 4 cartes), et une carte de la fête garantie au 60e sachet sans (pitié vedette).
+ * Ouvert avec le stock gratuit comme un Standard.
+ */
+const festive = (
+  slug: string,
+  rarity: EventRarity,
+  emblem: string,
+  name: [string, string],
+  tagline: [string, string],
+  t: BoosterTheme,
+  extra: Partial<BoosterSeed> = {},
+): BoosterSeed => ({
+  ...filtered("special", slug, emblem, name, tagline, t, {}),
+  rateOverrides: { [rarity]: 165 },
+  featuredPity: 60,
   ...extra,
 });
 
@@ -284,4 +313,18 @@ export const BOOSTER_SEEDS: BoosterSeed[] = [
   guaranteed("MR", "漫", ["Manga Rare", "Manga Rare"], theme("#F4F0E6", "#1F1B17", "shuchusen", "dark")),
   guaranteed("SR", "霊", ["Esprit", "Spirit"], theme("#123A44", "#04141A", "hitodama")),
   guaranteed("XR", "極", ["Xtreme Rare", "Xtreme Rare"], theme("#2E2152", "#0B0817", "prisme")),
+
+  // 祭 Sachets des fêtes, éditions limitées : ouverts le temps de la fête (dates réglables dans l'admin), cachés tant
+  // qu'aucune carte de leur fête n'est publiée. Noël du 1er au 31 décembre, heure de Paris ; Halloween et Pâques
+  // préparés, inactifs et sans dates.
+  festive("noel", "NOEL", "聖", ["Sachet de Noël", "Christmas pack"], ["Cartes de Noël, édition limitée", "Limited Christmas cards"], theme("#B3262A", "#1F4D33", "yukiwa"), {
+    startsAt: new Date("2026-12-01T00:00:00+01:00"),
+    endsAt: new Date("2027-01-01T00:00:00+01:00"),
+  }),
+  festive("halloween", "HALLOWEEN", "魔", ["Sachet d'Halloween", "Halloween pack"], ["Cartes d'Halloween, édition limitée", "Limited Halloween cards"], theme("#D9621C", "#2A1238", "kumonosu"), {
+    active: false,
+  }),
+  festive("paques", "PAQUES", "卵", ["Sachet de Pâques", "Easter pack"], ["Cartes de Pâques, édition limitée", "Limited Easter cards"], theme("#F2C9D9", "#7FBFA4", "mizutama", "dark"), {
+    active: false,
+  }),
 ];

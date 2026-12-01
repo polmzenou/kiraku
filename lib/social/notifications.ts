@@ -20,6 +20,7 @@ export const NOTIFICATION_TYPES = [
   "LISTING_ACCEPTED",
   "LISTING_DECLINED",
   "TEAM_GIFT",
+  "TEAM_CARD_REMOVED",
   "SEALED_OPENED",
   "AMBASSADOR_GRANTED",
   "COINFLIP_INVITE",
@@ -148,6 +149,15 @@ export type TeamGiftPayload =
   | { kind: "CARD"; cardId: string; quantity: number }
   | { kind: "BOOSTER"; boosterTypeId: string; quantity: number }
   | { kind: "INCENSE"; quantity: number };
+
+export type TeamCardRemovedPayload = { cardId: string; auctionCancelled: boolean; expeditionRemoved: boolean; casinoCancelled: boolean };
+
+export function parseTeamCardRemovedPayload(raw: unknown): TeamCardRemovedPayload | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (!isId(r.cardId)) return null;
+  return { cardId: r.cardId, auctionCancelled: r.auctionCancelled === true, expeditionRemoved: r.expeditionRemoved === true, casinoCancelled: r.casinoCancelled === true };
+}
 
 export function parseTeamGiftPayload(raw: unknown): TeamGiftPayload | null {
   if (!raw || typeof raw !== "object") return null;

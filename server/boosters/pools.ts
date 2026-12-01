@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { groupByRarity, poolCounts, type CardPool } from "@/lib/boosters/draw";
+import { awaitsEventCards } from "@/lib/boosters/events";
 import { dayKey, filterContext, isDynamicFilter, type FilterContext } from "@/lib/boosters/pool-filter";
 import {
   isRotatingFamily,
@@ -198,8 +199,9 @@ const loadBaseOffers = cache(async (): Promise<BaseOffer[]> => {
         type: entry.type,
         counts,
         size,
-        availability: availability(entry.type, now, size, min),
-        shopAvailability: availability(entry.type, now, size, min, "shop"),
+        // Sachet de fête sans aucune carte de sa fête publiée : caché, ce ne serait qu'un Standard
+        availability: awaitsEventCards(entry.type.rateOverrides, counts) ? ("hidden" as const) : availability(entry.type, now, size, min),
+        shopAvailability: awaitsEventCards(entry.type.rateOverrides, counts) ? ("hidden" as const) : availability(entry.type, now, size, min, "shop"),
       };
     }),
   );

@@ -42,7 +42,7 @@ export function PageShell({ children, bottomBar = false }: { children: ReactNode
       <footer className="flex flex-col gap-3 border-t border-border pt-4 text-xs text-text-muted">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-8">
           <Link href="/" aria-label={t("nav.home")} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start text-text">
-            <SealMark glyphs="気楽" size={28} />
+            <SealMark glyphs="気楽" size={28} hat />
             <span className="font-title text-lg font-extrabold tracking-wide">{t("common.appName")}</span>
           </Link>
           <nav aria-label={t("footer.nav")} className="min-w-0 flex-1">

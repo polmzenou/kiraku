@@ -11,6 +11,8 @@ import {
   parseGiftPayload,
   parseListingPayload,
   parseTeamGiftPayload,
+  parseTeamCardRemovedPayload,
+  type TeamCardRemovedPayload,
   parseSealedPayload,
   type SealedPayload,
   parseExpeditionPayload,
@@ -181,6 +183,7 @@ export type NotificationView = {
   listingNotice: { pending: boolean; own: CardView; offered: CardView } | null;
   /** Cadeau de l'équipe depuis la fiche du joueur. */
   team: (TeamGiftPayload & { boosterSlug: string | null }) | null;
+  removed?: TeamCardRemovedPayload | null;
   /** Sachet scellé offert puis ouvert par l'ami (la meilleure carte est dans `card`). */
   sealed: SealedPayload | null;
   /** Table de pile ou face (la carte du créateur est dans `card`). */
@@ -284,6 +287,7 @@ async function toViews(rows: NotificationRow[], blocked: ReadonlySet<string>): P
   const trades = rows.map((r) => (r.type.startsWith("TRADE_") ? parseTradePayload(r.payload) : null));
   const listings = rows.map((r) => (r.type.startsWith("LISTING_") ? parseListingPayload(r.payload) : null));
   const teams = rows.map((r) => (r.type === "TEAM_GIFT" ? parseTeamGiftPayload(r.payload) : null));
+  const removals = rows.map((r) => (r.type === "TEAM_CARD_REMOVED" ? parseTeamCardRemovedPayload(r.payload) : null));
   const sealeds = rows.map((r) => (r.type === "SEALED_OPENED" ? parseSealedPayload(r.payload) : null));
   const coinFlips = rows.map((r) => (r.type.startsWith("COINFLIP_") ? parseCoinFlipPayload(r.payload) : null));
   const buyOrders = rows.map((r) => (r.type.startsWith("BUY_ORDER_") ? parseBuyOrderPayload(r.payload) : null));
@@ -294,6 +298,7 @@ async function toViews(rows: NotificationRow[], blocked: ReadonlySet<string>): P
       ...trades.flatMap((tr) => (tr ? [tr.cardId] : [])),
       ...listings.flatMap((l) => (l ? [l.cardId, l.offeredCardId] : [])),
       ...teams.flatMap((g) => (g?.kind === "CARD" ? [g.cardId] : [])),
+      ...removals.flatMap((r) => r ? [r.cardId] : []),
       ...sealeds.flatMap((s) => (s?.cardId ? [s.cardId] : [])),
       ...coinFlips.flatMap((f) => (f ? [f.cardId] : [])),
       ...buyOrders.flatMap((o) => (o ? [o.cardId] : [])),
@@ -338,7 +343,7 @@ async function toViews(rows: NotificationRow[], blocked: ReadonlySet<string>): P
                     ? cardById.get(coinFlip.cardId)
                     : buyOrder
                       ? cardById.get(buyOrder.cardId)
-                      : undefined;
+                      : removals[i] ? cardById.get(removals[i]!.cardId) : undefined;
     return {
       id: r.id,
       type: r.type,
@@ -352,6 +357,7 @@ async function toViews(rows: NotificationRow[], blocked: ReadonlySet<string>): P
       listing,
       offeredCard: offered ? { anilistId: offered.publicId, name: offered.name, rarity: offered.rarity } : null,
       listingNotice: null,
+      removed: removals[i],
       team: team ? { ...team, boosterSlug: team.kind === "BOOSTER" ? (slugById.get(team.boosterTypeId) ?? null) : null } : null,
       sealed,
       coinFlip,

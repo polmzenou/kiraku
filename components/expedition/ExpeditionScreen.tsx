@@ -4,8 +4,8 @@ import { domAnimation, LazyMotion, m } from "motion/react";
 import dynamic from "next/dynamic";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { useClock, useDeadlinePassed, useFormatCountdown } from "@/components/boosters/useBoosterClock";
+import { useCallback, useState } from "react";
+import { useClock, useDeadlinePassed, useFormatCountdown, useRefreshOnReturn, useRefreshWhileWaiting } from "@/components/boosters/useBoosterClock";
 import { useReducedFx } from "@/components/motion/MotionPreference";
 import type { ExpeditionPageView, OfferView } from "@/lib/expedition/view";
 import { markExpeditionRevealedAction } from "@/server/actions/expedition";
@@ -77,15 +77,11 @@ export function ExpeditionScreen({ view }: { view: ExpeditionPageView }) {
   const nextResetAt = Date.parse(view.nextResetAt);
   const dayOver = useDeadlinePassed(nextResetAt, serverNow);
 
-  // Nouveau jour ou fin du repos : le serveur redonne le plateau
-  useEffect(() => {
-    if (!dayOver) return;
-    const id = setTimeout(() => router.refresh(), 1200);
-    return () => clearTimeout(id);
-  }, [dayOver, router]);
-  useEffect(() => {
-    if (restOver) router.refresh();
-  }, [restOver, router]);
+  // Nouveau jour ou fin du repos : le serveur redonne le plateau, redemandé tant qu'il renvoie l'ancien
+  useRefreshWhileWaiting(dayOver, nextResetAt);
+  useRefreshWhileWaiting(restOver, cooldownEnd);
+  // Retour sur l'appli après une veille : temps restant, plateau et lettre de retour à jour sans recharger
+  useRefreshOnReturn(serverNow);
 
   const closeSheet = useCallback(() => setChoosing(null), []);
 
@@ -136,7 +132,7 @@ export function ExpeditionScreen({ view }: { view: ExpeditionPageView }) {
         )}
 
         {/* En route */}
-        {view.active && <ExpeditionEmaki active={view.active} serverNow={serverNow} cooldownHours={view.rules.abandonCooldownHours} reduced={reduced} />}
+        {view.active && <ExpeditionEmaki key={view.active.id} active={view.active} serverNow={serverNow} cooldownHours={view.rules.abandonCooldownHours} reduced={reduced} />}
 
         {/* Repos après un abandon : une bougie qui se consume */}
         {resting && cooldownEnd !== null && (

@@ -74,7 +74,7 @@ type LockedFlip = {
   expiresAt: Date;
 };
 
-async function lockFlip(tx: Tx, flipId: string): Promise<LockedFlip | null> {
+export async function lockFlip(tx: Tx, flipId: string): Promise<LockedFlip | null> {
   const [row] = await tx.$queryRaw<LockedFlip[]>`
     SELECT id, status::text AS status, "creatorId", "creatorUserCardId", "creatorCardId", "creatorSide"::text AS "creatorSide",
            "tierOrder", "reservedForId", seed, "seedNonce", "seedHash", "expiresAt"
@@ -108,7 +108,7 @@ function copiesOutsideCasino(tx: Tx, userId: string, cardId: string): Promise<nu
 }
 
 /** Rend la carte misée à son créateur et ferme la table (statut final donné). */
-async function returnStake(tx: Tx, flip: LockedFlip, status: "CANCELLED" | "EXPIRED", now: Date) {
+export async function returnStake(tx: Tx, flip: LockedFlip, status: "CANCELLED" | "EXPIRED", now: Date) {
   // La carte peut avoir disparu (compte supprimé entre-temps) : la table se ferme quand même
   await tx.userCard.updateMany({
     where: { id: flip.creatorUserCardId, ownerId: flip.creatorId, status: "CASINO" },

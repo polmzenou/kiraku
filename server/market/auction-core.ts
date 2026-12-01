@@ -80,7 +80,7 @@ type LockedAuction = {
   status: "ACTIVE" | "SOLD" | "EXPIRED" | "CANCELLED";
 };
 
-async function lockAuction(tx: Tx, auctionId: string): Promise<LockedAuction | null> {
+export async function lockAuction(tx: Tx, auctionId: string): Promise<LockedAuction | null> {
   const [row] = await tx.$queryRaw<LockedAuction[]>`
     SELECT id, "sellerId", "userCardId", "cardId", "startPrice", "buyoutPrice", "currentBid",
            "currentBidderId", "feeBp", "endsAt", status::text AS status
@@ -469,42 +469,37 @@ export async function cancelAuctionWith(
   }, TX);
 }
 
+/** Annule une vente déjà verrouillée ; les joueurs concernés doivent aussi être verrouillés par l'appelant. */
+export async function adminCancelAuctionInTx(
+  tx: Tx, a: LockedAuction, input: { adminId: string; now: Date; notifySeller?: boolean },
+): Promise<number> {
+  if (a.status !== "ACTIVE") throw new AuctionError("CLOSED");
+  await tx.auction.update({ where: { id: a.id }, data: { status: "CANCELLED", cancelledAt: input.now, cancelledById: input.adminId } });
+  await touchDiscordPost(tx, a.id, input.now);
+  const payload = { auctionId: a.id, cardId: a.cardId, amount: a.currentBid };
+  if (a.currentBidderId && a.currentBid !== null) {
+    await credit(tx, { userId: a.currentBidderId, amount: a.currentBid, reason: "BID_REFUND", refId: a.id, now: input.now });
+    await notify(tx, { userId: a.currentBidderId, type: "AUCTION_CANCELLED", actorId: a.sellerId, refId: a.id, payload, now: input.now });
+  }
+  await returnCard(tx, a);
+  if (input.notifySeller !== false) await notify(tx, { userId: a.sellerId, type: "AUCTION_CANCELLED", actorId: a.sellerId, refId: a.id, payload, now: input.now });
+  return a.currentBidderId ? a.currentBid ?? 0 : 0;
+}
+
 /** Annulation par un admin, même avec des mises : la mise en tête est rendue, la carte revient au vendeur. */
 export async function adminCancelAuctionWith(
-  db: PrismaClient,
-  input: { adminId: string; auctionId: string; now: Date },
-  onNotified?: OnNotified,
+  db: PrismaClient, input: { adminId: string; auctionId: string; now: Date }, onNotified?: OnNotified,
 ): Promise<void> {
-  await notifyingTransaction(
-    db,
-    async (tx) => {
-      const a = await lockAuction(tx, input.auctionId);
-      if (!a) throw new AuctionError("NOT_FOUND");
-      if (a.status !== "ACTIVE") throw new AuctionError("CLOSED");
-
-      await tx.auction.update({
-        where: { id: a.id },
-        data: { status: "CANCELLED", cancelledAt: input.now, cancelledById: input.adminId },
-      });
-      await touchDiscordPost(tx, a.id, input.now);
-      const payload = { auctionId: a.id, cardId: a.cardId, amount: a.currentBid };
-      if (a.currentBidderId && a.currentBid !== null) {
-        await lockPlayers(tx, [a.currentBidderId]);
-        await credit(tx, { userId: a.currentBidderId, amount: a.currentBid, reason: "BID_REFUND", refId: a.id, now: input.now });
-        await notify(tx, { userId: a.currentBidderId, type: "AUCTION_CANCELLED", actorId: a.sellerId, refId: a.id, payload, now: input.now });
-      }
-      await returnCard(tx, a);
-      await notify(tx, { userId: a.sellerId, type: "AUCTION_CANCELLED", actorId: a.sellerId, refId: a.id, payload, now: input.now });
-      await writeAdminLog(tx, {
-        adminId: input.adminId,
-        action: "AUCTION_CANCEL",
-        targetType: "Auction",
-        targetId: a.id,
-        before: { status: a.status, currentBid: a.currentBid, currentBidderId: a.currentBidderId },
-        after: { status: "CANCELLED", refunded: a.currentBid ?? 0 },
-      });
-    },
-    TX,
-    onNotified,
-  );
+  await notifyingTransaction(db, async (tx) => {
+    const a = await lockAuction(tx, input.auctionId);
+    if (!a) throw new AuctionError("NOT_FOUND");
+    if (a.status !== "ACTIVE") throw new AuctionError("CLOSED");
+    await lockPlayers(tx, [a.sellerId, ...(a.currentBidderId ? [a.currentBidderId] : [])]);
+    const refunded = await adminCancelAuctionInTx(tx, a, input);
+    await writeAdminLog(tx, {
+      adminId: input.adminId, action: "AUCTION_CANCEL", targetType: "Auction", targetId: a.id,
+      before: { status: a.status, currentBid: a.currentBid, currentBidderId: a.currentBidderId },
+      after: { status: "CANCELLED", refunded },
+    });
+  }, TX, onNotified);
 }

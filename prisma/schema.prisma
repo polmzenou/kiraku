@@ -894,6 +894,7 @@ model BoosterType {
   rateBoost       Int             @default(10000) // points de base : parts des raretés ≥ rateBoostFrom multipliées (27000 = ×2,7)
   rateBoostFrom   String? // rareté de départ du boost ; null = taux normaux
   guaranteed      String? // GUARANTEED : rareté de la dernière carte, toujours servie (clé de RarityDefinition)
+  rateOverrides   Json            @default("{}") // sachets de fête : poids propres des raretés d'événement (lib/boosters/events.ts)
   featuredCardIds String[] // cartes vedettes (bannière)
   featuredRate    Int             @default(5000) // points de base : part des tirages d'une rareté qui va aux vedettes
   featuredPity    Int             @default(100) // vedette garantie au N-ième booster sans vedette
@@ -1249,6 +1250,7 @@ model Gift {
 }
 
 enum NotificationType {
+  TEAM_CARD_REMOVED
   FRIEND_REQUEST
   FRIEND_ACCEPTED
   GIFT_RECEIVED

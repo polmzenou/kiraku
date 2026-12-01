@@ -10,7 +10,7 @@ import { choiceCount, effectiveChoice, OPEN_COUNTS, openAllCount, type OpenChoic
 import type { ApocalypseOutcome, SealedKind } from "@/lib/boosters/draw";
 import { priceFor, type BoosterShape, type BoosterTheme, type Price } from "@/lib/boosters/types";
 import type { DroppedSealedView, OpenedBoosterView, SealedDisplay } from "@/lib/boosters/view";
-import type { Rarity } from "@/lib/catalog/rarity";
+import type { EventKind, Rarity } from "@/lib/catalog/rarity";
 import { useRarities } from "@/lib/catalog/use-rarities";
 import { hasPrism, PRISM } from "@/lib/opening/prism";
 import { openBoosterAction, openSealedAction, type OpenBoosterError } from "@/server/actions/boosters";
@@ -66,8 +66,8 @@ export type OpeningType = {
   bonusEligible: boolean;
   /** Booster garanti (donné par l'équipe) : sceau « 確定 » sur le sachet. */
   guaranteed?: boolean;
-  /** Bannière : seuil de pitié vedette et compteur du joueur. */
-  featured: { threshold: number; count: number } | null;
+  /** Bannière ou sachet de fête : seuil de pitié vedette et compteur du joueur ; `event` : fête du sachet. */
+  featured: { threshold: number; count: number; event?: EventKind | null } | null;
 };
 
 /**
@@ -700,7 +700,7 @@ export function OpeningStage({
                         pity: type.countsForPity,
                         golden: type.bonusEligible && !openedCredit,
                         featured: type.featured
-                          ? { left: Math.max(1, type.featured.threshold - featuredCount), threshold: type.featured.threshold }
+                          ? { left: Math.max(1, type.featured.threshold - featuredCount), threshold: type.featured.threshold, event: type.featured.event ?? null }
                           : null,
                       }
                 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { randomInt } from "node:crypto";
 import { buildRarityTables, featuredFromPool, SEALED_KINDS, type DrawRules, type SealedKind } from "@/lib/boosters/draw";
+import { drawFeaturedIds } from "@/lib/boosters/events";
 import { incenseDrawRules } from "@/lib/boosters/incense";
 import { featuredIdsOf, typeDrawRules } from "@/lib/boosters/types";
 import { prisma } from "../db";
@@ -64,7 +65,8 @@ export async function openBoosters(userId: string, slug: string, count: number, 
     rules: { draw, stock: rules.stock },
     tables: buildRarityTables(draw.rates),
     pool,
-    featured: featuredFromPool(featuredIdsOf(type), pool, { rate: type.featuredRate, pityThreshold: type.featuredPity }),
+    // Vedettes : bannière ou Focus, plus les cartes de la fête d'un sachet d'événement (pitié d'événement)
+    featured: featuredFromPool(drawFeaturedIds(featuredIdsOf(type), type.rateOverrides, pool), pool, { rate: type.featuredRate, pityThreshold: type.featuredPity }),
     // Un sachet dont le type est absent ou désactivé ne peut pas tomber
     sealedTypes: Object.fromEntries(Object.entries(sealed).map(([kind, e]) => [kind, e.type.id])),
     incense,

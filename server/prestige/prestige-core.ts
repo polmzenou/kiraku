@@ -146,7 +146,7 @@ export async function eligibilityWith(
     order: ctx.rarityOrder,
     published: catalog,
     owned: Object.fromEntries(owned.map((r) => [r.rarity, r.n])),
-    percent: ctx.rules.requiredPercent,
+    required: ctx.rules.requiredCount,
   });
 }
 

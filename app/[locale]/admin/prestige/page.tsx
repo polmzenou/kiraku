@@ -45,7 +45,7 @@ export default async function AdminPrestigePage() {
   const balance = await prestigeBalance({
     order: definitions.map((d) => d.key),
     published: catalog.byRarity,
-    percent: settings["prestige.requiredPercent"],
+    required: settings["prestige.requiredCount"],
   });
 
   return (
@@ -79,7 +79,7 @@ export default async function AdminPrestigePage() {
                 <tr key={r.rarity} className="border-t border-border">
                   <td className="py-1.5 pr-3">{nameOf(r.rarity)}</td>
                   <td className="py-1.5 pr-3 tabular-nums">{format.number(r.published)}</td>
-                  <td className="py-1.5 pr-3 tabular-nums">{t("balance.requiredValue", { count: r.required, pct: r.pct })}</td>
+                  <td className="py-1.5 pr-3 tabular-nums">{r.capped ? t("balance.requiredCapped", { count: r.required }) : t("balance.requiredValue", { count: r.required, pct: Math.round((r.required / r.published) * 100) })}</td>
                   <td className="py-1.5 tabular-nums">{format.number(r.players)}</td>
                 </tr>
               ))}
@@ -139,7 +139,7 @@ export default async function AdminPrestigePage() {
         />
       </section>
 
-      <PrestigeSettingsForm initial={settings} boosterTypes={boosterTypes.map((b) => ({ slug: b.slug, name: localize(parseLocalized(b.name), locale) }))} />
+      <PrestigeSettingsForm initial={settings} published={catalog.byRarity} boosterTypes={boosterTypes.map((b) => ({ slug: b.slug, name: localize(parseLocalized(b.name), locale) }))} />
 
       <section className="flex flex-col gap-3">
         <h2 className="font-title text-lg font-bold">{t("cosmetics.title")}</h2>

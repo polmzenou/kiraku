@@ -25,6 +25,10 @@ export const BASE_DEFINITIONS: RarityDefinition[] = [
   { key: "MR", nameFr: "Manga Rare", nameEn: "Manga Rare", sortOrder: 700, seal: "漫", appearance: VISUAL_PRESETS.MR, variantRequired: true },
   { key: "SR", nameFr: "Esprit", nameEn: "Spirit", sortOrder: 750, seal: "霊", appearance: VISUAL_PRESETS.SR, variantRequired: true },
   { key: "XR", nameFr: "Xtreme Rare", nameEn: "Xtreme Rare", sortOrder: 800, seal: "極", appearance: VISUAL_PRESETS.XR, variantRequired: true },
+  // Éditions des fêtes (migration raretes_evenement) : entre Légendaire et Mythique, carte de base facultative
+  { key: "HALLOWEEN", nameFr: "Halloween", nameEn: "Halloween", sortOrder: 450, seal: "魔", appearance: {} },
+  { key: "NOEL", nameFr: "Noël", nameEn: "Christmas", sortOrder: 450, seal: "聖", appearance: {} },
+  { key: "PAQUES", nameFr: "Pâques", nameEn: "Easter", sortOrder: 450, seal: "卵", appearance: {} },
 ];
 export const rarityDefinitionSchema = z.object({
   key: rarityKeySchema, nameFr: z.string().trim().min(1).max(80), nameEn: z.string().trim().max(80),

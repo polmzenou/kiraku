@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
+import { after } from "next/server";
+import { syncDiscordAuction } from "../discord/market";
 import { z } from "@/lib/zod";
 import { adminUserMutationSchema, type AdminCardCandidate, type AdminUserResult } from "@/lib/admin/users";
 import { normalizeSearch } from "@/lib/catalog/search";
@@ -22,7 +24,11 @@ export async function mutateAdminUserAction(input: unknown): Promise<AdminUserRe
   if (!parsed.success) return { ok: false, error: "INVALID" };
   if (!(await rateLimit(`admin-users:${admin.id}`, { limit: 30, windowSeconds: 60 })).success) return { ok: false, error: "RATE_LIMITED" };
   try {
-    await mutateAdminUserWith(prisma, admin.id, parsed.data, pushLater);
+    const effects = await mutateAdminUserWith(prisma, admin.id, parsed.data, pushLater);
+    if (effects?.auctionId) {
+      const auctionId = effects.auctionId;
+      after(() => syncDiscordAuction(auctionId).catch((error) => console.error(`[admin] relais vente ${auctionId}`, error)));
+    }
   } catch (e) {
     if (e instanceof AdminUserMutationError) return { ok: false, error: e.code };
     if (e && typeof e === "object" && "code" in e && e.code === "P2002") return { ok: false, error: "USERNAME_TAKEN" };

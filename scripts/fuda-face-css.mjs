@@ -129,6 +129,16 @@ const RARITIES = {
     detail: "radial-gradient(130% 70% at 50% 0%, rgb(255 255 255 / .2), transparent 60%)" },
   GOLD: { line: "#6e5012", lo: 0.9, hi: "#fffbe6", ho: 1, sh: "#5e430c", so: 0.42, dot: "#fff6d6", dotO: 1, extra: `--kn-seal: #a47a22; --kn-edge: #e2c46e; --kn-kanji: #8a6a1f; --kn-bx-lg: ${SEAMS};`,
     detail: "linear-gradient(90deg, rgb(110 80 18 / .24) 0 1px, transparent 1px) 0 0 / 6.6cqw 6.6cqw, linear-gradient(rgb(110 80 18 / .18) 0 1px, transparent 1px) 3.3cqw 0 / 6.6cqw 6.6cqw, conic-gradient(rgb(255 250 225 / .14) 25%, transparent 0 50%, rgb(255 250 225 / .1) 0 75%, transparent 0) 0 0 / 13.2cqw 13.2cqw, radial-gradient(circle, rgb(255 250 225 / .7) 0 .7px, transparent 1.1px) 0 0 / 6px 5px" },
+  // Éditions des fêtes : matières du cadre prolongées dans les nuées et le sceau.
+  NOEL: { line: "#d8b15a", lo: .96, hi: "#fff0ce", ho: .8, sh: "#311419", so: .45, dot: "#fff8e9", dotO: .65,
+    extra: "--kn-seal: #18513e; --kn-kanji: #9c2c37; --kn-edge: #d8b15a; --kn-sc-bg: linear-gradient(145deg, #27644c, #123f30);",
+    detail: "radial-gradient(circle, rgb(255 248 233 / .42) 0 .6px, transparent 1.3px) 0 0 / 8px 11px, radial-gradient(100% 80% at 25% 0%, rgb(255 223 160 / .18), transparent 70%)" },
+  HALLOWEEN: { line: "#e9a052", lo: .94, hi: "#ffe2ac", ho: .8, sh: "#160e20", so: .55, dot: "#fbc47e", dotO: .6,
+    extra: "--kn-seal: #422550; --kn-kanji: #b45c24; --kn-edge: #d98636; --kn-sc-bg: linear-gradient(145deg, #593668, #25172f);",
+    detail: "radial-gradient(90% 80% at 30% 0%, rgb(255 178 74 / .3), transparent 72%), radial-gradient(100% 90% at 85% 90%, rgb(105 59 139 / .25), transparent 75%)" },
+  PAQUES: { line: "#8f8270", lo: .8, hi: "#fffdf0", ho: .95, sh: "#6e5368", so: .22, dot: "#fffbe6", dotO: .8,
+    extra: "--kn-seal: #97728b; --kn-kanji: #88687f; --kn-edge: #e2c6bb; --kn-sc-bg: linear-gradient(145deg, #eed4e1, #b9daca);",
+    detail: "repeating-linear-gradient(94deg, rgb(255 255 255 / .2) 0 1px, transparent 1px 5px), radial-gradient(100% 85% at 20% 5%, rgb(255 239 174 / .3), transparent 72%)" },
   // Manga : papier blanc, trame grise, encre noire, liseré rouge
   MR: { line: "#131313", lo: 1, hi: "#fff", ho: 0.9, sh: "#000", so: 0.28, dot: "#6b6b6b", dotO: 0.35,
     extra: `--kn-paper: #f6f1e7; --kn-washi: #f6f1e7; --kn-ink: #1a1714; --kn-muted: #5b544a; --kn-kanji: #131313; --kn-seal: #131313; --kn-rule: #2a2622; --kn-edge: #b3a9a1; --kn-rim: rgb(255 255 255 / .75); --kn-sc-fill: #131313; --kn-sc-line: #f9f4ec; --kn-sc-bg: linear-gradient(150deg, #2b2b2b, #131313 60%, #0a0a0a); --kn-sc-bx: ${crescent("#b3261e")}; --kn-bank-bg: linear-gradient(180deg, #fffdfa, #ece7de 50%, #bdb8b1);`,

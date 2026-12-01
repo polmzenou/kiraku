@@ -1,6 +1,7 @@
-import { VARIANT_RARITIES, type Rarity } from "@/lib/catalog/rarity";
+import { EVENT_OF, VARIANT_RARITIES, type EventKind, type Rarity } from "@/lib/catalog/rarity";
+import { eventRaritiesOf } from "./events";
 import { boostersUntilGolden, boostersUntilPity, rarityIndex, type CardPool, type DrawRules, type DuplicateGuard } from "./draw";
-import { atLeastOdds, featuredBoosterChance, type PoolCounts, type RarityOdds } from "./odds";
+import { atLeastOdds, featuredBoosterChance, rarityBoosterChance, type PoolCounts, type RarityOdds } from "./odds";
 import { priceFor, typeDrawRules, type Availability, type BoosterTypeView, type Price } from "./types";
 
 // Ce que la page affiche pour un booster : composition, chances calculées sur son vrai pool,
@@ -25,9 +26,10 @@ export type BoosterPanelData = {
   goldenIn: number | null;
   /**
    * Bannière ou Focus série : chance d'une vedette par booster et pitié vedette du joueur. `focus` :
-   * les vedettes sont les cartes des séries mises en avant (libellé « Série à l'honneur »).
+   * les vedettes sont les cartes des séries mises en avant (libellé « Série à l'honneur »). `event` : sachet de fête,
+   * les vedettes sont les cartes de la fête (libellé « Carte de Noël »).
    */
-  featured: { chance: number; left: number; count: number; focus: boolean } | null;
+  featured: { chance: number; left: number; count: number; focus: boolean; event: EventKind | null } | null;
   /** Doublons des grandes raretés, expliqués dans la fiche des taux (null : règle coupée). */
   duplicateGuard: DuplicateGuard | null;
   price: Price;
@@ -63,7 +65,7 @@ export function boosterPanelData(input: {
     featured:
       featuredTotal > 0 && input.featuredCounts
         ? {
-            chance: featuredBoosterChance(rules.rates, slotFloors, {
+            chance: eventOfType(type) ? rarityBoosterChance(rules.rates, slotFloors, eventRaritiesOf(type.rateOverrides), counts) : featuredBoosterChance(rules.rates, slotFloors, {
               rate: type.featuredRate,
               featured: input.featuredCounts,
               counts,
@@ -71,12 +73,19 @@ export function boosterPanelData(input: {
             left: type.featuredPity > 0 ? Math.max(1, type.featuredPity - user.bannerPity) : 0,
             count: featuredTotal,
             focus: type.kind === "FOCUS",
+            event: eventOfType(type),
           }
         : null,
     duplicateGuard: rules.duplicateGuard ?? null,
     price: priceFor(type, user.stock, 1),
     availability: input.availability,
   };
+}
+
+/** Fête d'un sachet d'événement (la première rareté d'événement à laquelle il donne un poids), sinon null. */
+export function eventOfType(type: Pick<BoosterTypeView, "rateOverrides">): EventKind | null {
+  const [first] = eventRaritiesOf(type.rateOverrides);
+  return first ? EVENT_OF[first] : null;
 }
 
 /**

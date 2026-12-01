@@ -28,6 +28,8 @@ import { ADSENSE_CLIENT, ADSENSE_SCRIPT_URL, adsEnabled } from "@/lib/ads/config
 import { ShareCodeProvider } from "@/components/referral/ShareCode";
 import { shareCodeOf } from "@/lib/referral/share";
 import { getCurrentUser } from "@/server/user";
+import { getSetting } from "@/server/settings";
+import { decorSeason } from "@/lib/season";
 
 export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
@@ -78,9 +80,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   // Nonce de la CSP (proxy.ts) : la feuille des univers en clair du mode spoiler, et le script AdSense quand il est actif
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const adsNonce = adsEnabled() ? nonce : undefined;
+  // Décor de saison (bonnet de Noël sur le sceau du logo), à la date du jour dans le fuseau du jeu
+  const [timeZone, christmasHat] = await Promise.all([getSetting("game.timeZone"), getSetting("decor.christmasHat")]);
+  const season = decorSeason(new Date(), timeZone, christmasHat);
 
   return (
-    <html lang={locale} data-theme={theme} data-motion={motion === "reduced" ? "reduced" : undefined} data-fx={motion === "lite" ? "lite" : undefined} data-spoiler={spoiler.blur ? "hide" : undefined} data-nav={navLayout === "rail" ? "rail" : undefined} className={fontVariables}>
+    <html lang={locale} data-theme={theme} data-motion={motion === "reduced" ? "reduced" : undefined} data-fx={motion === "lite" ? "lite" : undefined} data-spoiler={spoiler.blur ? "hide" : undefined} data-nav={navLayout === "rail" ? "rail" : undefined} data-season={season ?? undefined} className={fontVariables}>
       {/* Barre latérale (data-nav="rail", ≥ 1024 px) : le contenu et l'en-tête se décalent de sa largeur */}
       <body className="min-h-dvh lg:nav-rail:pl-24">
         <NextIntlClientProvider messages={clientMessages}>

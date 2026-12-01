@@ -6,10 +6,10 @@ import { changedSettingKeys, numberBounds } from "@/lib/settings/form";
 import { GENERAL_SETTING_KEYS, generalSettingsSchema, type GeneralSettings } from "@/lib/settings/general-form";
 import type { z } from "@/lib/zod";
 import { updateGeneralSettings } from "@/server/actions/admin-settings";
-import { Field, inputClass, NumberField, Toggle } from "./fields";
+import { Field, inputClass, NumberField, SelectField, Toggle } from "./fields";
 import { SettingsSaveBar, useSettingsDraft } from "./SettingsSaveBar";
 
-type NumberKey = Exclude<keyof GeneralSettings, "game.timeZone" | "multiAccount.followDevice" | "multiAccount.followDeviceIpv4" | "multiAccount.scoring">;
+type NumberKey = Exclude<keyof GeneralSettings, "game.timeZone" | "decor.christmasHat" | "multiAccount.followDevice" | "multiAccount.followDeviceIpv4" | "multiAccount.scoring">;
 type BooleanKey = "multiAccount.followDevice" | "multiAccount.followDeviceIpv4";
 
 /** Bornes d'un champ du barème, lues dans son schéma (lib/anticheat/scoring.ts). */
@@ -82,6 +82,13 @@ export function GeneralSettingsForm({ initial }: { initial: GeneralSettings }) {
             />
           )}
         </Field>
+        <SelectField
+          label={label("decor.christmasHat")}
+          hint={t("hints.decor.christmasHat")}
+          value={draft["decor.christmasHat"]}
+          options={(["auto", "on", "off"] as const).map((value) => ({ value, label: t(`christmasHat.${value}`) }))}
+          onChange={(v) => setDraft((d) => ({ ...d, "decor.christmasHat": v }))}
+        />
         {num("catalog.newCardHours")}
         {num("guest.createPerHourPerIp")}
         {num("guest.retentionDays")}

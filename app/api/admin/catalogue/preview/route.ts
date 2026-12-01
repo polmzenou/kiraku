@@ -1,3 +1,4 @@
+import { drawFeaturedIds } from "@/lib/boosters/events";
 import { z } from "@/lib/zod";
 import { rarityKeySchema } from "@/lib/catalog/definitions";
 import { cardFormSchema } from "@/lib/catalog/admin-form";
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     if (!eligible && !v.boosterIds.includes(type.id)) return [];
     return [{ id: type.id, name: type.name, slug: type.slug, eligible,
       ...cardOdds({ targetId, pool, rules: { ...typeDrawRules(type, rules.draw), cardWeights: { ...rules.draw.cardWeights, [targetId]: v.dropWeight } },
-        featured: featuredFromPool([...type.featuredCardIds, ...focusCards(updated, type.focusSeriesIds)], pool, { rate: type.featuredRate, pityThreshold: type.featuredPity }),
+        featured: featuredFromPool(drawFeaturedIds([...type.featuredCardIds, ...focusCards(updated, type.focusSeriesIds)], type.rateOverrides, pool), pool, { rate: type.featuredRate, pityThreshold: type.featuredPity }),
         scenario: v.scenario, pityEligible: type.countsForPity, bonusEligible: type.bonusEligible, featuredPity: v.featuredPity && type.featuredPity > 0 }) }];
   });
   return Response.json(result, { headers: { "Cache-Control": "no-store" } });

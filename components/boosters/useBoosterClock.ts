@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { COUNTDOWN_RETRY_MS, countdownRefreshDue, type RefreshSeen } from "@/lib/boosters/countdown-refresh";
+import { COUNTDOWN_RETRY_MS, countdownRefreshDue, deadlineRetryDelay, viewStaleOnReturn, type RefreshSeen } from "@/lib/boosters/countdown-refresh";
 import { countdownParts, countdownStep } from "@/lib/time";
 
 // Horloge partagée à la seconde : premier rendu à l'heure du serveur (pas d'écart d'hydratation),
@@ -25,9 +25,17 @@ const subscribe = (tick: () => void) => {
     ticker = null;
   };
 };
-// Écart entre l'heure du serveur et celle de l'appareil, mesuré une fois au montage. Un téléphone en
-// avance atteignait zéro trop tôt : le serveur renvoyait la même échéance et l'écran restait figé.
+// Écart entre l'heure du serveur et celle de l'appareil. Un téléphone en avance atteignait zéro trop tôt : le serveur
+// renvoyait la même échéance et l'écran restait figé. Remesuré à chaque rendu serveur plus récent que le dernier vu
+// (heure de l'appareil changée, appli réveillée après une veille) ; un rendu plus ancien (retour arrière, page en
+// cache) ne le décale jamais.
 let skew: number | null = null;
+let skewFrom = Number.NEGATIVE_INFINITY;
+function syncSkew(serverNow: number) {
+  if (!(serverNow > skewFrom)) return;
+  skewFrom = serverNow;
+  skew = serverNow - Date.now();
+}
 const secondNow = () => Math.floor((Date.now() + (skew ?? 0)) / 1000) * 1000;
 
 // Abonnement qui ne fait rien : un compte à rebours sans échéance ne se rend plus à chaque seconde
@@ -36,7 +44,7 @@ const idle = () => () => {};
 /** Heure du serveur à la seconde ; `live` faux : lue au rendu, sans s'abonner au tic (rien à décompter). */
 export function useClock(serverNow: number, live = true) {
   useEffect(() => {
-    skew ??= serverNow - Date.now();
+    syncSkew(serverNow);
   }, [serverNow]);
   return useSyncExternalStore(live ? subscribe : idle, secondNow, () => serverNow);
 }
@@ -50,7 +58,7 @@ const MAX_TIMEOUT = 2 ** 31 - 1;
  */
 export function useCountdownClock(deadline: number, serverNow: number, opts: { days?: boolean } = {}): number {
   useEffect(() => {
-    skew ??= serverNow - Date.now();
+    syncSkew(serverNow);
   }, [serverNow]);
   const days = opts.days ?? false;
   const subscribeChange = useCallback(
@@ -81,7 +89,7 @@ export function useCountdownClock(deadline: number, serverNow: number, opts: { d
  */
 export function useDeadlinePassed(deadline: number | null, serverNow: number): boolean {
   useEffect(() => {
-    skew ??= serverNow - Date.now();
+    syncSkew(serverNow);
   }, [serverNow]);
   const subscribeDeadline = useCallback(
     (notify: () => void) => {
@@ -141,6 +149,66 @@ export function useBoosterCountdown(nextAt: number | null, serverNow: number) {
   }, [nextAt, remaining, router]);
 
   return remaining;
+}
+
+/**
+ * Écran qui attend qu'une échéance passe côté serveur (expédition rentrée, fin du repos, nouveau jour) : tant que
+ * `waiting` est vrai, redemande la page avec des essais espacés (1,5 s, 5 s, 15 s, 30 s, puis chaque minute), et tout
+ * de suite au retour sur l'onglet. Rien tant que l'onglet est caché. S'arrête quand le serveur a répondu autre chose
+ * (`waiting` repasse à faux, ou l'écran disparaît) ; `key` repart de zéro pour une nouvelle échéance.
+ */
+export function useRefreshWhileWaiting(waiting: boolean, key: string | number | null) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!waiting) return;
+    let attempt = 0;
+    let lastAt = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function tick() {
+      if (document.visibilityState === "visible") {
+        lastAt = Date.now();
+        router.refresh();
+      }
+      schedule();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(tick, deadlineRetryDelay(attempt++));
+    }
+    // Retour sur l'onglet : un essai tout de suite (sauf s'il vient d'en partir un), puis la suite reprend
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastAt > 2_000) tick();
+    };
+    schedule();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [waiting, key, router]);
+}
+
+/**
+ * Retour sur l'onglet ou l'appli (mise en veille, autre appli) : si le rendu serveur a 30 s ou plus, la page est
+ * redemandée. Le temps restant, le plateau et la lettre de retour suivent ainsi l'état du serveur sans recharger.
+ */
+export function useRefreshOnReturn(serverNow: number) {
+  const router = useRouter();
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      if (viewStaleOnReturn(serverNow, Date.now() + (skew ?? 0))) router.refresh();
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) onReturn();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [serverNow, router]);
 }
 
 /** « 8 min 15 s » dans la langue courante ; `days` : « 2 j 4 h » au-delà de 24 h. */
