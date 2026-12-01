@@ -1394,7 +1394,7 @@
       "serialTaken": "This number was already issued in this printing.",
       "randomOnlyHint": "Several copies: each gets a random free number. To choose the number, grant a single copy.",
       "engravingBurnHint": "Changing or removing the engraving does not free the old number: it stays issued and will never come out again.",
-      "removeCardHint": "Only available copies can be removed. Showcased cards, defense cards, cards in battle or on sale, and cards linked to previous sales are protected. The discovery is kept.",
+      "removeCardHint": "Free copies go first, then showcased ones, special pieces, and finally committed ones (auction cancelled and bid refunded, expedition, casino, battle). The player is notified. The discovery is kept.",
       "discoveryCount": "Number of discovered cards",
       "discoveryRange": "Minimum: {min, number} cards still owned. Maximum: {max, number} cards in the current catalog.",
       "discoveryHint": "Adding discoveries unlocks missing cards in catalog order without granting copies. Removing them clears the latest discoveries among unowned cards. Discoveries outside the current catalog stay unchanged.",
@@ -1458,7 +1458,7 @@
         "SELF_PROTECTED": "You cannot remove your own administrator access.",
         "INSUFFICIENT": "Insufficient balance or stock.",
         "LIMIT": "This value exceeds the allowed limit.",
-        "CARDS_LOCKED": "Not enough available copies: some cards are protected or no longer owned.",
+        "CARDS_LOCKED": "The player does not own that many copies of this card.",
         "DISCOVERY_MIN": "Discoveries for cards still owned cannot be removed.",
         "SERIAL_UNAVAILABLE": "Number unavailable: already issued (a number never comes out twice), outside the printing, or printing full.",
         "unexpected": "Unexpected error. Refresh the page to check its state before retrying."

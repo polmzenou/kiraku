@@ -79,6 +79,17 @@ describe.skipIf(!url)("suppression d’exemplaires (base isolée)", () => {
     expect(await db.discovery.count({ where: { userId: owner, cardId } })).toBe(1);
   });
 
+  it("« Retirer des exemplaires » emporte une carte en vitrine d’un joueur banni", async () => {
+    await db.userCard.deleteMany({ where: { ownerId: owner } });
+    await db.user.update({ where: { id: owner }, data: { bannedAt: new Date() } });
+    const shown = await db.userCard.create({ data: { ownerId: owner, cardId } });
+    const showcase = await db.showcase.create({ data: { userId: owner, name: `${prefix}-b`.slice(0, 32), sortOrder: 1, layout: "single", items: { create: { position: 1, userCardId: shown.id } } } });
+    await mutateAdminUserWith(db, admin, { kind: "card", mode: "REMOVE", amount: 1, userId: owner, cardId, reason: "Test du retrait", message: null });
+    expect(await db.userCard.findUnique({ where: { id: shown.id } })).toBeNull();
+    expect(await db.showcaseItem.count({ where: { showcaseId: showcase.id } })).toBe(0);
+    await db.user.update({ where: { id: owner }, data: { bannedAt: null } });
+  });
+
   it("supprime tous les exemplaires de la carte, en vente comme en collection, avec une seule notification", async () => {
     await db.userCard.deleteMany({ where: { ownerId: owner } });
     await db.notification.deleteMany({ where: { userId: owner } });

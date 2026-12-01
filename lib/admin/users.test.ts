@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustedValue, adminUserMutationSchema, adminUsersQuery, MAX_ADMIN_VALUE, parseUserListParams, sortToggle } from "./users";
+import { adjustedValue, adminUserMutationSchema, adminUsersQuery, MAX_ADMIN_VALUE, parseUserListParams, removalRank, sortToggle } from "./users";
 import fr from "@/messages/fr.json";
 import en from "@/messages/en.json";
 
@@ -82,5 +82,15 @@ describe("filtres et traductions", () => {
   it("fournit les mêmes textes en français et en anglais", () => {
     const keys = (obj: object, prefix = ""): string[] => Object.entries(obj).flatMap(([key, value]) => typeof value === "object" ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`]);
     expect(keys(fr.admin.users).sort()).toEqual(keys(en.admin.users).sort());
+  });
+});
+
+describe("ordre d'un retrait en nombre", () => {
+  const copy = (status: string, marks: { heritage?: number; printing?: number; showcases?: number; auctions?: number } = {}) =>
+    removalRank({ status, heritage: marks.heritage ?? 0, printing: marks.printing ?? null, showcases: marks.showcases ?? 0, auctions: marks.auctions ?? 0 });
+
+  it("prend le libre, puis l'exposé ou lié à une vente, puis la pièce spéciale, puis l'engagé", () => {
+    const ranks = [copy("COLLECTION"), copy("COLLECTION", { showcases: 1 }), copy("COLLECTION", { auctions: 1 }), copy("COLLECTION", { heritage: 2 }), copy("COLLECTION", { printing: 1, showcases: 1 }), copy("EXPEDITION"), copy("AUCTION", { heritage: 1 })];
+    expect(ranks).toEqual([0, 1, 1, 2, 3, 4, 6]);
   });
 });
