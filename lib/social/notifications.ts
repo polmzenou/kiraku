@@ -150,13 +150,20 @@ export type TeamGiftPayload =
   | { kind: "BOOSTER"; boosterTypeId: string; quantity: number }
   | { kind: "INCENSE"; quantity: number };
 
-export type TeamCardRemovedPayload = { cardId: string; auctionCancelled: boolean; expeditionRemoved: boolean; casinoCancelled: boolean };
+/** Retrait par l'équipe : `count` exemplaires de la carte (1 avant le retrait de tous les exemplaires d'une carte). */
+export type TeamCardRemovedPayload = {
+  cardId: string; count: number; auctionCancelled: boolean; expeditionRemoved: boolean; casinoCancelled: boolean; battleLeft: boolean;
+};
 
 export function parseTeamCardRemovedPayload(raw: unknown): TeamCardRemovedPayload | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (!isId(r.cardId)) return null;
-  return { cardId: r.cardId, auctionCancelled: r.auctionCancelled === true, expeditionRemoved: r.expeditionRemoved === true, casinoCancelled: r.casinoCancelled === true };
+  const count = typeof r.count === "number" && Number.isSafeInteger(r.count) && r.count > 0 ? r.count : 1;
+  return {
+    cardId: r.cardId, count, auctionCancelled: r.auctionCancelled === true, expeditionRemoved: r.expeditionRemoved === true,
+    casinoCancelled: r.casinoCancelled === true, battleLeft: r.battleLeft === true,
+  };
 }
 
 export function parseTeamGiftPayload(raw: unknown): TeamGiftPayload | null {

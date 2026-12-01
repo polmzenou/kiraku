@@ -11,7 +11,7 @@ export const MAX_ADMIN_QUANTITY = 1_000;
 export const USER_FILTERS = ["all", "registered", "guests", "admins", "ambassadors", "banned"] as const;
 export const USER_STATS = ["boosterStock", "rankPoints", "pityCount", "standardCount"] as const;
 export const USER_ADMIN_ACTIONS = [
-  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYDELETE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE",
+  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYDELETE", "USER_CARDPURGE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE",
   // Bans réseau (server/anticheat/network-ban-core.ts) : pose, levée, ban automatique rendu définitif, ban qui suit l'appareil
   "USER_NETWORK_BAN", "USER_NETWORK_UNBAN", "USER_NETWORK_KEEP", "USER_NETWORK_AUTO",
 ] as const;
@@ -55,7 +55,10 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   }).strict(),
   // Prestige (héritage) d'un exemplaire précis du joueur ; 0 le rend ordinaire, sauf s'il est gravé
   z.object({ ...base, kind: z.literal("copyHeritage"), userCardId: id, heritage }).strict(),
+  // Retrait par l'équipe d'un exemplaire, ou de tous les exemplaires d'une carte, quel que soit leur état (vente, vitrine,
+  // expédition, casino, combat)
   z.object({ ...base, kind: z.literal("copyDelete"), userCardId: id }).strict(),
+  z.object({ ...base, kind: z.literal("cardPurge"), cardId: id }).strict(),
   // Gravure d'un exemplaire précis : posée, changée (nouveau numéro) ou retirée (null). Un numéro quitté ne ressort jamais.
   z.object({ ...base, kind: z.literal("copyEngraving"), userCardId: id, engraving: engraving.nullable() }).strict(),
   z.object({ ...base, kind: z.literal("discoveries"), value: z.number().int().min(0).max(50_000) }).strict(),
@@ -74,7 +77,7 @@ export type AdminUserMutation = z.infer<typeof adminUserMutationSchema>;
 export type AdminUserError =
   | "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "NOT_FOUND" | "USERNAME_TAKEN" | "SELF_PROTECTED" | "INSUFFICIENT" | "LIMIT" | "CARDS_LOCKED" | "DISCOVERY_MIN"
   // Numéro de gravure déjà sorti, hors du tirage, ou tirage complet
-  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED" | "COPY_IN_BATTLE";
+  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED";
 export type AdminUserResult = { ok: true } | { ok: false; error: AdminUserError };
 
 export function adjustedValue(current: number, mode: "SET" | "ADD" | "REMOVE", amount: number): number {

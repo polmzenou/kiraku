@@ -83,6 +83,8 @@ export type DescribeTranslators = {
       | "removedAuction"
       | "removedExpedition"
       | "removedCasino"
+      | "removedBattle"
+      | "teamCardsRemoved"
       | "teamGiftCards"
       | "teamGiftBoosters"
       | "teamGiftIncense"
@@ -172,10 +174,13 @@ export function describeNotification(n: DescribableNotification, tr: DescribeTra
       // Cadeau de l'équipe : l'admin qui l'envoie n'est jamais nommé
       return { text: t("teamGift"), href: "/compte/historique" };
     case "TEAM_CARD_REMOVED":
-      return { text: [t("teamCardRemoved", { card: n.card?.name ?? t("aCard") }),
+      return { text: [(n.removed?.count ?? 1) > 1
+        ? t("teamCardsRemoved", { card: n.card?.name ?? t("aCard"), count: n.removed!.count })
+        : t("teamCardRemoved", { card: n.card?.name ?? t("aCard") }),
         n.removed?.auctionCancelled ? t("removedAuction") : "",
         n.removed?.expeditionRemoved ? t("removedExpedition") : "",
-        n.removed?.casinoCancelled ? t("removedCasino") : ""].filter(Boolean).join(" "), href: "/collection" };
+        n.removed?.casinoCancelled ? t("removedCasino") : "",
+        n.removed?.battleLeft ? t("removedBattle") : ""].filter(Boolean).join(" "), href: "/collection" };
     case "TEAM_GIFT":
       if (n.team?.kind === "BOOSTER") {
         const slug = n.team.boosterSlug;

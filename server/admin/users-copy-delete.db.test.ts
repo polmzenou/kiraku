@@ -67,13 +67,27 @@ describe.skipIf(!url)("suppression d’exemplaires (base isolée)", () => {
     expect(await db.coinFlip.count({ where: { creatorId: owner, status: "OPEN" } })).toBe(await db.userCard.count({ where: { ownerId: owner, status: "CASINO" } }));
   });
 
-  it("refuse le combat et garde les découvertes de la carte retirée", async () => {
-    const copy = await db.userCard.create({ data: { ownerId: owner, cardId, status: "BATTLE" } });
+  it("retire du combat : la place en file est rendue, le reste de l’équipe revient, les découvertes restent", async () => {
+    const team = [];
+    for (let i = 0; i < 3; i++) team.push((await db.userCard.create({ data: { ownerId: owner, cardId, status: "BATTLE" } })).id);
+    await db.battleQueue.create({ data: { userId: owner, mode: "EXHIBITION", rankPoints: 0, team } });
     await db.discovery.upsert({ where: { userId_cardId: { userId: owner, cardId } }, create: { userId: owner, cardId }, update: {} });
-    await expect(remove(copy.id)).rejects.toMatchObject({ code: "COPY_IN_BATTLE" });
-    expect(await db.userCard.findUnique({ where: { id: copy.id } })).not.toBeNull();
-    await db.userCard.update({ where: { id: copy.id }, data: { status: "COLLECTION" } });
-    await remove(copy.id);
+    await remove(team[0]);
+    expect(await db.userCard.findUnique({ where: { id: team[0] } })).toBeNull();
+    expect(await db.battleQueue.findUnique({ where: { userId: owner } })).toBeNull();
+    expect((await db.userCard.findMany({ where: { id: { in: team.slice(1) } } })).map((c) => c.status)).toEqual(["COLLECTION", "COLLECTION"]);
     expect(await db.discovery.count({ where: { userId: owner, cardId } })).toBe(1);
+  });
+
+  it("supprime tous les exemplaires de la carte, en vente comme en collection, avec une seule notification", async () => {
+    await db.userCard.deleteMany({ where: { ownerId: owner } });
+    await db.notification.deleteMany({ where: { userId: owner } });
+    const kept = await db.userCard.create({ data: { ownerId: owner, cardId } });
+    const sold = await db.userCard.create({ data: { ownerId: owner, cardId, status: "AUCTION" } });
+    const auction = await db.auction.create({ data: { sellerId: owner, userCardId: sold.id, cardId, price: 100, startPrice: 100, feeBp: 500, endsAt: new Date(Date.now() + 60_000) } });
+    await mutateAdminUserWith(db, admin, { kind: "cardPurge", userId: owner, cardId, reason: "Test du retrait" });
+    expect(await db.userCard.count({ where: { id: { in: [kept.id, sold.id] } } })).toBe(0);
+    expect(await db.auction.findUnique({ where: { id: auction.id } })).toMatchObject({ status: "CANCELLED" });
+    expect(await db.notification.count({ where: { userId: owner, type: "TEAM_CARD_REMOVED" } })).toBe(1);
   });
 });

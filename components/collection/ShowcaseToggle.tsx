@@ -25,7 +25,7 @@ export function ShowcaseToggle({
 }: {
   cardId: string;
   inShowcase: boolean;
-  /** Au moins un exemplaire en collection (pas en vente ni en combat). */
+  /** Au moins un exemplaire hors vente (en collection, en expédition, en combat ou misé au casino). */
   available: boolean;
   profileHref: string;
 }) {
