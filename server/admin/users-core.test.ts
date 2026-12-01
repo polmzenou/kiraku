@@ -181,19 +181,27 @@ describe("mutations admin atomiques", () => {
     expect(tx.teamGift.create).not.toHaveBeenCalled();
     expect(tx.notification.create).not.toHaveBeenCalled();
   });
-  it("refuse de retirer une carte protégée", async () => {
+  it("refuse un retrait de plus d'exemplaires que le joueur n'en possède", async () => {
     const { tx, db } = setup();
-    await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "card", cardId: "card", mode: "REMOVE", amount: 1, message: null })).rejects.toMatchObject({ code: "CARDS_LOCKED" });
-    expect(tx.userCard.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ ownerId: "player", status: "COLLECTION", showcaseItems: { none: {} }, auctions: { none: {} } }) }));
-    expect(tx.userCard.deleteMany).not.toHaveBeenCalled();
-  });
-  it("ne supprime que des exemplaires encore en collection, et refuse un retrait incomplet", async () => {
-    const { tx, db } = setup();
-    tx.userCard.findMany.mockResolvedValueOnce([{ id: "c1" }, { id: "c2" }]);
-    tx.userCard.deleteMany.mockResolvedValueOnce({ count: 1 });
+    tx.userCard.findMany.mockResolvedValueOnce([{ id: "c1", status: "COLLECTION", heritage: 0, printing: null, _count: { showcaseItems: 0, auctions: 0 } }] as never);
     await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "card", cardId: "card", mode: "REMOVE", amount: 2, message: null })).rejects.toMatchObject({ code: "CARDS_LOCKED" });
-    expect(tx.userCard.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["c1", "c2"] }, ownerId: "player", status: "COLLECTION" } });
+    expect(tx.userCard.deleteMany).not.toHaveBeenCalled();
     expect(tx.adminLog.create).not.toHaveBeenCalled();
+  });
+  it("retire en nombre quel que soit l'état : libres d'abord, puis en vitrine, spéciaux et engagés", async () => {
+    const { tx, db } = setup();
+    const owned = (id: string, status: string, marks: { heritage?: number; showcases?: number }) =>
+      ({ id, status, heritage: marks.heritage ?? 0, printing: null, _count: { showcaseItems: marks.showcases ?? 0, auctions: 0 } });
+    const chosen = ["free", "shown"].map((id) => ({ id, cardId: "card", ownerId: "player", status: "COLLECTION", heritage: 0, printing: null, owners: [] }));
+    tx.userCard.findMany
+      .mockResolvedValueOnce([owned("away", "EXPEDITION", {}), owned("heir", "COLLECTION", { heritage: 1 }), owned("shown", "COLLECTION", { showcases: 1 }), owned("free", "COLLECTION", {})] as never)
+      .mockResolvedValue(chosen as never);
+    tx.userCard.deleteMany.mockResolvedValueOnce({ count: 2 });
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "card", cardId: "card", mode: "REMOVE", amount: 2, message: null });
+    expect(tx.userCard.findMany.mock.calls[1][0].where).toEqual({ id: { in: ["free", "shown"] }, ownerId: "player" });
+    expect(tx.showcaseItem.deleteMany).toHaveBeenCalledWith({ where: { userCardId: { in: ["free", "shown"] } } });
+    expect(tx.notification.create.mock.calls[0][0].data.payload).toMatchObject({ cardId: "card", count: 2 });
+    expect(tx.adminLog.create.mock.calls[0][0].data).toMatchObject({ action: "USER_CARD", after: expect.objectContaining({ cardId: "card", removed: 2 }) });
   });
   it("définit les crédits d'un type existant, même inactif", async () => {
     const { tx, db } = setup();
