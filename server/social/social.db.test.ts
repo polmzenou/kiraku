@@ -25,7 +25,7 @@ describe.skipIf(!url)("amis et cadeaux atomiques (base réelle)", () => {
 
   async function player() {
     const user = await prisma.user.create({
-      data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: false, coins: START, createdAt: OLD },
+      data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: false, coins: START, createdAt: OLD, registeredAt: OLD },
     });
     await prisma.coinTransaction.create({ data: { userId: user.id, amount: START, reason: "SIGNUP" } });
     ids.push(user.id);

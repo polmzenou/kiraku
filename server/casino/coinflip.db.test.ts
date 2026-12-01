@@ -27,6 +27,8 @@ import { coinFlipSeedKey, sealedSeed } from "./seed";
 // Les lectures du salon (queries.ts) passent par le client de ce test
 const db = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
+// Pseudos masqués du salon (server/collection/masked-players.ts) : libellés fixes, hors requête Next
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => ({ hidden: "Joueur", deleted: "Compte supprimé" })[key] ?? key }));
 vi.mock("../db", () => ({
   get prisma() {
     return db.client;
