@@ -11,6 +11,7 @@ import type { SpecialCopyView } from "@/server/prestige/queries";
 import { CardPickGrid } from "../collection/CardPickGrid";
 import { Fuda } from "../fuda/Fuda";
 import { useReducedFx } from "../motion/MotionPreference";
+import { useRefreshOnReturn } from "../realtime/refresh-on-return";
 import { Button } from "../ui/Button";
 import { HoldButton } from "../ui/HoldButton";
 import { RiteDialog } from "./RiteDialog";
@@ -88,6 +89,9 @@ export function RebirthFlow({
   // Cartes décochées par le serveur (plus d'exemplaire ordinaire à garder)
   const [dropped, setDropped] = useState(0);
   const [pending, startTransition] = useTransition();
+  // Page laissée ouverte (onglet oublié, téléphone en veille) : seuils et blocages relus au retour du joueur, tant
+  // qu'il n'a pas commencé le parcours (choix, récapitulatif et rite ne sont jamais dérangés ; le serveur revérifie tout)
+  useRefreshOnReturn(step === "intro");
 
   const ready = reason === null;
   const kept = copyIds.size + cards.size;
