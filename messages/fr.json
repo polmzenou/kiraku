@@ -1394,7 +1394,7 @@
       "serialTaken": "Ce numéro est déjà sorti dans ce tirage.",
       "randomOnlyHint": "Plusieurs exemplaires : chacun reçoit un numéro libre au hasard. Pour choisir le numéro, donne un seul exemplaire.",
       "engravingBurnHint": "Changer ou retirer la gravure ne libère pas l'ancien numéro : il reste sorti et ne ressortira jamais.",
-      "removeCardHint": "Seuls les exemplaires disponibles sont retirés. Les cartes en vitrine, en combat, en vente ou liées à une ancienne vente sont protégées. La découverte est conservée.",
+      "removeCardHint": "Les exemplaires libres partent d’abord, puis ceux en vitrine, les pièces spéciales, et enfin ceux engagés (vente annulée et mise rendue, expédition, casino, combat). Le joueur est prévenu. La découverte est conservée.",
       "discoveryCount": "Nombre de cartes découvertes",
       "discoveryRange": "Minimum : {min, number} cartes encore possédées. Maximum : {max, number} cartes au catalogue actuel.",
       "discoveryHint": "L'ajout débloque les cartes manquantes dans l'ordre du catalogue, sans donner d'exemplaires. Le retrait efface les découvertes les plus récentes parmi les cartes non possédées. Les découvertes hors catalogue restent inchangées.",
@@ -1458,7 +1458,7 @@
         "SELF_PROTECTED": "Tu ne peux pas retirer ton propre accès administrateur.",
         "INSUFFICIENT": "Le solde ou le stock disponible ne suffit pas.",
         "LIMIT": "Cette valeur dépasse la limite autorisée.",
-        "CARDS_LOCKED": "Pas assez d'exemplaires disponibles : certaines cartes sont protégées ou ne sont plus possédées.",
+        "CARDS_LOCKED": "Le joueur ne possède pas autant d’exemplaires de cette carte.",
         "DISCOVERY_MIN": "Impossible de descendre sous les découvertes des cartes encore possédées.",
         "SERIAL_UNAVAILABLE": "Numéro indisponible : déjà sorti (un numéro ne ressort jamais), hors du tirage, ou tirage complet.",
         "unexpected": "Erreur inattendue. Actualise la fiche pour vérifier son état avant de réessayer."

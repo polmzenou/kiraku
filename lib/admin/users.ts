@@ -4,6 +4,7 @@ import { HERITAGE_LEVELS } from "@/lib/prestige/heritage";
 import { noteSchema } from "@/lib/text/note-schema";
 import { USERNAME_REGEX } from "@/lib/username";
 import type { Rarity } from "@/lib/catalog/rarity";
+import { isSpecialCopy } from "@/lib/collection/copies";
 
 export const ADMIN_USER_PAGE_SIZE = 25;
 export const MAX_ADMIN_VALUE = 2_147_483_647;
@@ -79,6 +80,14 @@ export type AdminUserError =
   // Numéro de gravure déjà sorti, hors du tirage, ou tirage complet
   | "SERIAL_UNAVAILABLE" | "COPY_CHANGED";
 export type AdminUserResult = { ok: true } | { ok: false; error: AdminUserError };
+
+/**
+ * Ordre d'un retrait en nombre par l'équipe, du moins au plus précieux : exemplaire libre (0), en vitrine ou lié à une
+ * ancienne vente (+1), pièce spéciale héritière ou gravée (+2), engagé en vente, expédition, casino ou combat (+4).
+ */
+export function removalRank(copy: { status: string; heritage: number; printing: number | null; showcases: number; auctions: number }): number {
+  return (copy.status !== "COLLECTION" ? 4 : 0) + (isSpecialCopy(copy) ? 2 : 0) + (copy.showcases > 0 || copy.auctions > 0 ? 1 : 0);
+}
 
 export function adjustedValue(current: number, mode: "SET" | "ADD" | "REMOVE", amount: number): number {
   const next = mode === "SET" ? amount : current + (mode === "ADD" ? amount : -amount);
