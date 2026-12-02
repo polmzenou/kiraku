@@ -6789,6 +6789,15 @@
       "open": "Customize",
       "title": "Customize my profile",
       "tabsLabel": "Profile settings",
+      "pickerTabsLabel": "Items to choose",
+      "pickerTabs": {
+        "title": "Title",
+        "badge": "Badge",
+        "frame": "Frame",
+        "nameColor": "Color"
+      },
+      "emptyBadges": "You don't have any badges yet.",
+      "emptyColors": "No name colors available yet.",
       "tabs": {
         "look": "Appearance",
         "privacy": "Privacy"

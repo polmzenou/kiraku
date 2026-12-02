@@ -6789,6 +6789,15 @@
       "open": "Personnaliser",
       "title": "Personnaliser mon profil",
       "tabsLabel": "Réglages du profil",
+      "pickerTabsLabel": "Objets à choisir",
+      "pickerTabs": {
+        "title": "Titre",
+        "badge": "Badge",
+        "frame": "Cadre",
+        "nameColor": "Couleur"
+      },
+      "emptyBadges": "Tu n'as encore aucun badge.",
+      "emptyColors": "Aucune couleur de pseudo disponible pour l'instant.",
       "tabs": {
         "look": "Apparence",
         "privacy": "Confidentialité"
