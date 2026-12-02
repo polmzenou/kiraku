@@ -263,6 +263,20 @@ const achievementDisabled = z.preprocess(
   z.array(z.string()).max(ACHIEVEMENTS.length),
 );
 
+// Récompense d'un succès par rang (1 à 6) : Zeni et boosters du type achievements.rewardBoosterSlug. Rang absent = rien.
+const achievementRewards = z.partialRecord(
+  z.enum(["1", "2", "3", "4", "5", "6"]),
+  z.object({ zeni: z.number().int().min(0).max(1_000_000), boosters: z.number().int().min(0).max(20) }).strict(),
+);
+// Guide des prix du Marché (modale « Règles du marché ») : fourchette indicative par rareté, max null = « ou plus »
+const priceGuide = z.record(
+  rarityKeySchema,
+  z
+    .object({ min: z.number().int().min(0).max(100_000_000), max: z.number().int().min(0).max(100_000_000).nullable() })
+    .strict()
+    .refine((r) => r.max === null || r.max >= r.min, { message: "Prix maximal < prix minimal" }),
+);
+
 // Réglages de jeu modifiables depuis /admin (table GameSetting).
 // Le code ne garde que les valeurs par défaut ; chaque clé a son schéma Zod.
 export const SETTING_SCHEMAS = {
@@ -391,10 +405,13 @@ export const SETTING_SCHEMAS = {
   "profile.sponsorReferrals": z.number().int().min(0).max(1_000),
   // Badge Recruteur : à partir de ce nombre de filleuls qualifiés (0 = jamais)
   "profile.recruiterReferrals": z.number().int().min(0).max(1_000),
-  // Succès (honorifiques) : interrupteur, seuils réglés dans l'admin et succès désactivés (lib/achievements/catalog.ts)
+  // Succès : interrupteur, seuils réglés dans l'admin et succès désactivés (lib/achievements/catalog.ts) ; récompenses
+  // par rang (réclamées sur /succes) et type des boosters donnés
   "achievements.enabled": z.boolean(),
   "achievements.goals": achievementGoals,
   "achievements.disabled": achievementDisabled,
+  "achievements.rewards": achievementRewards,
+  "achievements.rewardBoosterSlug": slugSchema,
   // Rôle Ambassadeur (donné par l'admin) : stock de boosters gratuits et pack hebdomadaire (0 = aucun pack)
   "ambassador.maxStock": z.number().int().min(1).max(100),
   "ambassador.weeklyBoosters": z.number().int().min(0).max(50),
@@ -489,6 +506,7 @@ export const SETTING_SCHEMAS = {
   "market.maxPrice": z.number().int().min(1).max(100_000_000),
   // Plafond de prix par rareté (départ, achat immédiat et mises) ; rareté absente = plafond global seul
   "market.maxPriceByRarity": z.record(rarityKeySchema, z.number().int().min(1).max(100_000_000)),
+  "market.priceGuide": priceGuide,
   "market.pollSeconds": z.number().int().min(2).max(120),
   // Cote des cartes (lib/market/quotes.ts) : médiane des ventes de la fenêtre, à partir de quoteMinSales ventes
   "market.quoteWindowDays": z.number().int().min(7).max(180),
@@ -886,6 +904,13 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "achievements.enabled": true,
   "achievements.goals": {}, // seuils du catalogue
   "achievements.disabled": [],
+  "achievements.rewards": {
+    "3": { zeni: 500, boosters: 0 }, // bleu
+    "4": { zeni: 1_000, boosters: 0 }, // violet
+    "5": { zeni: 1_500, boosters: 2 }, // or
+    "6": { zeni: 2_500, boosters: 3 }, // nacre
+  },
+  "achievements.rewardBoosterSlug": "legendaire",
   "ambassador.maxStock": 15,
   "ambassador.weeklyBoosters": 5,
   "ambassador.weeklyBoosterSlug": "standard", // Tout anime
@@ -981,6 +1006,22 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "market.minStartPrice": 1,
   "market.maxPrice": 10_000_000,
   "market.maxPriceByRarity": {},
+  // Prix moyens constatés par rareté : un ordre d'idée, jamais un prix imposé
+  "market.priceGuide": {
+    COMMON: { min: 10, max: 10 },
+    UNCOMMON: { min: 50, max: 50 },
+    RARE: { min: 100, max: 100 },
+    EPIC: { min: 250, max: 250 },
+    LEGENDARY: { min: 500, max: 1_000 },
+    MYTHIC: { min: 1_000, max: 3_000 },
+    BR: { min: 3_000, max: 4_000 },
+    AR: { min: 4_000, max: 7_000 },
+    VR: { min: 7_000, max: 8_500 },
+    GOLD: { min: 9_000, max: 9_000 },
+    MR: { min: 8_000, max: 10_000 },
+    SR: { min: 15_000, max: 15_000 },
+    XR: { min: 17_000, max: null },
+  },
   "market.pollSeconds": 15, // rafraîchissement du prix d'une vente ouverte
   "market.quoteWindowDays": 30, // cote = médiane des ventes des 30 derniers jours…
   "market.quoteMinSales": 3, // …à partir de 3 ventes (une vente arrangée ne suffit pas)

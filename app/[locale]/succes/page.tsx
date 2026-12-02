@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { AchievementGrid, type AchievementSection, type AchievementTileView } from "@/components/achievements/AchievementGrid";
+import { ClaimAllAchievementsButton } from "@/components/economy/ClaimButton";
 import { GuestBootstrap } from "@/components/GuestBootstrap";
 import { PageShell } from "@/components/PageShell";
 import { SectionTitle } from "@/components/SectionTitle";
 import { ACHIEVEMENT_CATEGORIES, CATEGORY_KANJI, type AchievementDef } from "@/lib/achievements/catalog";
 import type { AchievementProgress } from "@/lib/achievements/evaluate";
+import { rewardFor } from "@/lib/achievements/rewards";
+import { localize } from "@/lib/boosters/types";
 import { syncAchievements } from "@/server/achievements/sync";
+import { getBoosterTypeEntry } from "@/server/boosters/pools";
+import { getSetting } from "@/server/settings";
 import { prisma } from "@/server/db";
 import { getCurrentUser } from "@/server/user";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-/** Succès du joueur : une grille par catégorie, l'avancée de chacun, et le succès mis en avant sous l'avatar. */
+/**
+ * Succès du joueur : une grille par catégorie, l'avancée de chacun, le succès mis en avant sous l'avatar et les
+ * récompenses à réclamer (une par une ou « Tout réclamer »).
+ */
 export default async function AchievementsPage() {
   const [t, format, user] = await Promise.all([getTranslations("achievements"), getFormatter(), getCurrentUser()]);
   if (!user) {
@@ -24,10 +32,15 @@ export default async function AchievementsPage() {
   }
 
   // Le succès mis en avant ne dépend pas du calcul : les deux lectures partent ensemble
-  const [board, { featuredAchievement }] = await Promise.all([
+  const [board, { featuredAchievement }, rewards, rewardSlug, locale] = await Promise.all([
     syncAchievements(user.id),
     prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { featuredAchievement: true } }),
+    getSetting("achievements.rewards"),
+    getSetting("achievements.rewardBoosterSlug"),
+    getLocale(),
   ]);
+  const rewardBooster = await getBoosterTypeEntry(rewardSlug);
+  const boosterName = rewardBooster ? localize(rewardBooster.type.name, locale) : rewardSlug;
   if (!board) {
     return (
       <PageShell>
@@ -39,6 +52,7 @@ export default async function AchievementsPage() {
 
   const tile = (a: AchievementDef, p: AchievementProgress): AchievementTileView => {
     const hidden = Boolean(a.secret) && !p.unlocked;
+    const reward = rewardFor(a.rank, rewards);
     const progressLabel =
       p.kind === "count"
         ? a.metric === "CATALOG_PERCENT"
@@ -61,6 +75,16 @@ export default async function AchievementsPage() {
       progressLabel: hidden ? t("progress.hidden") : progressLabel,
       ratio: hidden ? 0 : p.ratio,
       hidden,
+      reward: reward && {
+        ...reward,
+        label: [
+          reward.zeni > 0 ? t("reward.zeni", { amount: reward.zeni }) : null,
+          reward.boosters > 0 ? t("reward.boosters", { count: reward.boosters, name: boosterName }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      },
+      claimed: board.claimed.has(a.key),
     };
   };
 
@@ -75,14 +99,15 @@ export default async function AchievementsPage() {
     }),
   })).filter((s) => s.tiles.length > 0);
   const unlocked = board.progress.filter((p) => p.unlocked).length;
+  const claimable = sections.flatMap((s) => s.tiles).filter((x) => x.unlocked && x.reward && !x.claimed).length;
   const featured = featuredAchievement && board.progress.some((p) => p.key === featuredAchievement && p.unlocked) ? featuredAchievement : null;
 
   return (
     <PageShell>
       <SectionTitle level={1} kanji="実績" title={t("title")} subtitle={t("intro")} />
-      <div className="lacquer flex items-center gap-4 rounded-card p-4">
+      <div className="lacquer flex flex-wrap items-center gap-4 rounded-card p-4">
         <span className="font-heading text-3xl font-extrabold text-kin tabular-nums">{format.number(unlocked)}</span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-48 flex-1 flex-col gap-1.5">
           <p className="text-sm font-bold">{t("summary", { unlocked, total: board.progress.length })}</p>
           <div
             role="progressbar"
@@ -97,6 +122,10 @@ export default async function AchievementsPage() {
               style={{ transform: `scaleX(${board.progress.length > 0 ? unlocked / board.progress.length : 0})` }}
             />
           </div>
+        </div>
+        {/* Toujours monté : après « Tout réclamer », il garde le message de ce qui a été reçu */}
+        <div className="shrink-0 empty:hidden">
+          <ClaimAllAchievementsButton count={claimable} />
         </div>
       </div>
       <AchievementGrid sections={sections} featured={featured} canFeature={!user.isGuest && !user.bannedAt} />

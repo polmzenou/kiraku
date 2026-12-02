@@ -41,5 +41,6 @@ export const SEAL_GLYPHS = [
   "唯", // sceau des éditions 1/1 (lib/prestige/printing.ts)
   "注望香話消全年約菓宝賞謝今近推", // alerte, souhaits, encens, chat, album complet, Wrapped, CGU, cookies, sanctuaire, saison, accueil, emblème d'un Focus
   "絵片完", // fresques : sceau, fragment, tampon « complète »
+  "友達蔵持ち相刻誉", // page Amis (友達), inventaire de l'accueil (蔵, 持ち物), règles du marché (相場 ; facteurs : gravure 刻, prestige 誉)
   "愛夢魂勇誠義絆運幸静武忍剣龍虎鬼狐猫鶴空光水雷雪美王永春", // vitrine libre : kanji des sceaux posés en ornement (SEAL_ORNAMENT_KANJI, les autres sont plus haut)
 ].join("");

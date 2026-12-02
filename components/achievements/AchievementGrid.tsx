@@ -4,7 +4,9 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { RANK_SEAL, type AchievementRank } from "@/lib/achievements/catalog";
 import { RANK_STYLE } from "@/lib/achievements/style";
-import { featureAchievementAction, type FeatureAchievementError } from "@/server/actions/achievements";
+import { claimAchievementAction, featureAchievementAction, type FeatureAchievementError } from "@/server/actions/achievements";
+import type { EconomyActionError, RewardSummary } from "@/server/actions/economy";
+import { RewardText } from "../economy/RewardText";
 import { segmentedItemClass, segmentedTrackClass } from "../ui/Segmented";
 
 /** Tuile prête à afficher : textes traduits et secrets masqués côté serveur. */
@@ -22,6 +24,10 @@ export type AchievementTileView = {
   ratio: number;
   /** Secret encore verrouillé : « ??? », sans barre. */
   hidden: boolean;
+  /** Récompense du rang (« 1 500 Zeni · 2 boosters Légendaire ») ; null : rang sans récompense. */
+  reward: { zeni: number; boosters: number; label: string } | null;
+  /** Récompense déjà réclamée. */
+  claimed: boolean;
 };
 
 export type AchievementSection = {
@@ -36,7 +42,8 @@ const FILTERS: readonly Filter[] = ["all", "unlocked", "locked"];
 
 /**
  * Grille des succès : 2 colonnes sur mobile, 3 sur tablette, 4 sur grand écran. Une tuile verrouillée est grisée ;
- * une tuile débloquée propose de mettre le succès en avant sous l'avatar (compte inscrit).
+ * une tuile débloquée propose de réclamer sa récompense (rangs récompensés) et de mettre le succès en avant sous
+ * l'avatar (compte inscrit).
  */
 export function AchievementGrid({ sections, featured, canFeature }: { sections: AchievementSection[]; featured: string | null; canFeature: boolean }) {
   const t = useTranslations("achievements.grid");
@@ -44,6 +51,27 @@ export function AchievementGrid({ sections, featured, canFeature }: { sections: 
   const [current, setCurrent] = useState(featured);
   const [error, setError] = useState<FeatureAchievementError | "unexpected" | null>(null);
   const [pending, startTransition] = useTransition();
+  const [claiming, setClaiming] = useState<string | null>(null);
+  const [claimError, setClaimError] = useState<EconomyActionError | "unexpected" | null>(null);
+  const [received, setReceived] = useState<RewardSummary | null>(null);
+  const tEconomy = useTranslations("economy");
+
+  const claim = (key: string) => {
+    setClaimError(null);
+    setReceived(null);
+    setClaiming(key);
+    startTransition(async () => {
+      try {
+        const res = await claimAchievementAction({ key });
+        if (res.ok) setReceived(res.reward);
+        else setClaimError(res.error);
+      } catch {
+        setClaimError("unexpected");
+      } finally {
+        setClaiming(null);
+      }
+    });
+  };
 
   const toggle = (key: string) => {
     const next = current === key ? null : key;
@@ -80,6 +108,19 @@ export function AchievementGrid({ sections, featured, canFeature }: { sections: 
             {t(`errors.${error}`)}
           </p>
         )}
+        {claimError && (
+          <p role="alert" className="text-sm text-shu">
+            {tEconomy(`errors.${claimError}`)}
+          </p>
+        )}
+        {received && (
+          <p role="status" className="flex items-center gap-1.5 text-sm font-bold text-kin">
+            <span aria-hidden="true" lang="ja" className="font-seal">
+              済
+            </span>
+            <RewardText reward={received} />
+          </p>
+        )}
       </div>
 
       {shown.length === 0 && <p className="lacquer rounded-card p-6 text-center text-sm text-text-muted">{t("empty")}</p>}
@@ -104,6 +145,8 @@ export function AchievementGrid({ sections, featured, canFeature }: { sections: 
                   tile={tile}
                   featured={current === tile.key}
                   onFeature={canFeature && tile.unlocked ? () => toggle(tile.key) : undefined}
+                  onClaim={tile.unlocked && tile.reward && !tile.claimed ? () => claim(tile.key) : undefined}
+                  claiming={claiming === tile.key}
                   pending={pending}
                 />
               ))}
@@ -115,7 +158,21 @@ export function AchievementGrid({ sections, featured, canFeature }: { sections: 
   );
 }
 
-function AchievementTile({ tile, featured, onFeature, pending }: { tile: AchievementTileView; featured: boolean; onFeature?: () => void; pending: boolean }) {
+function AchievementTile({
+  tile,
+  featured,
+  onFeature,
+  onClaim,
+  claiming,
+  pending,
+}: {
+  tile: AchievementTileView;
+  featured: boolean;
+  onFeature?: () => void;
+  onClaim?: () => void;
+  claiming: boolean;
+  pending: boolean;
+}) {
   const t = useTranslations("achievements.grid");
   const rank = RANK_STYLE[tile.rank];
   return (
@@ -128,7 +185,19 @@ function AchievementTile({ tile, featured, onFeature, pending }: { tile: Achieve
         <span aria-hidden="true" lang="ja" className={`flex size-10 shrink-0 items-center justify-center rounded-control border font-seal text-xl ${rank.seal}`}>
           {tile.hidden ? "秘" : RANK_SEAL[tile.rank]}
         </span>
-        {featured && <span className="rounded-full border border-kin/50 bg-kin/10 px-2 py-0.5 text-[11px] font-bold text-kin">{t("featured")}</span>}
+        <span className="flex min-w-0 flex-col items-end gap-1">
+          {featured && <span className="rounded-full border border-kin/50 bg-kin/10 px-2 py-0.5 text-[11px] font-bold text-kin">{t("featured")}</span>}
+          {tile.reward && (
+            <span
+              className={`rounded-full border px-2 py-0.5 text-right text-[11px] leading-tight font-bold ${
+                tile.claimed ? "border-border text-text-muted" : "border-kin/40 bg-kin/10 text-kin"
+              }`}
+            >
+              <span className="sr-only">{t("rewardLabel")} </span>
+              {tile.reward.label}
+            </span>
+          )}
+        </span>
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="font-title text-sm leading-tight font-bold break-words">{tile.name}</p>
@@ -153,18 +222,40 @@ function AchievementTile({ tile, featured, onFeature, pending }: { tile: Achieve
         )}
         <p className="text-[11px] font-bold text-text-muted tabular-nums">{tile.unlocked && tile.unlockedLabel ? tile.unlockedLabel : tile.progressLabel}</p>
       </div>
-      {onFeature && (
-        <button
-          type="button"
-          onClick={onFeature}
-          disabled={pending}
-          aria-pressed={featured}
-          className={`min-h-11 rounded-control border px-2 text-xs font-bold disabled:opacity-60 ${
-            featured ? "border-kin/60 text-kin hover:bg-kin/10" : "border-border text-text hover:border-text-muted"
-          }`}
-        >
-          {featured ? t("unfeature") : t("feature")}
-        </button>
+      {tile.unlocked && tile.reward && tile.claimed && (
+        <p className="flex items-center gap-1 text-[11px] font-bold text-text-muted">
+          <span aria-hidden="true" lang="ja" className="font-seal text-shu">
+            済
+          </span>
+          {t("claimed")}
+        </p>
+      )}
+      {(onClaim || onFeature) && (
+        <div className={`grid gap-1.5 ${onClaim && onFeature ? "sm:grid-cols-2" : ""}`}>
+          {onClaim && (
+            <button
+              type="button"
+              onClick={onClaim}
+              disabled={pending}
+              className="min-h-11 rounded-control bg-linear-to-b from-shu to-shu-btn px-2 text-xs leading-tight font-bold text-washi-paper shadow-shu transition-transform active:scale-[.97] disabled:opacity-60 motion-reduce:transition-none"
+            >
+              {claiming ? t("claiming") : t("claim")}
+            </button>
+          )}
+          {onFeature && (
+            <button
+              type="button"
+              onClick={onFeature}
+              disabled={pending}
+              aria-pressed={featured}
+              className={`min-h-11 rounded-control border px-2 text-xs leading-tight font-bold disabled:opacity-60 ${
+                featured ? "border-kin/60 text-kin hover:bg-kin/10" : "border-border text-text hover:border-text-muted"
+              }`}
+            >
+              {featured ? t("unfeature") : t("feature")}
+            </button>
+          )}
+        </div>
       )}
     </li>
   );

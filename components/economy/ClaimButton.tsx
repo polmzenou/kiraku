@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useState, useTransition } from "react";
 import type { OpenedCardView } from "@/lib/boosters/view";
+import { claimAllAchievementsAction } from "@/server/actions/achievements";
 import {
   claimAllMissionsAction,
   claimMissionAction,
@@ -111,4 +112,10 @@ export function ClaimReferralButton({ referralId, claimed }: { referralId: strin
 /** Palier de parrainage atteint. Une fois réclamé, n'affiche plus que la récompense tout juste reçue. */
 export function ClaimMilestoneButton({ referrals, claimed, label }: { referrals: number; claimed: boolean; label: string }) {
   return <ClaimButton claim={() => claimReferralMilestoneAction({ referrals })} claimed={claimed} label={label} />;
+}
+
+/** « Tout réclamer (5) » des succès : reste monté après le versement pour garder le message. */
+export function ClaimAllAchievementsButton({ count }: { count: number }) {
+  const t = useTranslations("achievements.grid");
+  return <ClaimButton claim={() => claimAllAchievementsAction()} claimed={count < 2} label={t("claimAll", { count })} />;
 }

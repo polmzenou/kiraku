@@ -1,4 +1,20 @@
 {
+  "inventory": {
+    "open": "Open inventory",
+    "openWithCount": "Open inventory, {count, plural, one {# item waiting} other {# items waiting}}",
+    "close": "Close inventory",
+    "kicker": "Inventory",
+    "title": "Your inventory",
+    "boosterChip": "{count, plural, one {# pack} other {# packs}}",
+    "incenseChip": "×{count, number}",
+    "toClaim": "Ready to claim",
+    "boostersTitle": "Packs to open",
+    "boostersTotal": "{count, number} in total",
+    "sealed": "Sealed",
+    "giftLabel": "Gift a {name} to a friend",
+    "empty": "Nothing waiting right now. Gifted, earned or bought boosters, and the Divine and Apocalyptic packs dropped by your pulls, land here.",
+    "seeAll": "See all boosters"
+  },
   "v1Welcome": {
     "badge": "A word from the team",
     "title": "We're so sorry,",
@@ -689,6 +705,35 @@
     }
   },
   "market": {
+    "guide": {
+      "button": "Market rules",
+      "title": "Market rules",
+      "kicker": "Average prices · 相場",
+      "intro": "A rough guide to pricing your card. These are not fixed prices: they are the average seen for each rarity. You are free to sell at any price you like.",
+      "listLabel": "Average price by rarity",
+      "single": "{price}",
+      "range": "{min} – {max}",
+      "orMore": "{min} and up",
+      "factorsTitle": "What moves the price",
+      "factors": {
+        "coveted": {
+          "title": "Coveted character",
+          "text": "A character in high demand sells well above the average for its rarity."
+        },
+        "engraved": {
+          "title": "Engraved card",
+          "text": "An engraving makes the copy unique, and often pricier."
+        },
+        "prestige": {
+          "title": "Prestige",
+          "text": "A card with prestige is worth more than a regular copy."
+        }
+      },
+      "rulesTitle": "Sale rules",
+      "fee": "A {percent} fee is taken from the final sale price.",
+      "cap": "Maximum sale price: {max} Zeni (some rarities have their own cap).",
+      "free": "Starting price and buyout are up to you within these limits."
+    },
     "title": "Auction house",
     "intro": "Auction your cards and buy other players' cards, for Zeni.",
     "disabled": "The auction house is closed for now.",
@@ -2257,6 +2302,11 @@
       "sealedHint": "Divine and Apocalyptic boosters dropped from a pull. Default: 2 boosters every 3 days per player, over a rolling window; they also count toward daily gifts."
     },
     "market": {
+      "priceOpen": "and up",
+      "priceMax": "Max",
+      "priceMin": "Min",
+      "priceGuideHint": "Average prices shown to players, by rarity. Empty: the rarity is not shown. Empty max: “and up”.",
+      "priceGuide": "Price guide (“Market rules”)",
       "title": "Market",
       "intro": "Auction house settings, escrow and open sales. Cancelling returns the leading bid and the card.",
       "active": "Open sales",
@@ -5338,8 +5388,13 @@
     },
     "achievements": {
       "title": "Achievements",
-      "intro": "Players' honorary achievements. An empty threshold follows the catalogue. A disabled achievement disappears from the page and from profiles, without erasing unlocks already recorded.",
+      "intro": "Players' achievements, rewarded by rank. An empty threshold follows the catalogue. A disabled achievement disappears from the page and from profiles, without erasing unlocks already recorded.",
       "settings": {
+        "rewardBoosterSlug": "Booster type given",
+        "rewardBoosters": "Boosters",
+        "rewardZeni": "Rank {rank}: Zeni",
+        "rewardsHint": "Claimed by players on /succes, once per unlocked achievement (including those unlocked earlier). 0 Zeni and 0 boosters: the rank gives nothing.",
+        "rewards": "Achievement rewards",
         "enabled": "Achievements enabled",
         "enabledHint": "Off: the achievements page and featured achievements on profiles are hidden.",
         "goals": "Achievement thresholds",
@@ -6821,6 +6876,24 @@
     "error": "Couldn't save. Try again."
   },
   "friends": {
+    "removed": "{name} is no longer your friend.",
+    "viewProfile": "View profile",
+    "collectionOf": "{name}'s collection",
+    "collection": "Collection",
+    "messageTo": "Message {name}",
+    "message": "Message",
+    "seen": {
+      "minutes": "Seen {count, number} min ago",
+      "hours": "Seen {count, plural, one {# hour} other {# hours}} ago",
+      "days": "Seen {count, plural, one {# day} other {# days}} ago"
+    },
+    "online": "Online",
+    "capacity": "{count, number} / {max, number}",
+    "onlineCount": "{count, number} online",
+    "searchFriend": "Search a friend",
+    "addTitle": "Add a friend",
+    "heading": "Your friends",
+    "kicker": "Friends",
     "title": "Friends",
     "subtitle": "Your friends, your requests and the players you blocked.",
     "guestOnly": "Friends and gifts are for accounts only: create yours, your guest collection is kept.",
@@ -6829,6 +6902,7 @@
     "signUp": "Create my account",
     "tabsLabel": "Friends sections",
     "tabs": {
+      "add": "Add",
       "friends": "Friends",
       "requests": "Requests",
       "blocked": "Blocked",
@@ -7310,7 +7384,8 @@
         "KYARA_IMPORT": "Kyara import (converted cards)",
         "REFERRAL_CLAWBACK": "Referral clawback (cheating)",
         "ENNICHI": "Ennichi (referral festival)",
-        "FRESCO": "Fresco (piece, row or column)"
+        "FRESCO": "Fresco (piece, row or column)",
+        "ACHIEVEMENT": "Achievement reward"
       }
     },
     "reveal": {
@@ -9870,8 +9945,12 @@
     }
   },
   "achievements": {
+    "reward": {
+      "zeni": "{amount, number} Zeni",
+      "boosters": "{count, plural, one {# {name} booster} other {# {name} boosters}}"
+    },
     "title": "Achievements",
-    "intro": "Honorary challenges to unlock as you play. Feature your favourite under your avatar.",
+    "intro": "Challenges to unlock as you play. Blue, purple, gold and pearl achievements pay out Zeni, and even boosters for the hardest ones. Feature your favourite under your avatar.",
     "disabled": "Achievements are paused for now.",
     "summary": "{unlocked, number} / {total, number} achievements unlocked",
     "summaryLabel": "Achievements unlocked",
@@ -9906,6 +9985,11 @@
       "secret": "Secrets"
     },
     "grid": {
+      "claimAll": "Claim all ({count, number})",
+      "rewardLabel": "Reward:",
+      "claimed": "Reward claimed",
+      "claiming": "Claiming…",
+      "claim": "Claim reward",
       "filterLabel": "Show",
       "filter": {
         "all": "All",

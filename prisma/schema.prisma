@@ -45,6 +45,7 @@ enum CoinReason {
   REFERRAL_CLAWBACK // reprise d'un parrainage v2 révoqué et banni (refId = id du Referral)
   ENNICHI // lot de l'Ennichi : palier de lanternes, prix du banzuke ou de l'omikuji (refId = id du versement)
   FRESCO // lot d'une fresque : fragment, ligne, colonne ou fresque complète (refId = fresque:type:index)
+  ACHIEVEMENT // récompense d'un succès (refId = clé du succès)
 }
 
 // Qui voit le profil public (/u/[username]) ; FRIENDS = amis acceptés seulement
@@ -822,7 +823,7 @@ model SeriesCompletion {
   @@index([seriesId])
 }
 
-// Succès débloqué (honorifique). Le catalogue est dans le code (lib/achievements/catalog.ts) : la clé n'a pas de
+// Succès débloqué (récompensé selon son rang, server/achievements/claim-core.ts). Le catalogue est dans le code (lib/achievements/catalog.ts) : la clé n'a pas de
 // clé étrangère. Acquis pour de bon : ni une vente, ni une renaissance, ni un seuil relevé dans l'admin ne le retirent.
 // Écrit par server/achievements/sync.ts (calcul depuis l'historique) et par quelques crochets (liste de souhaits, recyclage).
 model UserAchievement {
@@ -830,6 +831,8 @@ model UserAchievement {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   key        String   @db.VarChar(40)
   unlockedAt DateTime @default(now())
+  /// Récompense réclamée (rangs récompensés, achievements.rewards) ; null = pas encore, ou rang sans récompense
+  claimedAt  DateTime?
 
   @@id([userId, key])
   @@index([key]) // nombre de joueurs par succès (admin)

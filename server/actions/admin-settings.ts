@@ -232,6 +232,16 @@ export async function updateProfileSettings(input: unknown): Promise<UpdateSetti
 
 /** Succès : seuils figés ou égaux au défaut du catalogue écartés (le catalogue fait foi quand rien n'est réglé). */
 export async function updateAchievementSettings(input: unknown): Promise<UpdateSettingsResult<AchievementSettingKey>> {
+  const admin = await getAdmin();
+  if (!admin) return { ok: false, error: "FORBIDDEN" };
+  const draft = draftOf(ACHIEVEMENT_SETTING_KEYS, achievementSettingsSchema, input);
+  // Limité avant la vérification du type en base (bucket à part de celui de l'écriture)
+  if (!(await rateLimit(`admin-check:${admin.id}`, { limit: 20, windowSeconds: 60 })).success) return { ok: false, error: "RATE_LIMITED" };
+  // Les succès donnent des boosters à ouvrir : le type doit exister et ne pas être un sachet scellé ni un garanti
+  if (draft) {
+    const type = await prisma.boosterType.findUnique({ where: { slug: draft["achievements.rewardBoosterSlug"] }, select: { kind: true } });
+    if (!type || !isRewardableKind(type.kind)) return { ok: false, error: "INVALID" };
+  }
   return saveSettings(ACHIEVEMENT_SETTING_KEYS, achievementSettingsSchema, input, {
     finalize: (next) => ({ ...next, "achievements.goals": normalizeGoals(next["achievements.goals"]) }),
   });

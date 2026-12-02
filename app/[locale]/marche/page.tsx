@@ -11,6 +11,7 @@ import { MarketFilters } from "@/components/market/MarketFilters";
 import { MarketList } from "@/components/market/MarketList";
 import { TopMovers } from "@/components/market/TopMovers";
 import { OrdersTab } from "@/components/market/orders/OrdersTab";
+import { MarketRulesButton } from "@/components/market/MarketRulesButton";
 import { SellFromMarket } from "@/components/market/SellFromMarket";
 import { PageShell } from "@/components/PageShell";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -83,11 +84,14 @@ export default async function MarketPage({ searchParams }: PageProps<"/[locale]/
   const salesShown = enabled && !exchangeTab && !ordersTab;
   // Lectures indépendantes, en parallèle. Vendre depuis le Marché : onglets des ventes, membres seulement (les échanges
   // ont leur propre bouton)
-  const [page, sellBase, incoming, antiSnipeSeconds] = await Promise.all([
+  const [page, sellBase, incoming, antiSnipeSeconds, priceGuide, feeBp, maxPrice] = await Promise.all([
     salesShown ? listAuctions({ params, cursor: null, viewerId: user.id, locale, now }) : null,
     salesShown && !user.isGuest ? sellBaseFor(user.id, now) : null,
     exchangesOn && !user.isGuest ? countIncomingOffers(user.id, now) : 0,
     salesShown ? getSetting("market.antiSnipeSeconds") : 0,
+    salesShown ? getSetting("market.priceGuide") : null,
+    salesShown ? getSetting("market.feeBp") : 0,
+    salesShown ? getSetting("market.maxPrice") : 0,
   ]);
   const tabHref = (tab: string) => (tab === "all" ? "/marche" : `/marche?onglet=${tab}`);
   const current = ordersTab ? "avis" : (exchangeTab ?? params.tab);
@@ -169,7 +173,10 @@ export default async function MarketPage({ searchParams }: PageProps<"/[locale]/
 
       {page && (
         <>
-          {sellBase && <SellFromMarket base={sellBase} />}
+          <div className="flex flex-wrap items-start gap-2">
+            {sellBase && <SellFromMarket base={sellBase} />}
+            {priceGuide && <MarketRulesButton guide={priceGuide} feeBp={feeBp} maxPrice={maxPrice} />}
+          </div>
           {params.tab === "all" && (
             <Suspense fallback={null}>
               <TopMovers />
