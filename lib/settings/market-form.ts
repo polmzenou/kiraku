@@ -15,6 +15,7 @@ export const MARKET_SETTING_KEYS = [
   "market.minStartPrice",
   "market.maxPrice",
   "market.maxPriceByRarity",
+  "market.priceGuide",
   "market.pollSeconds",
   "market.quoteWindowDays",
   "market.quoteMinSales",

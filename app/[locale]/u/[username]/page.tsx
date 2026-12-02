@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import { Suspense } from "react";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { IncensePanel } from "@/components/boosters/IncensePanel";
 import { PageShell } from "@/components/PageShell";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileCustomizeButton } from "@/components/profile/ProfileCustomizeSheet";
@@ -43,7 +42,6 @@ import { getSetting } from "@/server/settings";
 import { prisma } from "@/server/db";
 import { getCosmeticProgress, getEarnedBadges, getProfileDecor } from "@/server/profile/progress";
 import type { Badge } from "@/lib/profile/conditions";
-import { getIncenseState } from "@/server/boosters/incense";
 import { isStaff, presenceOf } from "@/lib/social/presence";
 import { wrappedTeaser } from "@/server/wrapped/queries";
 import { imagePreview } from "@/lib/seo/open-graph";
@@ -136,14 +134,12 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
     // Vitrine libre proposée au propriétaire (feuille de création)
     access.isOwner ? freeShowcaseOptions(owner.isGuest) : null,
   ]);
-  const [mainContent, mainFresco, summary, wishlist, sales, incense, prestigeSummary] = await Promise.all([
+  const [mainContent, mainFresco, summary, wishlist, sales, prestigeSummary] = await Promise.all([
     showcases[0] ? getShowcaseContent(showcases[0].id, owner.id, locale) : null,
     // Fresque de la vitrine principale : seulement les fragments du propriétaire, l'image entière une fois complète
     showcaseFresco(owner.id, showcases[0], locale),
     getCollectionSummary(owner.id, values),
     getWishlist(owner.id, locale), getProfileSales(owner.id, locale),
-    // Encens : seulement sur son propre profil
-    access.isOwner && viewer && !viewer.bannedAt ? getIncenseState(owner.id) : null,
     decor.prestige > 0 ? getPrestigeSummary(owner.id) : null,
   ]);
   // Vitrine principale : ses cases, ou sa composition libre
@@ -260,8 +256,6 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
           )}
         </dl>
       </div>
-
-      {incense && <IncensePanel state={incense} />}
 
       <ProfileShowcases
         username={owner.username}

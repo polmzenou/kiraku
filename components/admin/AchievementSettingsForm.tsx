@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { RANK_SEAL, type AchievementRank } from "@/lib/achievements/catalog";
+import { ACHIEVEMENT_RANKS, RANK_SEAL, type AchievementRank } from "@/lib/achievements/catalog";
 import { normalizeGoals } from "@/lib/achievements/evaluate";
 import { RANK_STYLE } from "@/lib/achievements/style";
 import { ACHIEVEMENT_SETTING_KEYS, achievementSettingsSchema, type AchievementSettingsForm as Settings } from "@/lib/settings/achievements-form";
 import { changedSettingKeys } from "@/lib/settings/form";
 import { updateAchievementSettings } from "@/server/actions/admin-settings";
-import { inputClass, Toggle } from "./fields";
+import { inputClass, SelectField, Toggle } from "./fields";
 import { SettingsSaveBar, useSettingsDraft } from "./SettingsSaveBar";
 
 export type AdminAchievementRow = {
@@ -28,10 +28,20 @@ const LABEL_KEY = {
   "achievements.enabled": "enabled",
   "achievements.goals": "goals",
   "achievements.disabled": "disabled",
+  "achievements.rewards": "rewards",
+  "achievements.rewardBoosterSlug": "rewardBoosterSlug",
 } as const satisfies Record<keyof Settings, string>;
 
-/** Succès : interrupteur, seuil de chaque succès réglable (vide = catalogue) et succès actifs. */
-export function AchievementSettingsForm({ initial, groups }: { initial: Settings; groups: AdminAchievementGroup[] }) {
+/** Succès : interrupteur, récompenses par rang, seuil de chaque succès réglable (vide = catalogue) et succès actifs. */
+export function AchievementSettingsForm({
+  initial,
+  groups,
+  boosterTypes,
+}: {
+  initial: Settings;
+  groups: AdminAchievementGroup[];
+  boosterTypes: { slug: string; name: string }[];
+}) {
   const t = useTranslations("admin.achievements");
   const { draft, base, setDraft, saved } = useSettingsDraft(initial);
   const normalized: Settings = { ...draft, "achievements.goals": normalizeGoals(draft["achievements.goals"]) };
@@ -45,6 +55,14 @@ export function AchievementSettingsForm({ initial, groups }: { initial: Settings
       if (Number.isNaN(value)) delete goals[key];
       else goals[key] = value;
       return { ...d, "achievements.goals": goals };
+    });
+  const setReward = (rank: AchievementRank, field: "zeni" | "boosters", value: number) =>
+    setDraft((d) => {
+      const rewards = { ...d["achievements.rewards"] };
+      const key = String(rank) as keyof typeof rewards;
+      const current = rewards[key] ?? { zeni: 0, boosters: 0 };
+      rewards[key] = { ...current, [field]: Number.isNaN(value) ? 0 : value };
+      return { ...d, "achievements.rewards": rewards };
     });
   const setActive = (key: string, active: boolean) =>
     setDraft((d) => {
@@ -60,6 +78,57 @@ export function AchievementSettingsForm({ initial, groups }: { initial: Settings
         <Toggle label={t("settings.enabled")} checked={draft["achievements.enabled"]} onChange={(v) => setDraft((d) => ({ ...d, "achievements.enabled": v }))} />
         <p className="text-xs text-text-muted">{t("settings.enabledHint")}</p>
       </div>
+
+      <fieldset className="lacquer flex flex-col gap-3 rounded-card p-4">
+        <legend className="px-1 font-bold">{t("settings.rewards")}</legend>
+        <p className="text-xs text-text-muted">{t("settings.rewardsHint")}</p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {ACHIEVEMENT_RANKS.map((rank) => {
+            const reward = draft["achievements.rewards"][String(rank) as "1"] ?? { zeni: 0, boosters: 0 };
+            return (
+              <li key={rank} className="flex items-center gap-3 rounded-control border border-border bg-surface p-3">
+                <span aria-hidden="true" lang="ja" className={`flex size-9 shrink-0 items-center justify-center rounded-control border font-seal ${RANK_STYLE[rank].seal}`}>
+                  {RANK_SEAL[rank]}
+                </span>
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
+                  {t("settings.rewardZeni", { rank })}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={1_000_000}
+                    step={1}
+                    value={reward.zeni}
+                    onChange={(e) => setReward(rank, "zeni", e.target.valueAsNumber)}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </label>
+                <label className="flex w-24 shrink-0 flex-col gap-1 text-xs">
+                  {t("settings.rewardBoosters")}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={20}
+                    step={1}
+                    value={reward.boosters}
+                    onChange={(e) => setReward(rank, "boosters", e.target.valueAsNumber)}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="max-w-sm">
+          <SelectField
+            label={t("settings.rewardBoosterSlug")}
+            value={draft["achievements.rewardBoosterSlug"]}
+            options={boosterTypes.map((b) => ({ value: b.slug, label: b.name }))}
+            onChange={(v) => setDraft((d) => ({ ...d, "achievements.rewardBoosterSlug": v }))}
+          />
+        </div>
+      </fieldset>
 
       {groups.map((group) => (
         <section key={group.category} className="flex flex-col gap-2">

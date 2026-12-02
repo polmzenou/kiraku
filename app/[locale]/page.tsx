@@ -4,7 +4,6 @@ import { isFrozen } from "@/lib/account/deletion";
 import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { AmbassadorPackCard } from "@/components/ambassador/AmbassadorPackCard";
 import { BoosterShowcase } from "@/components/boosters/showcase/BoosterShowcase";
 import type { ShowcaseFamily, ShowcaseItem } from "@/components/boosters/showcase/types";
 import { EventGauge, type EventGaugeCta } from "@/components/home/EventGauge";
@@ -52,9 +51,8 @@ import { getRecentPulls } from "@/server/home/pulls";
 import { ownedCardIds } from "@/server/collection/owned";
 import { getBoosterCredits, getSealedDrops } from "@/server/economy/queries";
 import { getSealedDisplays } from "@/server/boosters/sealed";
-import { SealedDropsRow } from "@/components/boosters/SealedDropsRow";
-import { CreditStrip, type CreditedBooster } from "@/components/boosters/CreditStrip";
-import { IncensePanel } from "@/components/boosters/IncensePanel";
+import type { CreditedBooster } from "@/components/boosters/CreditStrip";
+import { InventoryDock } from "@/components/inventory/InventoryDock";
 import { getIncenseState } from "@/server/boosters/incense";
 import { getOwnReview, getReviewSample, getReviewSummary } from "@/server/social/reviews";
 import { getCurrentUser } from "@/server/user";
@@ -136,7 +134,7 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
     user ? getSealedDrops(user.id) : [],
     getSealedDisplays(locale),
     getSetting("booster.apocalypseKarma"),
-    // Pack hebdomadaire des ambassadeurs, au-dessus des boosters à ouvrir
+    // Pack hebdomadaire des ambassadeurs (inventaire)
     user && !user.bannedAt ? getAmbassadorPack(user, locale) : null,
     user && !user.bannedAt ? getIncenseState(user.id) : null,
     user ? getWishlistCardIds(user.id) : [],
@@ -249,65 +247,66 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
       <JsonLd data={structuredData} />
       <NewsPanel />
 
-      {ambassadorPack && <AmbassadorPackCard {...ambassadorPack} />}
-
-      <CreditStrip credits={credited} />
-
-      {/* Encens : seulement quand il y a quelque chose à activer ou un boost en cours (toujours visible sur le profil) */}
-      {incense && (incense.available > 0 || incense.activeUntil !== null) && <IncensePanel state={incense} />}
-
-      {sealedDrops.length > 0 && (
-        <SealedDropsRow drops={sealedDrops} displays={sealedDisplays} karma={{ current: user?.apocalypseKarma ?? 0, threshold: apocalypseKarma }} />
-      )}
-
-      {wrappedYear !== null && <WrappedBanner year={wrappedYear} />}
-      {/* Ennichi : la rue des lanternes pendant la fête, les résultats après le tirage */}
+      {/* Événements en cours (Ennichi : la rue des lanternes, puis les résultats ; jauge communautaire), puis tout de
+          suite les boosters */}
       <Suspense fallback={null}>
         <EnnichiBanner locale={locale} userId={user && !user.isGuest ? user.id : null} />
       </Suspense>
-
-      {kyaraBanner && <KyaraImportBanner kind={kyaraBanner.kind} deadline={kyaraBanner.deadline} />}
-
       {gauge && <EventGauge key={gauge.phase} initial={gauge} refreshSeconds={gaugeRefresh} serverNow={state.serverNow} cta={gaugeCta} />}
 
       {initial && (
-        <BoosterShowcase
-          items={items}
-          families={showcaseFamilies}
-          initial={initial}
-          state={state}
-          ctx={ctx}
-          rotationNote={t("rotationNext", { when: format.relativeTime(rotation.window.endsAt, state.serverNow) })}
-          focus={focus}
-          banner={
-            banner
-              ? {
-                  slug: banner.type.slug,
-                  name: localize(banner.type.name, locale),
-                  days: banner.type.endsAt ? Math.max(1, Math.ceil((banner.type.endsAt.getTime() - state.serverNow) / 86_400_000)) : null,
-                }
-              : null
-          }
-          heading={
-            <SectionTitle
-              level={1}
-              kanji="開封"
-              title={t("title")}
-              subtitle={t("intro", {
-                count: visible.length,
-                families: families.length,
-                minutes: rules.intervalMinutes,
-                max: state.max,
-              })}
-            />
-          }
-        />
+        <div id="boosters" className="scroll-mt-20">
+          <BoosterShowcase
+            items={items}
+            families={showcaseFamilies}
+            initial={initial}
+            state={state}
+            ctx={ctx}
+            rotationNote={t("rotationNext", { when: format.relativeTime(rotation.window.endsAt, state.serverNow) })}
+            focus={focus}
+            banner={
+              banner
+                ? {
+                    slug: banner.type.slug,
+                    name: localize(banner.type.name, locale),
+                    days: banner.type.endsAt ? Math.max(1, Math.ceil((banner.type.endsAt.getTime() - state.serverNow) / 86_400_000)) : null,
+                  }
+                : null
+            }
+            heading={
+              <SectionTitle
+                level={1}
+                kanji="開封"
+                title={t("title")}
+                subtitle={t("intro", {
+                  count: visible.length,
+                  families: families.length,
+                  minutes: rules.intervalMinutes,
+                  max: state.max,
+                })}
+              />
+            }
+          />
+        </div>
       )}
+
+      {wrappedYear !== null && <WrappedBanner year={wrappedYear} />}
+      {kyaraBanner && <KyaraImportBanner kind={kyaraBanner.kind} deadline={kyaraBanner.deadline} />}
 
       {pulls && <RecentPulls initial={pulls} initialOwned={pullsOwned} refreshSeconds={pullRefresh} serverNow={state.serverNow} />}
       <ReviewsSection reviews={pinnedFirst(reviews)} summary={reviewSummary} viewer={reviewViewer} />
       {showcaseEvent && <HomeShowcaseEvent event={showcaseEvent} />}
       <TopCollectors collectors={collectors} />
+
+      {/* Inventaire : pack Ambassadeur, boosters à ouvrir (sachets scellés compris) et Encens, derrière la bulle 蔵 */}
+      {user && (
+        <InventoryDock
+          credits={credited}
+          sealed={{ drops: sealedDrops, displays: sealedDisplays, karma: { current: user.apocalypseKarma ?? 0, threshold: apocalypseKarma } }}
+          incense={incense}
+          ambassador={ambassadorPack}
+        />
+      )}
     </PageShell>
   );
 }

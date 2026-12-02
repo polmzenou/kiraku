@@ -1,4 +1,4 @@
-import { RARITIES, type Rarity } from "@/lib/catalog/rarity";
+import { RARITIES, isEventRarity, type Rarity } from "@/lib/catalog/rarity";
 import type { SettingValue } from "@/lib/settings/defaults";
 import type { Rng } from "./rng";
 
@@ -293,7 +293,7 @@ export function drawBoosters(
   const guard = guardState(rules.duplicateGuard, input.owned, pool, weights);
   // Poids en vigueur : ceux du catalogue, à 0 pour une carte bloquée
   const w: CardWeights = guard?.weight ?? weights;
-  const qualifies = (r: Rarity) => rarityIndex(r, order) >= rarityIndex("MYTHIC", order);
+  const qualifies = (r: Rarity) => resetsMythicPity(r, order);
   const featured = input.featured ? { ...input.featured, byRarity: Object.fromEntries(Object.entries(input.featured.byRarity).map(([r, ids]) => [r, ids.filter((id) => (weights[id] ?? 1) > 0)])) } : undefined;
   const featuredAll = featured ? allFeatured(featured) : [];
   const featuredIds = new Set(featuredAll.map((f) => f.cardId));
@@ -387,6 +387,15 @@ export function drawBoosters(
   }
 
   return { boosters, state: { pityCount, standardCount, featuredCount } };
+}
+
+/**
+ * Une carte de cette rareté remet-elle la pitié Mythique à zéro ? Mythique ou mieux dans l'ordre du registre, sauf une
+ * carte de fête (Noël, Halloween, Pâques) : comme un sachet Divin, elle ne « mange » jamais une pitié presque pleine,
+ * même si l'admin la range au-dessus de la Mythique.
+ */
+export function resetsMythicPity(rarity: Rarity, order: readonly Rarity[]): boolean {
+  return !isEventRarity(rarity) && rarityIndex(rarity, order) >= rarityIndex("MYTHIC", order);
 }
 
 /** Sachet scellé tombé d'un booster : Divin d'abord, sinon Apocalyptique (jamais les deux). */

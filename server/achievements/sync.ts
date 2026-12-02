@@ -19,6 +19,8 @@ export type AchievementBoard = {
   defs: AchievementDef[];
   progress: AchievementProgress[];
   settings: AchievementSettings;
+  /** Succès dont la récompense est déjà réclamée. */
+  claimed: ReadonlySet<string>;
 };
 
 /** Avancée de chaque succès actif ; enregistre ceux qui viennent d'être atteints. Null : succès coupés dans l'admin. */
@@ -26,7 +28,7 @@ export async function syncAchievements(userId: string, now = new Date()): Promis
   const settings = await getAchievementSettings();
   if (!settings.enabled) return null;
   const defs = activeAchievements(settings.disabled);
-  const rows = await prisma.userAchievement.findMany({ where: { userId }, select: { key: true, unlockedAt: true } });
+  const rows = await prisma.userAchievement.findMany({ where: { userId }, select: { key: true, unlockedAt: true, claimedAt: true } });
   const stored = new Map(rows.map((r) => [r.key, r.unlockedAt]));
   const needed = neededStats(defs, stored);
   const stats =
@@ -47,7 +49,7 @@ export async function syncAchievements(userId: string, now = new Date()): Promis
     const at = new Map(saved.map((r) => [r.key, r.unlockedAt]));
     for (const p of progress) if (at.has(p.key)) p.unlockedAt = at.get(p.key) ?? now;
   }
-  return { defs, progress, settings };
+  return { defs, progress, settings, claimed: new Set(rows.filter((r) => r.claimedAt !== null).map((r) => r.key)) };
 }
 
 /** Succès débloqués et actifs (compteur du profil), sans recalcul. */

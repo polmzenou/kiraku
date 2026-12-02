@@ -1,4 +1,20 @@
 {
+  "inventory": {
+    "open": "Ouvrir l'inventaire",
+    "openWithCount": "Ouvrir l'inventaire, {count, plural, one {# élément en attente} other {# éléments en attente}}",
+    "close": "Fermer l'inventaire",
+    "kicker": "Inventaire",
+    "title": "Ton inventaire",
+    "boosterChip": "{count, plural, one {# sachet} other {# sachets}}",
+    "incenseChip": "×{count, number}",
+    "toClaim": "À réclamer",
+    "boostersTitle": "Sachets à ouvrir",
+    "boostersTotal": "{count, number} au total",
+    "sealed": "Scellé",
+    "giftLabel": "Offrir un {name} à un ami",
+    "empty": "Rien en attente pour l'instant. Les boosters offerts, gagnés ou achetés, et les sachets Divin et Apocalyptique tombés en tirage arrivent ici.",
+    "seeAll": "Voir tous les boosters"
+  },
   "v1Welcome": {
     "badge": "Message de l'équipe",
     "title": "Toutes nos excuses,",
@@ -689,6 +705,35 @@
     }
   },
   "market": {
+    "guide": {
+      "button": "Règles du marché",
+      "title": "Règles du marché",
+      "kicker": "Prix moyens · 相場",
+      "intro": "Un ordre d'idée pour fixer ton prix. Ce ne sont pas des prix imposés : c'est la moyenne constatée pour chaque rareté. Tu restes libre de vendre au prix que tu veux.",
+      "listLabel": "Prix moyen par rareté",
+      "single": "{price}",
+      "range": "{min} – {max}",
+      "orMore": "{min} et plus",
+      "factorsTitle": "Ce qui fait varier le prix",
+      "factors": {
+        "coveted": {
+          "title": "Personnage convoité",
+          "text": "Un personnage très demandé part bien au-dessus de la moyenne de sa rareté."
+        },
+        "engraved": {
+          "title": "Carte gravée",
+          "text": "Une gravure rend l'exemplaire unique, et souvent plus cher."
+        },
+        "prestige": {
+          "title": "Prestige",
+          "text": "Une carte avec du prestige vaut plus qu'un exemplaire ordinaire."
+        }
+      },
+      "rulesTitle": "Les règles des ventes",
+      "fee": "Une taxe de {percent} est prélevée sur le prix de vente final.",
+      "cap": "Prix maximum d'une vente : {max} Zeni (certaines raretés ont leur propre plafond).",
+      "free": "Le prix de départ et l'achat immédiat sont libres dans ces limites."
+    },
     "title": "Hôtel des ventes",
     "intro": "Vends tes cartes aux enchères et achète celles des autres joueurs, en Zeni.",
     "disabled": "L'hôtel des ventes est fermé pour le moment.",
@@ -2257,6 +2302,11 @@
       "sealedHint": "Divins et Apocalyptiques tombés d'un tirage. Par défaut : 2 sachets tous les 3 jours par joueur, en fenêtre glissante ; ils comptent aussi dans les cadeaux du jour."
     },
     "market": {
+      "priceOpen": "et plus",
+      "priceMax": "Max",
+      "priceMin": "Min",
+      "priceGuideHint": "Prix moyens indicatifs montrés aux joueurs, par rareté. Vide : la rareté n'apparaît pas. Max vide : « et plus ».",
+      "priceGuide": "Guide des prix (« Règles du marché »)",
       "title": "Marché",
       "intro": "Réglages de l'hôtel des ventes, séquestre et ventes ouvertes. Une annulation rend la mise en tête et la carte.",
       "active": "Ventes ouvertes",
@@ -5338,8 +5388,13 @@
     },
     "achievements": {
       "title": "Succès",
-      "intro": "Succès honorifiques des joueurs. Un seuil vide suit le catalogue. Un succès désactivé disparaît de la page et des profils, sans effacer les déblocages déjà enregistrés.",
+      "intro": "Succès des joueurs, récompensés selon leur rang. Un seuil vide suit le catalogue. Un succès désactivé disparaît de la page et des profils, sans effacer les déblocages déjà enregistrés.",
       "settings": {
+        "rewardBoosterSlug": "Type des boosters donnés",
+        "rewardBoosters": "Boosters",
+        "rewardZeni": "Rang {rank} : Zeni",
+        "rewardsHint": "Réclamées par le joueur sur /succes, une fois par succès débloqué (y compris ceux débloqués avant). 0 Zeni et 0 booster : le rang ne donne rien.",
+        "rewards": "Récompenses des succès",
         "enabled": "Succès activés",
         "enabledHint": "Éteint : la page des succès et le succès mis en avant sur les profils sont masqués.",
         "goals": "Seuils des succès",
@@ -6821,6 +6876,24 @@
     "error": "Enregistrement impossible. Réessaie."
   },
   "friends": {
+    "removed": "{name} n'est plus dans tes amis.",
+    "viewProfile": "Voir le profil",
+    "collectionOf": "Collection de {name}",
+    "collection": "Collection",
+    "messageTo": "Écrire à {name}",
+    "message": "Message",
+    "seen": {
+      "minutes": "Vu il y a {count, number} min",
+      "hours": "Vu il y a {count, plural, one {# heure} other {# heures}}",
+      "days": "Vu il y a {count, plural, one {# jour} other {# jours}}"
+    },
+    "online": "En ligne",
+    "capacity": "{count, number} / {max, number}",
+    "onlineCount": "{count, number} en ligne",
+    "searchFriend": "Chercher un ami",
+    "addTitle": "Ajouter un ami",
+    "heading": "Tes amis",
+    "kicker": "Amis",
     "title": "Amis",
     "subtitle": "Tes amis, tes demandes et les joueurs que tu as bloqués.",
     "guestOnly": "Les amis et les cadeaux sont réservés aux comptes : crée le tien, ta collection d'invité est conservée.",
@@ -6829,6 +6902,7 @@
     "signUp": "Créer mon compte",
     "tabsLabel": "Sections des amis",
     "tabs": {
+      "add": "Ajouter",
       "friends": "Amis",
       "requests": "Demandes",
       "blocked": "Bloqués",
@@ -7310,7 +7384,8 @@
         "KYARA_IMPORT": "Import Kyara (cartes converties)",
         "REFERRAL_CLAWBACK": "Reprise du parrainage (triche)",
         "ENNICHI": "Ennichi (fête du parrainage)",
-        "FRESCO": "Fresque (fragment, ligne ou colonne)"
+        "FRESCO": "Fresque (fragment, ligne ou colonne)",
+        "ACHIEVEMENT": "Récompense de succès"
       }
     },
     "reveal": {
@@ -9870,8 +9945,12 @@
     }
   },
   "achievements": {
+    "reward": {
+      "zeni": "{amount, number} Zeni",
+      "boosters": "{count, plural, one {# booster {name}} other {# boosters {name}}}"
+    },
     "title": "Succès",
-    "intro": "Des défis honorifiques à débloquer en jouant. Mets ton préféré en avant sous ton avatar.",
+    "intro": "Des défis à débloquer en jouant. Les succès bleus, violets, or et nacrés rapportent des Zeni, et même des boosters pour les plus durs. Mets ton préféré en avant sous ton avatar.",
     "disabled": "Les succès sont en pause pour le moment.",
     "summary": "{unlocked, number} / {total, number} succès débloqués",
     "summaryLabel": "Succès débloqués",
@@ -9906,6 +9985,11 @@
       "secret": "Secrets"
     },
     "grid": {
+      "claimAll": "Tout réclamer ({count, number})",
+      "rewardLabel": "Récompense :",
+      "claimed": "Récompense reçue",
+      "claiming": "Réclamation…",
+      "claim": "Réclamer la récompense",
       "filterLabel": "Afficher",
       "filter": {
         "all": "Tous",

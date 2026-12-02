@@ -436,6 +436,7 @@ Pourquoi 天 et pas 神 : 神 est déjà le sceau de la rareté Mythique, et un 
 ### Ouverture
 
 - **Pitié intacte** : ouvrir un sachet scellé n'avance pas et ne remet pas à zéro la pitié Mythique (`countsForPity: false`). Un Divin ne doit jamais « manger » une pitié presque pleine.
+- **Cartes de fête et pitié** : une carte de fête (Noël 聖, Halloween 魔, Pâques 卵) ne remet jamais la pitié Mythique à zéro, quel que soit son rang dans le registre (`resetsMythicPity`, `lib/boosters/draw.ts`). Le sachet de fête fait avancer la pitié comme les autres ; seule sa pitié vedette (une carte de la fête garantie au 60e sachet) repart à zéro quand une carte de la fête tombe.
 - **Apocalyptique** : épargné avec la probabilité `booster.apocalypseWinRate` (5 000 points de base = 50 %), tiré au moment de l'ouverture, jamais à la chute : un sachet offert reste un vrai mystère, même dans les données envoyées au client.
 - **Karma de l'Apocalypse** : chaque Apocalyptique ruiné ajoute une charge à `User.apocalypseKarma` ; à `booster.apocalypseKarma` charges (2 par défaut), le suivant est forcément épargné et le compteur repart à zéro. Le karma appartient à celui qui ouvre. Le sachet affiche les charges (« 滅 2/2 · le prochain est épargné »). Taux d'épargne effectif : 1 / 1,75 ≈ 57 %.
 - **Survivant de l'Apocalypse** : titre débloqué au premier Apocalyptique ruiné (condition `APOCALYPSE_RUINED`, n réglable dans l'admin). Un échec qu'on a envie de montrer.
