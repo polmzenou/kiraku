@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
             { protocol: "https" as const, hostname: process.env.BLOB_PUBLIC_HOST, pathname: "/news/**" },
             // Fresques découpées depuis /admin/fresques (noms aléatoires)
             { protocol: "https" as const, hostname: process.env.BLOB_PUBLIC_HOST, pathname: "/frescoes/**" },
+            // Mode histoire : fonds des mondes, portraits du casting et plans (/admin/histoire)
+            { protocol: "https" as const, hostname: process.env.BLOB_PUBLIC_HOST, pathname: "/story/**" },
           ]
         : []),
     ],

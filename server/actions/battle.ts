@@ -21,6 +21,7 @@ import {
   playActionWith,
   pollQueueWith,
   startBotBattleWith,
+  startStoryBattleWith,
   type BattleErrorCode,
   type BattleUpdate,
   type QueueStatus,
@@ -33,6 +34,7 @@ import { pushLater } from "../market/queries";
 import { ensureSeason } from "../ranked/queries";
 import { rateLimit } from "../ratelimit";
 import { getCurrentUser, requireActiveUser } from "../user";
+import { getSetting } from "../settings";
 
 // Combat 1v1. Ordre des contrôles : Zod → session → rate limit, puis tout est relu sous verrou dans
 // la transaction (server/battle/battle-core.ts). Le client n'envoie que des ids de Card, un code,
@@ -93,6 +95,30 @@ function announceStart(u: BattleUpdate) {
       console.error("[combat] annonce du début", e instanceof Error ? e.message : e);
     }
   });
+}
+
+// --- Mode histoire ---
+
+const storyBattleSchema = z.object({ nodeId: idSchema, cardIds: teamSchema }).strict();
+
+/**
+ * Combat d'un point de l'histoire contre le bot du monde. Le mode coupé n'est jouable que par l'admin (aperçu) ;
+ * le point (ouvert, de type combat) est revérifié sous verrou.
+ */
+export async function startStoryBattleAction(input: unknown): Promise<StartResult> {
+  const parsed = storyBattleSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+  const g = await session("battle-story", { limit: 12, windowSeconds: MINUTE });
+  if ("error" in g) return { ok: false, error: g.error };
+  const preview = g.user.role === "ADMIN";
+  if (!preview && !(await getSetting("story.enabled"))) return { ok: false, error: "DISABLED" };
+  try {
+    const u = await startStoryBattleWith(prisma, { userId: g.user.id, ...parsed.data, preview }, await battleCtx());
+    announceStart(u);
+    return { ok: true, battleId: u.battleId };
+  } catch (e) {
+    return failure("histoire", e);
+  }
 }
 
 // --- File d'attente ---

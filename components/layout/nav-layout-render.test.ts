@@ -11,10 +11,10 @@ vi.mock("@/i18n/navigation", async () => {
 const { NavLinks } = await import("./NavLinks");
 const { NavRail } = await import("./NavRail");
 const providerProps = { locale: "fr" as const, messages: fr, timeZone: "Europe/Paris", children: null };
-const features = { casino: true, event: true, expedition: true };
+const features = { casino: true, event: true, expedition: true, story: true };
 const wrap = (child: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(NextIntlClientProvider, providerProps, child));
 
-const HREFS = ["/", "/collection", "/combat", "/expedition", "/missions", "/casino", "/boutique", "/marche", "/event", "/amis", "/social", "/parrainage", "/wiki"];
+const HREFS = ["/", "/collection", "/combat", "/histoire", "/expedition", "/missions", "/casino", "/boutique", "/marche", "/event", "/amis", "/social", "/parrainage", "/wiki"];
 
 describe("barre du haut à menus groupés", () => {
   const html = wrap(createElement(NavLinks, { layout: "bar", features, alerts: { missions: true } }));
@@ -37,7 +37,7 @@ describe("barre du haut à menus groupés", () => {
   });
 
   it("entrée désactivée : pas d'event ni de casino", () => {
-    const off = wrap(createElement(NavLinks, { layout: "bar", features: { casino: false, event: false, expedition: true } }));
+    const off = wrap(createElement(NavLinks, { layout: "bar", features: { casino: false, event: false, expedition: true, story: false } }));
     expect(off).not.toContain('href="/casino"');
     expect(off).not.toContain('href="/event"');
   });

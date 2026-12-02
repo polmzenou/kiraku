@@ -35,6 +35,7 @@ import { getCurrentUser } from "@/server/user";
 // Grille de tuiles du Compte (comme Kyara) : les écrans hors barre de navigation
 const ACCOUNT_TILES = [
   { key: "missions", href: "/missions", kanji: "任" },
+  { key: "story", href: "/histoire", kanji: "旅" },
   { key: "expedition", href: "/expedition", kanji: "遠" },
   { key: "shop", href: "/boutique", kanji: "商" },
   { key: "referral", href: "/parrainage", kanji: "招" },
@@ -60,18 +61,19 @@ export default async function AccountPage() {
     );
   }
 
-  const [rules, discordBonus, push, casino, expedition, kyara] = await Promise.all([
+  const [rules, discordBonus, push, casino, expedition, kyara, story] = await Promise.all([
     getBoosterRules(),
     getSetting("discord.linkBonusZeni"),
     pushAvailable(),
     getCasinoNav(),
     getSetting("expedition.enabled"),
     kyaraTileVisible(user, new Date().getTime()),
+    getSetting("story.enabled"),
   ]);
   // Casino : tuile selon sa phase ; expéditions : tuile masquée tant que l'admin ne les allume pas ; import Kyara :
   // pendant la fenêtre du joueur, ou tant qu'il a une demande à suivre ou à relire
   const tiles = ACCOUNT_TILES.filter(
-    (tile) => (tile.key !== "casino" || casino.visible) && (tile.key !== "expedition" || expedition) && (tile.key !== "kyaraImport" || kyara),
+    (tile) => (tile.key !== "casino" || casino.visible) && (tile.key !== "expedition" || expedition) && (tile.key !== "story" || story) && (tile.key !== "kyaraImport" || kyara),
   );
   // Même pastille que le menu : « Bientôt » au teaser, « Nouveau » après l'ouverture
   const casinoTag = casino.badge;

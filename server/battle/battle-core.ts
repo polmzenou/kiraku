@@ -32,12 +32,14 @@ import {
   type Side,
 } from "@/lib/battle/types";
 import { rarityKeyOrder } from "@/lib/catalog/definitions";
+import { enemyRarities, type EnemyPlan } from "@/lib/story/enemies";
 import { type Rarity } from "@/lib/catalog/rarity";
 import { keyedRng, mixSeed, seededRng, type Rng } from "@/lib/rng";
 import { bytesToHex } from "@/lib/sha256";
 import { COPY_MARKS } from "@/lib/collection/copies";
 import { fudaCopyOf } from "@/lib/prestige/printing";
 import { pickLoanCopy } from "@/lib/social/gifts";
+import { StoryError, storyFightFor, type StoryFight } from "../story/story-core";
 import { pairKey } from "@/lib/social/relation";
 import type { RankedRules } from "@/lib/ranked/rules";
 import { credit } from "../economy/ledger";
@@ -68,6 +70,8 @@ export type BattleErrorCode =
   | "STALE"
   | "ILLEGAL"
   | "NO_BOT_CARDS"
+  // Mode histoire : point verrouillé, introuvable ou qui n'est pas un combat
+  | "STORY_LOCKED"
   // Atelier (server/battle/ability-shop-core.ts)
   | "NO_SLOT"
   | "ALREADY_OWNED"
@@ -105,8 +109,14 @@ export type BattleUpdate = {
   ranked: RankedOutcome | null;
 };
 
+/**
+ * Victoire d'une partie de l'histoire : le point est validé dans la transaction de fin de partie (joueur déjà
+ * verrouillé). Injecté par server/battle/queries.ts (récompenses et lots) ; absent des tests du combat.
+ */
+export type StoryWinHook = (tx: Tx, input: { userId: string; nodeId: string; battleId: string; now: Date }) => Promise<void>;
+
 /** Contexte commun : réglages courants, horloge, hasard du serveur et début du jour de jeu (plafond des récompenses). */
-export type Ctx = { now: Date; rules: BattleRules; random: Rng; dayStart: Date; ranked: RankedRules; timeZone: string };
+export type Ctx = { now: Date; rules: BattleRules; random: Rng; dayStart: Date; ranked: RankedRules; timeZone: string; storyWin?: StoryWinHook };
 
 // --- Lecture verrouillée d'une partie ---
 
@@ -127,6 +137,8 @@ type LockedBattle = {
   state: Prisma.JsonValue;
   version: number;
   turnEndsAt: Date | null;
+  storyNodeId: string | null;
+  botMistakePct: number | null;
 };
 
 async function lockBattle(tx: Tx, where: { id: string } | { code: string }): Promise<LockedBattle | null> {
@@ -134,11 +146,11 @@ async function lockBattle(tx: Tx, where: { id: string } | { code: string }): Pro
     "id" in where
       ? await tx.$queryRaw<LockedBattle[]>`
           SELECT id, mode::text AS mode, status::text AS status, code, "codeExpiresAt", seed, "rngKey", "p1Id", "p2Id", "botName",
-                 "p1Team", "p2Team", setup, state, version, "turnEndsAt"
+                 "p1Team", "p2Team", setup, state, version, "turnEndsAt", "storyNodeId", "botMistakePct"
           FROM "Battle" WHERE id = ${where.id} FOR UPDATE`
       : await tx.$queryRaw<LockedBattle[]>`
           SELECT id, mode::text AS mode, status::text AS status, code, "codeExpiresAt", seed, "rngKey", "p1Id", "p2Id", "botName",
-                 "p1Team", "p2Team", setup, state, version, "turnEndsAt"
+                 "p1Team", "p2Team", setup, state, version, "turnEndsAt", "storyNodeId", "botMistakePct"
           FROM "Battle" WHERE code = ${where.code} FOR UPDATE`;
   return rows[0] ?? null;
 }
@@ -313,6 +325,8 @@ function runBot(setup: BattleSetup, seed: BattleSeed, p: Progress, side: Side | 
  * Anti-farm : rien pour un abandon ou un minuteur avant battle.rewardMinTurns, même règle que les PC du classé.
  */
 async function rewardFor(tx: Tx, b: LockedBattle, winnerId: string, state: BattleState, ctx: Ctx): Promise<number> {
+  // Histoire : la récompense est celle du point (validé par ctx.storyWin), pas les Zeni du combat
+  if (b.mode === "STORY") return 0;
   const r = ctx.rules.rewards;
   const base = botSide(b) !== null ? r.bot : b.mode === "FRIEND" ? r.friend : b.mode === "RANKED" ? r.ranked : r.exhibition;
   if (base <= 0 || endedTooEarly(state, ctx.rules.rewardMinTurns)) return 0;
@@ -339,6 +353,10 @@ async function persist(tx: Tx, b: LockedBattle, p: Progress, ctx: Ctx, nextDeadl
     if (winnerId) {
       rewardZeni = await rewardFor(tx, b, winnerId, p.state, ctx);
       if (rewardZeni > 0) await credit(tx, { userId: winnerId, amount: rewardZeni, reason: "BATTLE_WIN", refId: b.id, now: ctx.now });
+    }
+    // Histoire : le joueur (camp 0, toujours face au bot) a gagné, son point est validé
+    if (b.mode === "STORY" && b.storyNodeId && p.state.winner === 0 && ctx.storyWin) {
+      await ctx.storyWin(tx, { userId: b.p1Id, nodeId: b.storyNodeId, battleId: b.id, now: ctx.now });
     }
     // Classé : PC des deux camps, dans la même transaction que la fin de partie
     if (b.mode === "RANKED") {
@@ -392,7 +410,17 @@ const deadlineAfter = (ctx: Ctx, p: Progress, current: Date | null, bot: Side | 
  */
 async function start(
   tx: Tx,
-  base: { id?: string; mode: BattleMode; p1Id: string; p2Id: string | null; botName: string | null; p1Team: string[]; p2Team: string[] },
+  base: {
+    id?: string;
+    mode: BattleMode;
+    p1Id: string;
+    p2Id: string | null;
+    botName: string | null;
+    p1Team: string[];
+    p2Team: string[];
+    storyNodeId?: string;
+    botMistakePct?: number;
+  },
   teams: [FighterSetup[], FighterSetup[]],
   ctx: Ctx,
 ): Promise<BattleUpdate> {
@@ -420,6 +448,8 @@ async function start(
     botName: base.botName,
     p1Team: base.p1Team,
     p2Team: base.p2Team,
+    storyNodeId: base.storyNodeId ?? null,
+    botMistakePct: base.botMistakePct ?? null,
     setup: json(setup),
     state: json(p.state),
     version: p.state.seq,
@@ -467,7 +497,7 @@ export async function playActionWith(
       throw e;
     }
     const bot = botSide(b);
-    runBot(setup, seed, p, bot, ctx.rules.botMistakePct);
+    runBot(setup, seed, p, bot, b.botMistakePct ?? ctx.rules.botMistakePct);
     const saved = await persist(tx, b, p, ctx, deadlineAfter(ctx, p, b.turnEndsAt, bot));
     return update(b, p, saved);
   }, TX);
@@ -487,7 +517,7 @@ async function expireInTx(tx: Tx, b: LockedBattle, ctx: Ctx, chain: boolean): Pr
   const bot = botSide(b);
   do {
     apply(setup, seed, p, { type: "TIMEOUT", side: p.state.active });
-    runBot(setup, seed, p, bot, ctx.rules.botMistakePct);
+    runBot(setup, seed, p, bot, b.botMistakePct ?? ctx.rules.botMistakePct);
     deadline = new Date((chain ? deadline.getTime() : ctx.now.getTime()) + ctx.rules.turnSeconds * 1_000);
   } while (chain && !p.state.finished && deadline <= ctx.now);
   // Le joueur reprend la main en direct : le tour du bot joué ici s'anime sur son temps (pas pour une partie oubliée)
@@ -517,7 +547,8 @@ export type QueueStatus =
 
 type QueueRow = { userId: string; mode: BattleMode; rankPoints: number; team: string[]; joinedAt: Date };
 
-const QUEUE_LOCK: Record<BattleMode, number> = { FRIEND: 0x6b72_0001, EXHIBITION: 0x6b72_0002, RANKED: 0x6b72_0003 };
+// STORY n'a pas de file : sa clé n'est jamais prise, elle complète seulement la table
+const QUEUE_LOCK: Record<BattleMode, number> = { FRIEND: 0x6b72_0001, EXHIBITION: 0x6b72_0002, RANKED: 0x6b72_0003, STORY: 0x6b72_0004 };
 
 /**
  * Un seul appariement à la fois par file (verrou consultatif de transaction). Sans lui, deux joueurs
@@ -730,6 +761,82 @@ export async function startBotBattleWith(db: PrismaClient, input: { userId: stri
         p2Team: [],
       },
       [mine, bot],
+      ctx,
+    );
+  }, TX);
+}
+
+// --- Mode histoire ---
+
+/**
+ * Ennemis d'un point de l'histoire : l'équipe fixe du boss si elle est complète et publiée, sinon une carte
+ * par rareté voulue (lib/story/enemies.ts), prise dans les univers du monde. Rareté vide : on descend ; univers
+ * sans aucune carte : on lâche le filtre plutôt que de refuser le combat.
+ */
+export async function storyEnemyFighters(tx: Tx, player: readonly Rarity[], plan: EnemyPlan, ctx: Ctx): Promise<FighterSetup[]> {
+  if (plan.fixedCardIds.length === TEAM_SIZE) {
+    const rows = await tx.card.findMany({ where: { id: { in: plan.fixedCardIds }, status: "PUBLISHED" }, select: cardSelect });
+    if (rows.length === TEAM_SIZE) {
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      return plan.fixedCardIds.map((id) => fighterFrom(fighterCard(byId.get(id)!), ctx.rules));
+    }
+  }
+  const RARITIES = rarityKeyOrder(await tx.rarityDefinition.findMany({ select: { key: true, sortOrder: true } }));
+  const picked: FighterSetup[] = [];
+  const universes = plan.universeIds.length > 0 ? { series: { universeId: { in: plan.universeIds } } } : {};
+  for (const wanted of enemyRarities(player, plan, RARITIES, ctx.random, ctx.rules.botUpgradePct)) {
+    let card: FighterCard | null = null;
+    for (const filter of plan.universeIds.length > 0 ? [universes, {}] : [{}]) {
+      for (let i = RARITIES.indexOf(wanted); i >= 0 && !card; i--) {
+        const where: Prisma.CardWhereInput = { rarity: RARITIES[i], status: "PUBLISHED", id: { notIn: picked.map((f) => f.cardId) }, ...filter };
+        const count = await tx.card.count({ where });
+        if (count === 0) continue;
+        const row = await tx.card.findFirst({ where, select: cardSelect, orderBy: { id: "asc" }, skip: ctx.random(count) });
+        card = row ? fighterCard(row) : null;
+      }
+      if (card) break;
+    }
+    if (!card) throw new BattleError("NO_BOT_CARDS");
+    picked.push(fighterFrom(card, ctx.rules));
+  }
+  return picked;
+}
+
+/**
+ * Lance le combat d'un point de l'histoire contre un bot réglé par le monde. Le point est revérifié ici (ouvert,
+ * de type combat) ; `preview` : aperçu admin d'un monde pas encore jouable.
+ */
+export async function startStoryBattleWith(
+  db: PrismaClient,
+  input: { userId: string; nodeId: string; cardIds: string[]; preview?: boolean },
+  ctx: Ctx,
+): Promise<BattleUpdate> {
+  return db.$transaction(async (tx) => {
+    await lockPlayer(tx, input.userId);
+    await assertFree(tx, input.userId);
+    let fight: StoryFight;
+    try {
+      fight = await storyFightFor(tx, input, ctx.rules.botMistakePct);
+    } catch (e) {
+      if (e instanceof StoryError) throw new BattleError(e.code === "NOT_FOUND" ? "NOT_FOUND" : "STORY_LOCKED");
+      throw e;
+    }
+    const team = await lockTeam(tx, input.userId, input.cardIds);
+    const mine = await fightersOf(tx, team, ctx.rules);
+    const enemies = await storyEnemyFighters(tx, mine.map((f) => f.rarity), fight.plan, ctx);
+    return start(
+      tx,
+      {
+        mode: "STORY",
+        p1Id: input.userId,
+        p2Id: null,
+        botName: fight.botName,
+        p1Team: team,
+        p2Team: [],
+        storyNodeId: fight.nodeId,
+        botMistakePct: fight.plan.mistakePct,
+      },
+      [mine, enemies],
       ctx,
     );
   }, TX);

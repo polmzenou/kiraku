@@ -29,6 +29,7 @@ export const COIN_REASONS = [
   "ENNICHI",
   "FRESCO",
   "ACHIEVEMENT",
+  "STORY",
 ] as const;
 export type CoinReason = (typeof COIN_REASONS)[number];
 
@@ -83,6 +84,8 @@ export function ledgerHref(reason: CoinReason, refId: string | null): string | n
       return "/wiki/nouveautes?onglet=fresques";
     case "ACHIEVEMENT":
       return "/succes";
+    case "STORY":
+      return "/histoire";
     case "ORDER_HOLD":
     case "ORDER_REFUND":
       return "/marche?onglet=avis";

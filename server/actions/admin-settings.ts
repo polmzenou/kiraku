@@ -23,6 +23,7 @@ import { EVENT_GAUGE_SETTING_KEYS, eventGaugeSettingsSchema, type EventGaugeSett
 import { WRAPPED_SETTING_KEYS, wrappedSettingsSchema, type WrappedSettingKey } from "@/lib/settings/wrapped-form";
 import { SHOWCASE_EVENT_SETTING_KEYS, showcaseEventSettingsSchema, type ShowcaseEventSettingKey } from "@/lib/settings/showcase-event-form";
 import { EXPEDITION_SETTING_KEYS, expeditionSettingsSchema, type ExpeditionSettingKey } from "@/lib/settings/expedition-form";
+import { STORY_SETTING_KEYS, storySettingsSchema, type StorySettingKey } from "@/lib/settings/story-form";
 import { PRESTIGE_SETTING_KEYS, prestigeSettingsSchema, type PrestigeSettingKey } from "@/lib/settings/prestige-form";
 import { USAGE_SETTING_KEYS, usageSettingsSchema, type UsageSettingKey } from "@/lib/settings/usage-form";
 import { FRESCO_SETTING_KEYS, frescoSettingsSchema, type FrescoSettingKey } from "@/lib/settings/fresco-form";
@@ -433,6 +434,10 @@ export async function updatePrestigeSettings(input: unknown): Promise<UpdateSett
 
 export async function updateExpeditionSettings(input: unknown): Promise<UpdateSettingsResult<ExpeditionSettingKey>> {
   return saveSettings(EXPEDITION_SETTING_KEYS, expeditionSettingsSchema, input);
+}
+
+export async function updateStorySettings(input: unknown): Promise<UpdateSettingsResult<StorySettingKey>> {
+  return saveSettings(STORY_SETTING_KEYS, storySettingsSchema, input);
 }
 
 export async function updateUsageSettings(input: unknown): Promise<UpdateSettingsResult<UsageSettingKey>> {

@@ -187,6 +187,7 @@
     "tiles": {
       "missions": "Missions",
       "expedition": "Expeditions",
+      "story": "Story",
       "shop": "Shop",
       "referral": "Referrals",
       "ledger": "Zeni history",
@@ -650,6 +651,7 @@
     "social": "Social",
     "event": "Event",
     "expedition": "Expeditions",
+    "story": "Story",
     "casino": "Casino",
     "alert": "Reward to claim",
     "new": "New",
@@ -663,6 +665,7 @@
       "collection": "All your fuda",
       "combat": "1v1 duels and ranked",
       "expedition": "Send your fuda on a journey",
+      "story": "Kiraku-kun's journey, world after world",
       "missions": "Goals and rewards",
       "casino": "Try your luck with Zeni",
       "shop": "Packs and offers",
@@ -1595,6 +1598,7 @@
       "lots": "Rewards",
       "missions": "Missions",
       "expeditions": "Expeditions",
+      "story": "Story mode",
       "shop": "Shop",
       "referral": "Referrals",
       "reviews": "Reviews",
@@ -3673,6 +3677,9 @@
         "expedition": {
           "enabled": "Expeditions"
         },
+        "story": {
+          "enabled": "Story mode"
+        },
         "prestige": {
           "enabled": "Prestige"
         },
@@ -3720,6 +3727,9 @@
         },
         "expedition": {
           "enabled": "The /expedition page, menu entry and Account tile. Off: only admins see the page (preview)."
+        },
+        "story": {
+          "enabled": "The /histoire page, menu entry and Account tile. Off: only admins see the page (preview)."
         },
         "prestige": {
           "enabled": "The /prestige page and the profile's “Evolve” button. Off: only admins see the page (preview)."
@@ -4881,6 +4891,174 @@
         "feedMaxAgeHours": "Older flips leave the feed.",
         "feedBigFrom": "A pot of this rarity or higher is highlighted in the hall feed. The Discord relay has its own threshold.",
         "allowedRarities": "A table is taken with a card of the same tier (Mythic = BR, AR = VR, Gold = MR). A removed rarity can no longer be staked; its open tables stay until they expire."
+      }
+    },
+    "story": {
+      "title": "Story mode",
+      "intro": "Worlds (one chapter per element or region), each with a background image, steps linked by a trail and an original cast. Anime characters stay silent summons: no text depends on the player's deck.",
+      "statusOn": "Open to players",
+      "statusOff": "Closed: only admins see /histoire (preview)",
+      "openPage": "Open /histoire",
+      "previewPage": "Preview /histoire",
+      "enabled": "Story mode open",
+      "enabledHint": "The /histoire page, menu entry and Account tile. Off: only admins can open it, as a preview.",
+      "worldsTitle": "Worlds ({count, number})",
+      "worldsHint": "In order: a world opens once the previous one is complete. An inactive world or one without a background can't be played.",
+      "chapter": "Chapter {number, number}",
+      "inactive": "inactive",
+      "noBackground": "no image",
+      "nodeCount": "{count, plural, one {# step} other {# steps}}",
+      "edit": "Edit",
+      "newWorld": "Create world",
+      "back": "← Story mode",
+      "saved": "Saved.",
+      "save": "Save world and map",
+      "saving": "Saving…",
+      "preview": "Player preview",
+      "none": "None",
+      "default": "Battle setting",
+      "world": {
+        "section": "World",
+        "slug": "Identifier (URL)",
+        "slugHint": "lowercase, digits and dashes: /histoire/whispering-forest",
+        "theme": "Theme",
+        "themeHint": "Element or region: forest, harbor, shrine…",
+        "nameFr": "Name (French)",
+        "nameEn": "Name (English)",
+        "loreFr": "Intro (French)",
+        "loreEn": "Intro (English)",
+        "order": "Order",
+        "active": "Active (playable)",
+        "background": "Background image (drag and drop)",
+        "backgroundHint": "Current frame: {width, number} × {height, number} px. Changing the image keeps the steps in the same relative place.",
+        "delete": "Delete world",
+        "deleteConfirm": "Delete “{name}”, its steps and players' progress in this world?"
+      },
+      "enemies": {
+        "section": "Enemies",
+        "universes": "Enemy universes",
+        "minRarity": "Min rarity",
+        "maxRarity": "Max rarity",
+        "mistake": "Bot mistakes (%)",
+        "mistakeHint": "Empty: battle setting. Elites make half as many, bosses a quarter.",
+        "nodeSection": "Step enemies",
+        "nodeUniverses": "Universes (none: the world's)",
+        "bossCards": "Fixed boss team (3 card ids)",
+        "bossCardsHint": "Comma-separated; empty or incomplete: drawn at random.",
+        "allUniverses": "(none checked: all)",
+        "selected": "({count, number} checked)",
+        "filter": "Filter universes"
+      },
+      "reward": {
+        "world": "World completion reward",
+        "node": "Step reward",
+        "zeni": "Zeni",
+        "boosterType": "Booster type",
+        "noBooster": "None",
+        "boosters": "Boosters",
+        "lot": "Bundle",
+        "noLot": "None"
+      },
+      "map": {
+        "title": "Map ({nodes, number} steps, {edges, number} trails)",
+        "modes": "Map tool",
+        "mode": {
+          "move": "Move",
+          "add": "Add",
+          "link": "Link"
+        },
+        "help": {
+          "move": "Drag a step to move it; click a step or a trail to edit it.",
+          "add": "Click the map to place a step.",
+          "link": "Click the start step, then the end step."
+        },
+        "linkTo": "From: {from}. Now click the end step.",
+        "completions": "{count, plural, one {# step already cleared} other {# steps already cleared}} by players: removing a step also erases their progress on it.",
+        "noBackground": "Drop a background image above to place steps on it.",
+        "waypoint": "Curve point {index, number}",
+        "edge": "Trail {from} → {to}",
+        "addWaypoint": "Add a curve point",
+        "removeWaypoint": "Remove last point",
+        "deleteEdge": "Delete trail"
+      },
+      "node": {
+        "section": "Step {key}",
+        "key": "Key",
+        "keyHint": "lowercase, digits and dashes",
+        "rename": "Rename",
+        "kind": "Type",
+        "depth": "Depth ({value, number})",
+        "titleFr": "Title (French)",
+        "titleEn": "Title (English)",
+        "exclusive": "Exclusive fork: taking one exit closes the others",
+        "lines": "Lines",
+        "speaker": "Character",
+        "narrator": "Narration",
+        "textFr": "Text (French)",
+        "textEn": "Text (English)",
+        "image": "Image",
+        "removeLine": "Remove",
+        "addLine": "Add a line",
+        "shots": "Shots",
+        "removeShot": "Remove",
+        "addShot": "Add a shot",
+        "delete": "Delete step"
+      },
+      "cast": {
+        "title": "Cast",
+        "hint": "Original characters: a guide (Kiraku-kun), an antagonist, two or three rivals. They speak in dialogues.",
+        "edit": "Edit",
+        "roles": {
+          "GUIDE": "Guide",
+          "ANTAGONIST": "Antagonist",
+          "RIVAL": "Rival",
+          "OTHER": "Other"
+        },
+        "portrait": "Portrait",
+        "key": "Key",
+        "keyHint": "lowercase, digits and dashes",
+        "role": "Role",
+        "nameFr": "Name (French)",
+        "nameEn": "Name (English)",
+        "order": "Order",
+        "save": "Save",
+        "add": "Add character",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "deleteConfirm": "Delete {name}? Their lines become narration.",
+        "saved": "Saved."
+      },
+      "upload": {
+        "drop": "Drop an image here (JPEG, PNG or WebP)",
+        "choose": "Choose a file",
+        "clear": "Remove",
+        "uploading": "Uploading…",
+        "errors": {
+          "IMAGE_INVALID": "Image refused: JPEG, PNG or WebP only.",
+          "IMAGE_TOO_LARGE": "Image too large (16 MB max).",
+          "UPLOAD_FAILED": "Upload failed. Try again.",
+          "STORAGE_UNAVAILABLE": "Image storage isn't configured.",
+          "RATE_LIMITED": "Too many uploads at once: wait a minute.",
+          "FORBIDDEN": "Admins only."
+        }
+      },
+      "errors": {
+        "FORBIDDEN": "Admins only.",
+        "INVALID": "Invalid or incomplete fields.",
+        "RATE_LIMITED": "Too many changes at once: wait a minute.",
+        "NOT_FOUND": "Not found (deleted meanwhile?).",
+        "SLUG_TAKEN": "Another world already uses this identifier.",
+        "KEY_TAKEN": "This key is already taken.",
+        "UNKNOWN_REF": "A reference no longer exists (rarity, universe, booster, bundle, character or card).",
+        "BAD_IMAGE": "Image refused: only images uploaded here are accepted.",
+        "EMPTY": "The map has no steps.",
+        "DUPLICATE_KEY": "Two steps share the same key.",
+        "UNKNOWN_NODE": "A trail links a step that no longer exists.",
+        "SELF_LOOP": "A trail links a step to itself.",
+        "DUPLICATE_EDGE": "Two trails link the same steps.",
+        "CYCLE": "The trails form a loop: a story has to move forward.",
+        "OUT_OF_BOUNDS": "A step or curve point is outside the image.",
+        "UNAVAILABLE": "Couldn't save. Try again."
       }
     },
     "expeditions": {
@@ -7406,7 +7584,8 @@
         "REFERRAL_CLAWBACK": "Referral clawback (cheating)",
         "ENNICHI": "Ennichi (referral festival)",
         "FRESCO": "Fresco (piece, row or column)",
-        "ACHIEVEMENT": "Achievement reward"
+        "ACHIEVEMENT": "Achievement reward",
+        "STORY": "Story mode"
       }
     },
     "reveal": {
@@ -7528,7 +7707,8 @@
     "modes": {
       "FRIEND": "Friendly",
       "EXHIBITION": "Exhibition",
-      "RANKED": "Ranked"
+      "RANKED": "Ranked",
+      "STORY": "Story"
     },
     "exhibition": {
       "title": "Exhibition",
@@ -7716,6 +7896,7 @@
       "DISABLED": "Battles are closed.",
       "BAD_TEAM": "Pick 3 different cards.",
       "NO_BOT_CARDS": "No bot available right now.",
+      "STORY_LOCKED": "This story step isn't open.",
       "TOO_EARLY": "Just a moment…",
       "NOT_PARTICIPANT": "This battle isn't yours.",
       "NO_SLOT": "This card has no passive slot.",
@@ -7737,6 +7918,9 @@
       "zeni": "+{amount, number} Zeni",
       "noZeni": "No Zeni for this battle.",
       "requeue": "Play again",
+      "storyWin": "Step cleared: head back to the map for what comes next.",
+      "storyRetry": "Try again whenever you like: the step stays open.",
+      "storyBack": "Back to the map",
       "again": "New battle",
       "replay": "Watch the replay",
       "viewBoard": "View the board",
@@ -8997,6 +9181,80 @@
         "NO_INCENSE": "You have no Super Incense left to light.",
         "NO_PRESTIGE": "Super Incense unlocks with prestige."
       }
+    }
+  },
+  "story": {
+    "metaTitle": "Story",
+    "title": "Story",
+    "subtitle": "Follow Kiraku-kun from world to world: dialogues, fights, chests and forks in the road.",
+    "previewBanner": "Admin preview: story mode isn't open to players yet.",
+    "empty": "No chapters yet. Come back soon!",
+    "chapter": "Chapter {number, number}",
+    "chapterDone": "Chapter complete",
+    "chapterProgress": "{done, number} / {total, number} steps",
+    "chapterLocked": "Finish the previous chapter to open it",
+    "backToChapters": "← All chapters",
+    "map": {
+      "completed": "World complete: the next chapter is open.",
+      "progress": "{done, number} / {total, number} steps cleared",
+      "nodeLabel": "{title}: {kind}, {state}"
+    },
+    "kinds": {
+      "COMBAT": "Fight",
+      "ELITE": "Elite",
+      "BOSS": "Boss",
+      "DIALOGUE": "Dialogue",
+      "CINEMATIC": "Cutscene",
+      "CHEST": "Chest"
+    },
+    "states": {
+      "done": "cleared",
+      "open": "open",
+      "locked": "locked",
+      "closed": "path not taken"
+    },
+    "reward": {
+      "zeni": "+{amount, number} Zeni",
+      "boosters": "{count, plural, one {# booster} other {# boosters}} {name}",
+      "boostersPlain": "{count, plural, one {# booster} other {# boosters}}",
+      "lot": "Bundle: {name}",
+      "none": "No reward for this step."
+    },
+    "sheet": {
+      "locked": "Clear a step that leads here first.",
+      "closed": "You took the other path: this branch is closed.",
+      "reward": "Reward",
+      "cleared": "Step cleared!",
+      "worldCleared": "World complete! Completion reward:",
+      "continue": "Continue",
+      "narrator": "Narration",
+      "empty": "Nothing to read here yet.",
+      "lineCount": "{current, number} / {total, number}",
+      "previous": "Back",
+      "next": "Next",
+      "finish": "Finish",
+      "openChest": "Open the chest",
+      "chestOpened": "Chest already opened.",
+      "enemiesFrom": "Enemies from",
+      "anyUniverse": "Any universe",
+      "maxRarity": "Max rarity",
+      "noLimit": "No limit",
+      "fixedBoss": "The boss has a fixed team.",
+      "replayNoReward": "Already won: you can replay it, with no reward.",
+      "chooseTeam": "Choose my team",
+      "guestFight": "Create an account to fight.",
+      "fight": "Fight"
+    },
+    "errors": {
+      "NO_SESSION": "Sign in to move forward in the story.",
+      "INVALID": "Invalid request.",
+      "UNAVAILABLE": "Not possible right now. Try again.",
+      "RATE_LIMITED": "Easy: try again in a few seconds.",
+      "DISABLED": "Story mode is closed.",
+      "NOT_FOUND": "This step no longer exists.",
+      "LOCKED": "This step isn't open yet.",
+      "ALREADY_DONE": "Step already cleared.",
+      "NEEDS_BATTLE": "This step is cleared by winning the fight."
     }
   },
   "presence": {

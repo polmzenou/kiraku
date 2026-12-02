@@ -11,6 +11,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { abilityRules } from "@/lib/battle/config";
+import { isBotName } from "@/lib/battle/bot-names";
 import type { PlayerView } from "@/lib/battle/view";
 import { battleCtx, challengeTarget, getActivity, getDecks, getHistory, sweepBattlesFor } from "@/server/battle/queries";
 import { RankedBoardPanel } from "@/components/ranked/RankedBoardPanel";
@@ -78,7 +79,9 @@ export default async function CombatPage({ searchParams }: PageProps<"/[locale]/
   ]);
   // Classement à droite des règles : top de la saison et division du joueur
   const board = rank ? await Promise.all([getRankedLeaderboard(ctx.ranked, rank.season?.number ?? null), getDivisionBoard(user.id, rank, ctx.ranked)]) : null;
-  const name = (p: PlayerView | null) => (!p ? "—" : "bot" in p ? t("board.bot", { name: t(`bots.${p.bot}` as "bots.TENGU") }) : p.username);
+  // Adversaire du mode histoire : le titre du point, tel quel
+  const name = (p: PlayerView | null) =>
+    !p ? "—" : "bot" in p ? (isBotName(p.bot) ? t("board.bot", { name: t(`bots.${p.bot}`) }) : p.bot) : p.username;
 
   return (
     <PageShell>

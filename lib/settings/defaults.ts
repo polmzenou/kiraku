@@ -363,6 +363,8 @@ export const SETTING_SCHEMAS = {
   // Offres par jour et par joueur, attente après un abandon, bonus de chance de chaque carte selon son écart
   // de palier avec la rareté exigée, gains du triomphe et consolation d'un échec (en % des gains de réussite)
   "expedition.enabled": z.boolean(),
+  // Mode histoire (/histoire) : caché tant que l'admin ne l'allume pas (aperçu pour les admins)
+  "story.enabled": z.boolean(),
   "expedition.offersPerDay": z.number().int().min(1).max(MAX_OFFERS_PER_DAY),
   "expedition.abandonCooldownHours": z.number().int().min(0).max(72),
   "expedition.cardBonus": expeditionCardBonus,
@@ -873,6 +875,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "event.showcase.pageSize": 10,
   "event.showcase.voteMinAccountAgeHours": 0, // 0 : tout compte inscrit vote dès son inscription
   "expedition.enabled": false, // caché tant que l'admin ne l'allume pas
+  "story.enabled": false, // mode histoire en préparation : aperçu admin seulement
   "expedition.offersPerDay": 3,
   "expedition.abandonCooldownHours": 3,
   "expedition.cardBonus": { below2: 2, below1: 4, same: 10, above1: 14, above2: 17, above3: 20 },
