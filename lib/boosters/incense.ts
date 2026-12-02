@@ -68,3 +68,62 @@ export function incenseDrawRules(rules: DrawRules, settings: Pick<IncenseSetting
   const base = fitRates(rules.rates, MAX_RATE_TOTAL / Math.max(10_000, settings.rateBoost));
   return { ...rules, rates: boostRates(base, settings.boostFrom, settings.rateBoost, rules.rarities) };
 }
+
+// Super Encens : réservé aux joueurs d'au moins `minPrestige` prestiges. Un est gagné tous les `every`
+// Encens gagnés en tirant des cartes (rétroactif, sans compter les Encens donnés par l'admin). Il boost
+// les raretés comme l'Encens et rend les boosters Divin et Apocalyptique plus fréquents.
+
+export type SuperIncenseSettings = {
+  /** Encens gagnés par Super Encens. */
+  every: number;
+  minPrestige: number;
+  durationHours: number;
+  /** Points de base (10 000 = ×1) : les cotes « 1 chance sur N » des drops sont divisées d'autant. */
+  dropBoost: number;
+};
+
+/** Super Encens gagnés : un par tranche complète de `every` Encens gagnés. */
+export function superIncenseEarned(pulled: number, step: number, every: number): number {
+  return every > 0 ? Math.floor(incenseEarned(pulled, step) / every) : 0;
+}
+
+/** Super Encens encore à activer ; toujours 0 sous le prestige requis. */
+export function superIncenseAvailable(
+  pulled: number,
+  step: number,
+  every: number,
+  used: number,
+  bonus: number,
+  prestige: number,
+  minPrestige: number,
+): number {
+  if (prestige < minPrestige) return 0;
+  return Math.max(0, superIncenseEarned(pulled, step, every) + bonus - used);
+}
+
+/** Bonus admin qui amène les Super Encens disponibles exactement à `target` (≥ 0). */
+export function superIncenseBonusFor(pulled: number, step: number, every: number, used: number, target: number): number {
+  return target - superIncenseEarned(pulled, step, every) + used;
+}
+
+/** Encens à gagner encore avant le prochain Super Encens. */
+export function incenseToNextSuper(pulled: number, step: number, every: number): number {
+  if (every <= 0) return 0;
+  return every - (incenseEarned(pulled, step) % every);
+}
+
+/** Cote « 1 chance sur N » rendue plus fréquente par `boost` points de base ; 0 (jamais) reste 0. */
+export function boostOdds(odds: number, boost: number): number {
+  if (odds <= 0) return 0;
+  return Math.max(1, Math.round((odds * 10_000) / Math.max(10_000, boost)));
+}
+
+/** Règles de tirage sous Super Encens : raretés comme l'Encens, et drops Divin / Apocalyptique boostés. */
+export function superIncenseDrawRules(
+  rules: DrawRules,
+  incense: Pick<IncenseSettings, "rateBoost" | "boostFrom">,
+  settings: Pick<SuperIncenseSettings, "dropBoost">,
+): DrawRules {
+  const boosted = incenseDrawRules(rules, incense);
+  return { ...boosted, divineOdds: boostOdds(rules.divineOdds, settings.dropBoost), apocalypseOdds: boostOdds(rules.apocalypseOdds, settings.dropBoost) };
+}

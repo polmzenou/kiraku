@@ -14,10 +14,11 @@ type QueueMode = "EXHIBITION" | "RANKED";
  * terminée, si c'est une partie entre amis, ou s'il n'y a pas joué.
  */
 export function requeueTeam(
-  b: { mode: QueueMode | "FRIEND"; status: string; p1Id: string; p2Id: string | null; p1Team: string[]; p2Team: string[] },
+  b: { mode: QueueMode | "FRIEND" | "STORY"; status: string; p1Id: string; p2Id: string | null; p1Team: string[]; p2Team: string[] },
   userId: string,
 ): { mode: QueueMode; team: string[] } | null {
-  if (b.status !== "FINISHED" || b.mode === "FRIEND") return null;
+  // Amis et histoire : pas de file à rejoindre
+  if (b.status !== "FINISHED" || b.mode === "FRIEND" || b.mode === "STORY") return null;
   const team = b.p1Id === userId ? b.p1Team : b.p2Id === userId ? b.p2Team : null;
   return team ? { mode: b.mode, team } : null;
 }

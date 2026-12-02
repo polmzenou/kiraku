@@ -156,6 +156,30 @@ function IncenseForm({ incense }: { incense: Incense }) {
   );
 }
 
+type SuperIncense = Incense & { eligible: boolean; minPrestige: number };
+
+/** Super Encens disponibles : réglage silencieux (pas de notification), activable dès le prestige requis. */
+function SuperIncenseForm({ superIncense }: { superIncense: SuperIncense }) {
+  const t = useTranslations("admin.users");
+  const format = useFormatter();
+  const [mode, setMode] = useState<Mode>("ADD");
+  const [amount, setAmount] = useState(1);
+  let next: number | null = null;
+  try { next = adjustedValue(superIncense.available, mode, amount); } catch { /* Quantité refusée. */ }
+  return (
+    <MutationForm title={t("superIncense")} change={{ kind: "superIncense", mode, amount }} disabled={next === null}>
+      <p className="text-sm">{t("incenseAvailable", { count: superIncense.available })}</p>
+      <p className="text-xs text-text-muted">{t("superIncenseDetail", { earned: superIncense.earned, bonus: format.number(superIncense.bonus, { signDisplay: "exceptZero" }), used: superIncense.used })}</p>
+      {!superIncense.eligible && <p className="text-xs text-shu">{t("superIncenseLocked", { prestige: superIncense.minPrestige })}</p>}
+      {superIncense.activeUntil && <p className="text-xs text-kin">{t("incenseActiveUntil", { date: format.dateTime(superIncense.activeUntil, { dateStyle: "short", timeStyle: "short" }) })}</p>}
+      <ModeField value={mode} onChange={(v) => { setMode(v); setAmount(v === "SET" ? Math.min(superIncense.available, MAX_ADMIN_QUANTITY) : 1); }} />
+      <NumberField label={t("quantity")} min={mode === "SET" ? 0 : 1} max={MAX_ADMIN_QUANTITY} value={amount} onChange={setAmount} />
+      <p className="text-sm font-bold">{t("after")} {next === null ? "—" : format.number(next)}</p>
+      <p className="text-xs text-text-muted">{t("superIncenseHint")}</p>
+    </MutationForm>
+  );
+}
+
 function StatForm({ field, initial }: { field: UserStat; initial: number }) {
   const t = useTranslations("admin.users");
   const [value, setValue] = useState(initial);
@@ -430,8 +454,8 @@ function DiscoveryForm({ count, total, minimum }: { count: number; total: number
   </MutationForm>;
 }
 
-export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, sessions }: {
-  userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: LeaderboardMalus; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense;
+export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, superIncense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, sessions }: {
+  userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: LeaderboardMalus; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense; superIncense: SuperIncense;
   boosters: Booster[]; discoveries: number; catalogTotal: number; ownedCatalogCards: number; selectedCard: AdminCardCandidate | null; selectedCopies: Copies | null; heritageMax: number;
   printing: PrintingSettings; sessions: number;
 }) {
@@ -450,6 +474,7 @@ export function UserEditor({ userId, account, ambassadorSince, leaderboardHidden
       <LeaderboardMalusForm key={`${leaderboardMalus.cards}:${leaderboardMalus.mythics}`} initial={leaderboardMalus} />
       <BalanceForm key={coins} coins={coins} />
       <IncenseForm key={`incense:${incense.available}:${incense.bonus}`} incense={incense} />
+      <SuperIncenseForm key={`superIncense:${superIncense.available}:${superIncense.bonus}`} superIncense={superIncense} />
       {USER_STATS.map((field) => <StatForm key={`${field}:${stats[field]}`} field={field} initial={stats[field]} />)}
       <DiscoveryForm key={discoveries} count={discoveries} total={catalogTotal} minimum={ownedCatalogCards} />
       <MutationForm title={t("sessions")} change={{ kind: "sessions" }} disabled={self || sessions === 0} button={t("revokeSessions")}>

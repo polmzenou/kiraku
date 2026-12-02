@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { boostRates, buildRarityTables } from "./draw";
 import { DEFAULT_RULES } from "./fixtures";
 import {
+  boostOdds,
   cardsToNextIncense,
   extendIncense,
   fitRates,
@@ -9,8 +10,13 @@ import {
   incenseBonusFor,
   incenseDrawRules,
   incenseEarned,
+  incenseToNextSuper,
   isIncenseActive,
   MAX_RATE_TOTAL,
+  superIncenseAvailable,
+  superIncenseBonusFor,
+  superIncenseDrawRules,
+  superIncenseEarned,
 } from "./incense";
 
 const rates = { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, MYTHIC: 15, AR: 8, GOLD: 2 };
@@ -108,5 +114,50 @@ describe("taux sous Encens", () => {
     expect(total(fitted)).toBeLessThanOrEqual(MAX_RATE_TOTAL);
     expect(fitted.B).toBe(1);
     expect(fitted.C).toBe(0);
+  });
+});
+
+describe("Super Encens", () => {
+  it("un tous les 5 Encens gagnés, rétroactif", () => {
+    expect(superIncenseEarned(4_999, 1000, 5)).toBe(0);
+    expect(superIncenseEarned(5_000, 1000, 5)).toBe(1);
+    expect(superIncenseEarned(14_999, 1000, 5)).toBe(2);
+    expect(superIncenseEarned(5_000, 1000, 0)).toBe(0);
+  });
+
+  it("indisponible sous le prestige requis, quel que soit le compteur", () => {
+    expect(superIncenseAvailable(10_000, 1000, 5, 0, 0, 0, 1)).toBe(0);
+    expect(superIncenseAvailable(10_000, 1000, 5, 0, 3, 0, 1)).toBe(0);
+    expect(superIncenseAvailable(10_000, 1000, 5, 0, 0, 1, 1)).toBe(2);
+    expect(superIncenseAvailable(10_000, 1000, 5, 1, 0, 2, 1)).toBe(1);
+    expect(superIncenseAvailable(10_000, 1000, 5, 5, 0, 2, 1)).toBe(0);
+  });
+
+  it("bonus admin et Encens restants avant le prochain", () => {
+    const bonus = superIncenseBonusFor(10_000, 1000, 5, 1, 4);
+    expect(superIncenseAvailable(10_000, 1000, 5, 1, bonus, 1, 1)).toBe(4);
+    expect(incenseToNextSuper(0, 1000, 5)).toBe(5);
+    expect(incenseToNextSuper(3_000, 1000, 5)).toBe(2);
+    expect(incenseToNextSuper(5_000, 1000, 5)).toBe(5);
+  });
+
+  it("divise les cotes des drops, 0 reste 0", () => {
+    expect(boostOdds(4000, 30_000)).toBe(1333);
+    expect(boostOdds(2000, 20_000)).toBe(1000);
+    expect(boostOdds(0, 30_000)).toBe(0);
+    expect(boostOdds(1, 1_000_000)).toBe(1);
+    // Un boost sous ×1 ne rend jamais les drops plus rares
+    expect(boostOdds(4000, 5_000)).toBe(4000);
+  });
+
+  it("taux comme l'Encens, drops Divin / Apocalyptique plus fréquents", () => {
+    const rules = { ...DEFAULT_RULES, rates, rarities: order, divineOdds: 4000, apocalypseOdds: 2000 };
+    const incense = { rateBoost: 30_000, boostFrom: "LEGENDARY" };
+    const sup = superIncenseDrawRules(rules, incense, { dropBoost: 30_000 });
+    expect(sup.rates).toEqual(incenseDrawRules(rules, incense).rates);
+    expect(sup.divineOdds).toBe(1333);
+    expect(sup.apocalypseOdds).toBe(667);
+    expect(total(sup.rates)).toBeLessThan(MAX_RATE_TOTAL);
+    expect(superIncenseDrawRules({ ...rules, divineOdds: 0 }, incense, { dropBoost: 30_000 }).divineOdds).toBe(0);
   });
 });

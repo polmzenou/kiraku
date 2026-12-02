@@ -322,6 +322,12 @@ export const SETTING_SCHEMAS = {
   "incense.durationHours": z.number().int().min(1).max(24 * 7),
   "incense.rateBoost": z.number().int().min(10_000).max(100_000),
   "incense.boostFrom": rarity,
+  // Super Encens : un tous les `every` Encens gagnés, à partir de minPrestige prestiges ; boost des raretés
+  // comme l'Encens, et cotes des drops Divin / Apocalyptique divisées par dropBoost (points de base)
+  "incense.super.every": z.number().int().min(1).max(1_000),
+  "incense.super.minPrestige": z.number().int().min(0).max(100),
+  "incense.super.durationHours": z.number().int().min(1).max(24 * 7),
+  "incense.super.dropBoost": z.number().int().min(10_000).max(1_000_000),
   // Fuseau du jeu : « aujourd'hui » (anniversaires) et saison AniList en cours
   "game.timeZone": z.string().min(1).max(64).refine(isTimeZone, { message: "Fuseau horaire inconnu" }),
   // Bonnet de Noël sur le logo : auto = tout le mois de décembre (fuseau du jeu), on = toujours, off = jamais
@@ -357,6 +363,8 @@ export const SETTING_SCHEMAS = {
   // Offres par jour et par joueur, attente après un abandon, bonus de chance de chaque carte selon son écart
   // de palier avec la rareté exigée, gains du triomphe et consolation d'un échec (en % des gains de réussite)
   "expedition.enabled": z.boolean(),
+  // Mode histoire (/histoire) : caché tant que l'admin ne l'allume pas (aperçu pour les admins)
+  "story.enabled": z.boolean(),
   "expedition.offersPerDay": z.number().int().min(1).max(MAX_OFFERS_PER_DAY),
   "expedition.abandonCooldownHours": z.number().int().min(0).max(72),
   "expedition.cardBonus": expeditionCardBonus,
@@ -839,6 +847,10 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "incense.durationHours": 6,
   "incense.rateBoost": 30_000,
   "incense.boostFrom": "LEGENDARY",
+  "incense.super.every": 5,
+  "incense.super.minPrestige": 1,
+  "incense.super.durationHours": 6,
+  "incense.super.dropBoost": 30_000, // drops Divin et Apocalyptique ×3
   "game.timeZone": "Europe/Paris",
   "decor.christmasHat": "auto",
   // Valeurs de Kyara : 1 · 1 · 3 · 10 · 40 · 150 Zeni
@@ -863,6 +875,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "event.showcase.pageSize": 10,
   "event.showcase.voteMinAccountAgeHours": 0, // 0 : tout compte inscrit vote dès son inscription
   "expedition.enabled": false, // caché tant que l'admin ne l'allume pas
+  "story.enabled": false, // mode histoire en préparation : aperçu admin seulement
   "expedition.offersPerDay": 3,
   "expedition.abandonCooldownHours": 3,
   "expedition.cardBonus": { below2: 2, below1: 4, same: 10, above1: 14, above2: 17, above3: 20 },

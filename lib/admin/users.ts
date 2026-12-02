@@ -12,7 +12,7 @@ export const MAX_ADMIN_QUANTITY = 1_000;
 export const USER_FILTERS = ["all", "registered", "guests", "admins", "ambassadors", "banned"] as const;
 export const USER_STATS = ["boosterStock", "rankPoints", "pityCount", "standardCount"] as const;
 export const USER_ADMIN_ACTIONS = [
-  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYDELETE", "USER_CARDPURGE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE",
+  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYDELETE", "USER_CARDPURGE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE", "USER_SUPERINCENSE",
   // Bans réseau (server/anticheat/network-ban-core.ts) : pose, levée, ban automatique rendu définitif, ban qui suit l'appareil
   "USER_NETWORK_BAN", "USER_NETWORK_UNBAN", "USER_NETWORK_KEEP", "USER_NETWORK_AUTO",
 ] as const;
@@ -48,6 +48,8 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("bannerPity"), boosterTypeId: id, value }).strict(),
   // Encens disponibles du joueur (SET : valeur finale) ; un ajout est un cadeau de l'équipe
   z.object({ ...base, kind: z.literal("incense"), mode, amount: z.number().int().min(0).max(MAX_ADMIN_QUANTITY), message: noteSchema }).strict(),
+  // Super Encens disponibles (SET : valeur finale) ; pas de notification au joueur
+  z.object({ ...base, kind: z.literal("superIncense"), mode, amount: z.number().int().min(0).max(MAX_ADMIN_QUANTITY) }).strict(),
   // `heritage` : prestige des exemplaires donnés (0 = ordinaires), ignoré pour un retrait ; plafonné par prestige.heritageMax
   // `engraving` : exemplaires donnés gravés (numéro au hasard, ou choisi pour un seul exemplaire), ignoré pour un retrait
   z.object({
@@ -70,7 +72,7 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   // Cartes uniques (`value`) et Mythiques uniques (`mythics`) retirées des totaux affichés dans le classement des collectionneurs
   z.object({ ...base, kind: z.literal("leaderboardMalus"), value: z.number().int().min(0).max(MAX_ADMIN_VALUE), mythics: z.number().int().min(0).max(MAX_ADMIN_VALUE) }).strict(),
 ]).refine((v) => !(v.kind === "coins" && v.mode !== "SET" && (v.amount < 1 || v.amount > MAX_MOVEMENT)), { message: "Invalid movement" })
-  .refine((v) => !((v.kind === "booster" || v.kind === "incense") && v.mode !== "SET" && (v.amount < 1 || v.amount > MAX_ADMIN_QUANTITY)), { message: "Invalid quantity" })
+  .refine((v) => !((v.kind === "booster" || v.kind === "incense" || v.kind === "superIncense") && v.mode !== "SET" && (v.amount < 1 || v.amount > MAX_ADMIN_QUANTITY)), { message: "Invalid quantity" })
   // Un numéro choisi ne grave qu'un exemplaire
   .refine((v) => !(v.kind === "card" && v.mode === "ADD" && v.engraving?.serial != null && v.amount !== 1), { message: "One copy per chosen serial" });
 

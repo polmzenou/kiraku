@@ -46,6 +46,7 @@ enum CoinReason {
   ENNICHI // lot de l'Ennichi : palier de lanternes, prix du banzuke ou de l'omikuji (refId = id du versement)
   FRESCO // lot d'une fresque : fragment, ligne, colonne ou fresque complète (refId = fresque:type:index)
   ACHIEVEMENT // récompense d'un succès (refId = clé du succès)
+  STORY // récompense du mode histoire : point ou fin de monde (refId = story:<node|world>:<id>)
 }
 
 // Qui voit le profil public (/u/[username]) ; FRIENDS = amis acceptés seulement
@@ -103,6 +104,11 @@ model User {
   incenseUsed         Int               @default(0) // Encens déjà activés (CHECK >= 0)
   incenseBonus        Int               @default(0) // Encens donnés (+) ou retirés (−) depuis l'admin
   incenseUntil        DateTime? // fin du boost de l'Encens en cours (null = jamais activé)
+  // Super Encens (prestige ≥ incense.super.minPrestige) : un tous les incense.super.every Encens gagnés,
+  // disponibles = gagnés + superIncenseBonus − superIncenseUsed
+  superIncenseUsed    Int               @default(0) // Super Encens déjà activés (CHECK >= 0)
+  superIncenseBonus   Int               @default(0) // Super Encens donnés (+) ou retirés (−) depuis l'admin
+  superIncenseUntil   DateTime? // fin du boost du Super Encens en cours
   discordJoinedAt     DateTime? // a cliqué sur « Rejoindre le serveur »
   v1WelcomeSeenAt     DateTime? // date de la dernière annonce de l'équipe vue (une fois par annonce, lib/welcome/release.ts)
   locale              String            @default("fr") // fr | en
@@ -221,6 +227,7 @@ model User {
   battlesAsP2   Battle[]       @relation("battleP2")
   battleQueue   BattleQueue?
   decks         Deck[]
+  storyProgress StoryProgress[]
   seasonResults SeasonResult[]
   abilityPurchases AbilityPurchase[]
   cardLoadouts     CardLoadout[]
@@ -1982,6 +1989,7 @@ enum BattleMode {
   FRIEND // salle privée avec un code, non classée
   EXHIBITION // file d'attente, non classée
   RANKED // file d'attente classée (étape 9b)
+  STORY // combat d'un point du mode histoire, contre un bot réglé par le monde (storyNodeId)
 }
 
 enum BattleStatus {
@@ -2032,6 +2040,10 @@ model Battle {
   pcDeltaP1     Int?
   pcDeltaP2     Int?
   crushing      Boolean          @default(false) // victoire écrasante
+  // Mode histoire : point combattu (la victoire le valide dans la même transaction) et précision du bot propre au point
+  storyNodeId   String?
+  storyNode     StoryNode?       @relation(fields: [storyNodeId], references: [id], onDelete: SetNull)
+  botMistakePct Int? // null = battle.botMistakePct
   createdAt     DateTime         @default(now())
   startedAt     DateTime?
   endedAt       DateTime?
@@ -2660,4 +2672,116 @@ model ConsecratedCard {
 
   @@index([userId, consecratedAt])
   @@index([cardId])
+}
+
+// --- Mode histoire (story.enabled) ---
+// Un casting original (guide Kiraku-kun, antagoniste, rivaux) ; les personnages d'anime restent des invocations
+// muettes. Chaque monde (chapitre par élément ou région) est une image de fond avec des points reliés par un tracé ;
+// le joueur avance de point en point, un point s'ouvre quand l'un de ses prédécesseurs est validé.
+
+enum StoryNodeKind {
+  COMBAT
+  ELITE
+  BOSS
+  DIALOGUE
+  CINEMATIC
+  CHEST
+}
+
+enum StoryCharacterRole {
+  GUIDE
+  ANTAGONIST
+  RIVAL
+  OTHER
+}
+
+model StoryCharacter {
+  id          String             @id @default(cuid())
+  key         String             @unique // identifiant stable (slug)
+  name        Json // { fr, en }
+  role        StoryCharacterRole @default(OTHER)
+  portraitUrl String? // Blob story/
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model StoryWorld {
+  id                  String      @id @default(cuid())
+  slug                String      @unique
+  name                Json // { fr, en }
+  lore                Json // { fr, en }
+  theme               String      @default("") // élément ou région (forêt, port, sanctuaire…)
+  backgroundUrl       String? // Blob story/ ; null = monde pas encore jouable
+  imageWidth          Int         @default(2048) // coordonnées des points en pixels de l'image
+  imageHeight         Int         @default(1152)
+  active              Boolean     @default(false)
+  sortOrder           Int         @default(0)
+  // Ennemis par défaut : cartes publiées de ces univers (vide = tous), dans la fourchette de raretés
+  enemyUniverseIds    String[]    @default([])
+  enemyMinRarity      String?
+  enemyMaxRarity      String?
+  botMistakePct       Int? // null = battle.botMistakePct
+  // Récompense de fin de monde (versée une fois, au premier point d'arrivée validé) ; ids vérifiés à l'enregistrement
+  rewardZeni          Int         @default(0)
+  rewardBoosterTypeId String?
+  rewardBoosters      Int         @default(0)
+  rewardLotId         String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  nodes               StoryNode[]
+
+  @@index([active, sortOrder])
+}
+
+model StoryNode {
+  id                  String          @id @default(cuid())
+  worldId             String
+  world               StoryWorld      @relation(fields: [worldId], references: [id], onDelete: Cascade)
+  key                 String // identifiant stable dans le monde (l'éditeur renvoie tout le graphe)
+  kind                StoryNodeKind
+  x                   Float // pixels de l'image du monde
+  y                   Float
+  depth               Float           @default(1) // 1 = premier plan ; plus petit = plus loin (lanterne plus petite)
+  title               Json // { fr, en }
+  content             Json            @default("{}") // lignes de dialogue ou plans de cinématique (lib/story/types.ts)
+  exclusive           Boolean         @default(false) // embranchement : prendre une sortie ferme les autres
+  enemyUniverseIds    String[]        @default([]) // vide = ceux du monde
+  enemyMaxRarity      String? // null = celle du monde
+  bossCardIds         String[]        @default([]) // équipe fixe (ids de Card), sinon tirée au hasard
+  rewardZeni          Int             @default(0)
+  rewardBoosterTypeId String?
+  rewardBoosters      Int             @default(0)
+  rewardLotId         String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  outgoing            StoryEdge[]     @relation("storyEdgeFrom")
+  incoming            StoryEdge[]     @relation("storyEdgeTo")
+  progress            StoryProgress[]
+  battles             Battle[]
+
+  @@unique([worldId, key])
+}
+
+model StoryEdge {
+  fromId    String
+  from      StoryNode @relation("storyEdgeFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  toId      String
+  to        StoryNode @relation("storyEdgeTo", fields: [toId], references: [id], onDelete: Cascade)
+  waypoints Json      @default("[]") // [[x, y], …] : points de courbe du tracé entre les deux
+
+  @@id([fromId, toId])
+  @@index([toId])
+}
+
+// Point validé par un joueur : la récompense du point est versée dans la même transaction que l'insertion
+model StoryProgress {
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodeId      String
+  node        StoryNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  completedAt DateTime  @default(now())
+
+  @@id([userId, nodeId])
+  @@index([nodeId])
 }

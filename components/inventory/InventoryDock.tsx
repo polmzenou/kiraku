@@ -8,7 +8,7 @@ import { claimAmbassadorPackAction, type AmbassadorPackResult } from "@/server/a
 import type { IncenseState } from "@/server/boosters/incense";
 import { BoosterArt } from "../boosters/BoosterArt";
 import type { CreditedBooster } from "../boosters/CreditStrip";
-import { IncensePanel } from "../boosters/IncensePanel";
+import { IncensePanel, SuperIncensePanel } from "../boosters/IncensePanel";
 import { useChatState } from "../chat/chat-store";
 import { ButtonLink } from "../ui/ButtonLink";
 import { CloseIcon, IconButton } from "../ui/IconButton";
@@ -61,7 +61,13 @@ export function InventoryDock({ credits, sealed, incense, ambassador }: Inventor
   const sealedGroups = groupSealed(sealed.drops.filter((d) => sealed.displays[d.kind]));
   const boosterCount = credits.reduce((s, c) => s + c.count, 0) + sealedGroups.reduce((s, g) => s + g.ids.length, 0);
   const incenseReady = incense && incense.available > 0 && (incense.activeUntil === null || incense.activeUntil <= incense.serverNow) ? incense.available : 0;
-  const pending = boosterCount + (ambassador?.status === "available" ? 1 : 0) + incenseReady;
+  // Super Encens : visible seulement à partir du prestige requis (incense.super === null en dessous)
+  const superIncense = incense?.super ?? null;
+  const superReady =
+    incense && superIncense && superIncense.available > 0 && (superIncense.activeUntil === null || superIncense.activeUntil <= incense.serverNow)
+      ? superIncense.available
+      : 0;
+  const pending = boosterCount + (ambassador?.status === "available" ? 1 : 0) + incenseReady + superReady;
 
   useEffect(() => {
     const el = dialog.current;
@@ -139,6 +145,15 @@ export function InventoryDock({ credits, sealed, incense, ambassador }: Inventor
                 {t("incenseChip", { count: incense.available })}
               </Chip>
             )}
+            {superIncense && superIncense.available > 0 && (
+              <Chip>
+                <span aria-hidden="true" lang="ja" className="font-seal text-ai">
+                  極
+                </span>
+                <span className="sr-only">{t("superIncenseLabel")}</span>
+                {t("incenseChip", { count: superIncense.available })}
+              </Chip>
+            )}
           </div>
           <IconButton aria-label={t("close")} onClick={() => dialog.current?.close()} tone="lacquer">
             <CloseIcon />
@@ -183,6 +198,7 @@ export function InventoryDock({ credits, sealed, incense, ambassador }: Inventor
           </section>
 
           {incense && <IncensePanel state={incense} />}
+          {incense && superIncense && <SuperIncensePanel state={superIncense} incense={incense} />}
         </div>
       </dialog>
     </>

@@ -42,10 +42,13 @@ type FieldName =
   | "incenseCardStep"
   | "incenseDurationHours"
   | "incenseRateBoost"
-  | "incenseBoostFrom";
-// booster.goldenEvery → goldenEvery, incense.cardStep → incenseCardStep
-const field = (key: BoosterSettingKey) =>
-  key.replace(/^booster\./, "").replace(/^incense\.(.)/, (_, c: string) => `incense${c.toUpperCase()}`) as FieldName;
+  | "incenseBoostFrom"
+  | "incenseSuperEvery"
+  | "incenseSuperMinPrestige"
+  | "incenseSuperDurationHours"
+  | "incenseSuperDropBoost";
+// booster.goldenEvery → goldenEvery, incense.cardStep → incenseCardStep, incense.super.every → incenseSuperEvery
+const field = (key: BoosterSettingKey) => key.replace(/^booster\./, "").replace(/\.(.)/g, (_, c: string) => c.toUpperCase()) as FieldName;
 
 const toRules = (s: BoosterSettings, order: readonly string[]): DrawRules => ({
   rates: Object.fromEntries(order.map((r) => [r, s["booster.rates"][r] ?? 0])),
@@ -465,6 +468,41 @@ export function BoosterSettingsForm({ initial }: { initial: BoosterSettings }) {
                 onChange={(r) => set("incense.boostFrom", r)}
               />
             </div>
+          </div>
+        </Fieldset>
+
+        <Fieldset legend={t("superIncenseSection")}>
+          <p className="text-sm text-text-muted">{t("superIncenseHint")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField
+              label={t("fields.incenseSuperEvery")}
+              value={draft["incense.super.every"]}
+              onChange={(v) => set("incense.super.every", v)}
+              min={1}
+              max={1_000}
+            />
+            <NumberField
+              label={t("fields.incenseSuperMinPrestige")}
+              value={draft["incense.super.minPrestige"]}
+              onChange={(v) => set("incense.super.minPrestige", v)}
+              min={0}
+              max={100}
+            />
+            <NumberField
+              label={t("fields.incenseSuperDurationHours")}
+              value={draft["incense.super.durationHours"]}
+              onChange={(v) => set("incense.super.durationHours", v)}
+              min={1}
+              max={24 * 7}
+            />
+            <NumberField
+              label={t("fields.incenseSuperDropBoost")}
+              value={draft["incense.super.dropBoost"]}
+              onChange={(v) => set("incense.super.dropBoost", v)}
+              min={10_000}
+              max={1_000_000}
+              hint={Number.isFinite(draft["incense.super.dropBoost"]) ? t("incenseFactor", { factor: draft["incense.super.dropBoost"] / 10_000 }) : undefined}
+            />
           </div>
         </Fieldset>
 

@@ -88,6 +88,8 @@ export type OpenInput = {
   sealedTypes?: Partial<Record<SealedKind, string>>;
   /** Règles et tables sous Encens, utilisées si le boost du joueur est actif (lu sous verrou). */
   incense?: IncenseDraw;
+  /** Règles et tables sous Super Encens : prioritaires sur l'Encens si son boost est actif et le prestige suffisant. */
+  superIncense?: SuperIncenseDraw;
   /** Éditions gravées (prestige) : réglages du moment ; absent ou null quand le prestige est coupé. */
   printing?: PrintingRules | null;
   /** Fresques qui peuvent tomber (un jet par booster) ; absent ou null quand rien n'est publié ou que c'est coupé. */
@@ -97,6 +99,25 @@ export type OpenInput = {
 
 /** Tirage sous Encens : mêmes règles que le type, taux boostés. */
 export type IncenseDraw = { draw: DrawRules; tables: RarityTables };
+/** Tirage sous Super Encens : taux boostés comme l'Encens, drops Divin / Apocalyptique plus fréquents. */
+export type SuperIncenseDraw = IncenseDraw & { minPrestige: number };
+
+type IncenseUser = { incenseUntil: Date | null; superIncenseUntil: Date | null; prestige: number };
+
+/**
+ * Boost qui s'applique (lu sous le verrou du joueur) : le Super Encens remplace l'Encens tant qu'il est
+ * actif, les deux ne se cumulent pas ; puis l'Encens ; sinon aucun.
+ */
+export function activeIncense(
+  input: { incense?: IncenseDraw; superIncense?: SuperIncenseDraw },
+  user: IncenseUser,
+  now: Date,
+): { draw: IncenseDraw; super: boolean } | null {
+  const sup = input.superIncense;
+  if (sup && user.prestige >= sup.minPrestige && isIncenseActive(user.superIncenseUntil, now)) return { draw: sup, super: true };
+  if (input.incense && isIncenseActive(user.incenseUntil, now)) return { draw: input.incense, super: false };
+  return null;
+}
 
 export type OpenedBoosterRow = {
   id: string;
@@ -144,8 +165,10 @@ export type OpenOutcome = {
   credits: number;
   /** Rôle Ambassadeur lu sous le verrou (stock max de l'état renvoyé). */
   ambassadorSince: Date | null;
-  /** Les boosters ont été tirés sous Encens. */
+  /** Les boosters ont été tirés sous Encens (ou Super Encens). */
   incenseActive: boolean;
+  /** Les boosters ont été tirés sous Super Encens. */
+  superIncenseActive: boolean;
   /** Lots versés par les fragments de fresque de cette ouverture. */
   frescoGrants: FrescoGrant[];
 };
@@ -160,6 +183,7 @@ type LockedUser = {
   bannedAt: Date | null;
   ambassadorSince: Date | null;
   incenseUntil: Date | null;
+  superIncenseUntil: Date | null;
   prestige: number;
 };
 
@@ -346,7 +370,7 @@ export async function openBoostersWith(db: PrismaClient, input: OpenInput): Prom
       await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(740_210_001)`;
       // Verrou sur la ligne du joueur : deux ouvertures simultanées passent l'une après l'autre
       const [user] = await tx.$queryRaw<LockedUser[]>`
-        SELECT "boosterStock", "boosterAnchor", "pityCount", "standardCount", "coins", "bannerPity", "bannedAt", "ambassadorSince", "incenseUntil", "prestige"
+        SELECT "boosterStock", "boosterAnchor", "pityCount", "standardCount", "coins", "bannerPity", "bannedAt", "ambassadorSince", "incenseUntil", "superIncenseUntil", "prestige"
         FROM "User" WHERE id = ${userId} FOR UPDATE`;
       if (!user) throw new OpenError("NO_USER");
       if (user.bannedAt) throw new OpenError("BANNED");
@@ -382,8 +406,10 @@ export async function openBoostersWith(db: PrismaClient, input: OpenInput): Prom
 
       const bannerPity = readBannerPity(user.bannerPity);
       const sealedTypes = input.sealedTypes ?? {};
-      // Encens actif : seuls les taux changent (pitié, doré, sachets et vedettes inchangés)
-      const incense = input.incense && isIncenseActive(user.incenseUntil, now) ? input.incense : null;
+      // Encens actif : seuls les taux changent (pitié, doré et vedettes inchangés) ; le Super Encens
+      // rend en plus les sachets Divin / Apocalyptique plus fréquents
+      const boost = activeIncense(input, user, now);
+      const incense = boost?.draw ?? null;
       const drawRules = incense?.draw ?? rules.draw;
       // Doublons des grandes raretés : exemplaires lus sous le verrou du joueur
       const owned = await loadOwnedCopies(tx, userId, drawRules.duplicateGuard, input.pool);
@@ -487,6 +513,7 @@ export async function openBoostersWith(db: PrismaClient, input: OpenInput): Prom
         credits,
         ambassadorSince: user.ambassadorSince,
         incenseActive: incense !== null,
+        superIncenseActive: boost?.super ?? false,
         frescoGrants,
       };
     },
@@ -504,6 +531,7 @@ export type OpenSealedInput = {
   tables: RarityTables;
   pool: CardPool;
   incense?: IncenseDraw;
+  superIncense?: SuperIncenseDraw;
   /** Éditions gravées (prestige) ; absent ou null quand le prestige est coupé. */
   printing?: PrintingRules | null;
   /** Fresques qui peuvent tomber de ce sachet (un jet) ; absent ou null sinon. */
@@ -511,7 +539,13 @@ export type OpenSealedInput = {
   rng: Rng;
 };
 
-export type OpenSealedOutcome = { booster: OpenedBoosterRow; karma: number; incenseActive: boolean; frescoGrants: FrescoGrant[] };
+export type OpenSealedOutcome = {
+  booster: OpenedBoosterRow;
+  karma: number;
+  incenseActive: boolean;
+  superIncenseActive: boolean;
+  frescoGrants: FrescoGrant[];
+};
 
 /**
  * Ouvre un sachet scellé du joueur : le sachet est réclamé par un UPDATE conditionnel (deux clics ou
@@ -525,8 +559,10 @@ export async function openSealedWith(db: PrismaClient, input: OpenSealedInput, o
 
   return notifyingTransaction(db, async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(740_210_001)`;
-    const [user] = await tx.$queryRaw<{ apocalypseKarma: number; bannedAt: Date | null; incenseUntil: Date | null; prestige: number }[]>`
-      SELECT "apocalypseKarma", "bannedAt", "incenseUntil", "prestige" FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    const [user] = await tx.$queryRaw<
+      { apocalypseKarma: number; bannedAt: Date | null; incenseUntil: Date | null; superIncenseUntil: Date | null; prestige: number }[]
+    >`
+      SELECT "apocalypseKarma", "bannedAt", "incenseUntil", "superIncenseUntil", "prestige" FROM "User" WHERE id = ${userId} FOR UPDATE`;
     if (!user) throw new OpenError("NO_USER");
     if (user.bannedAt) throw new OpenError("BANNED");
 
@@ -538,7 +574,8 @@ export async function openSealedWith(db: PrismaClient, input: OpenSealedInput, o
     if (claimed.count !== 1) throw new OpenError("NO_BOOSTER");
     const drop = await tx.sealedDrop.findUniqueOrThrow({ where: { id: input.dropId }, select: { giverId: true } });
 
-    const incense = input.incense && isIncenseActive(user.incenseUntil, now) ? input.incense : null;
+    const boost = activeIncense(input, user, now);
+    const incense = boost?.draw ?? null;
     const sealedRules = incense?.draw ?? rules.draw;
     const sealed = drawSealed(input.rng, {
       kind,
@@ -593,6 +630,6 @@ export async function openSealedWith(db: PrismaClient, input: OpenSealedInput, o
       });
     }
     const frescoGrants = input.fresco ? await grantFrescoLots(tx, userId, [booster.fresco ?? null], input.fresco.lotDeps, now) : [];
-    return { booster, karma: sealed.karma, incenseActive: incense !== null, frescoGrants };
+    return { booster, karma: sealed.karma, incenseActive: incense !== null, superIncenseActive: boost?.super ?? false, frescoGrants };
   }, TX, onNotified);
 }
