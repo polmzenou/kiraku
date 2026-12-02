@@ -103,6 +103,11 @@ model User {
   incenseUsed         Int               @default(0) // Encens déjà activés (CHECK >= 0)
   incenseBonus        Int               @default(0) // Encens donnés (+) ou retirés (−) depuis l'admin
   incenseUntil        DateTime? // fin du boost de l'Encens en cours (null = jamais activé)
+  // Super Encens (prestige ≥ incense.super.minPrestige) : un tous les incense.super.every Encens gagnés,
+  // disponibles = gagnés + superIncenseBonus − superIncenseUsed
+  superIncenseUsed    Int               @default(0) // Super Encens déjà activés (CHECK >= 0)
+  superIncenseBonus   Int               @default(0) // Super Encens donnés (+) ou retirés (−) depuis l'admin
+  superIncenseUntil   DateTime? // fin du boost du Super Encens en cours
   discordJoinedAt     DateTime? // a cliqué sur « Rejoindre le serveur »
   v1WelcomeSeenAt     DateTime? // date de la dernière annonce de l'équipe vue (une fois par annonce, lib/welcome/release.ts)
   locale              String            @default("fr") // fr | en

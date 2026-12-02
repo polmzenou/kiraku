@@ -7,6 +7,7 @@
     "title": "Ton inventaire",
     "boosterChip": "{count, plural, one {# sachet} other {# sachets}}",
     "incenseChip": "×{count, number}",
+    "superIncenseLabel": "Super Encens",
     "toClaim": "À réclamer",
     "boostersTitle": "Sachets à ouvrir",
     "boostersTotal": "{count, number} au total",
@@ -1399,6 +1400,10 @@
       "incenseDetail": "{earned, number} gagnés en tirant · ajustement de l'équipe {bonus} · {used, number} déjà activés",
       "incenseActiveUntil": "Boost en cours jusqu'au {date}",
       "incenseHint": "Un ajout est notifié au joueur comme un cadeau de l'équipe. Les Encens gagnés en tirant des cartes continuent de s'ajouter.",
+      "superIncense": "Super Encens",
+      "superIncenseDetail": "{earned, number} gagnés (un tous les N Encens gagnés) · ajustement de l'équipe {bonus} · {used, number} déjà activés",
+      "superIncenseLocked": "Le joueur n'a pas encore le prestige {prestige, number} : il ne voit ni n'active ses Super Encens.",
+      "superIncenseHint": "Le réglage est silencieux : aucune notification n'est envoyée au joueur.",
       "cardSearch": "Choisir n'importe quelle carte",
       "cardSearchPlaceholder": "Personnage, œuvre, numéro AniList ou identifiant exact",
       "cardSearchHint": "Recherche dans toutes les raretés et toutes les cartes, même sorties du catalogue. Les 30 premiers résultats sont affichés : précise la recherche si nécessaire.",
@@ -1488,6 +1493,7 @@
         "USER_LEADERBOARD": "Classement des collectionneurs",
         "USER_LEADERBOARDMALUS": "Malus au classement",
         "USER_INCENSE": "Encens",
+        "USER_SUPERINCENSE": "Super Encens",
         "USER_NETWORK_BAN": "Ban réseau",
         "USER_NETWORK_UNBAN": "Ban réseau levé",
         "USER_NETWORK_KEEP": "Ban automatique rendu définitif",
@@ -1892,6 +1898,10 @@
         "incenseDurationHours": "Encens : durée du boost (heures)",
         "incenseRateBoost": "Encens : multiplicateur (points de base, 30 000 = ×3)",
         "incenseBoostFrom": "Encens : boost à partir de la rareté",
+        "incenseSuperEvery": "Super Encens : un tous les N Encens gagnés",
+        "incenseSuperMinPrestige": "Super Encens : prestige minimum",
+        "incenseSuperDurationHours": "Super Encens : durée du boost (heures)",
+        "incenseSuperDropBoost": "Super Encens : drops Divin / Apocalyptique (points de base, 30 000 = ×3)",
         "duplicateGuardRarities": "Raretés protégées (aucune : règle coupée)",
         "duplicateGuardDivisor": "Carte déjà possédée : 1 chance sur N de retomber",
         "duplicateGuardBlockAt": "Plus aucune chance à partir de N exemplaires (0 = jamais)"
@@ -1943,6 +1953,8 @@
         "weeklyHint": "À réclamer une fois par semaine (lundi). 0 : pas de pack."
       },
       "incenseSection": "Encens",
+      "superIncenseSection": "Super Encens",
+      "superIncenseHint": "Réservé aux joueurs ayant atteint le prestige minimum. Boost les raretés comme l'Encens, et rend les boosters Divin et Apocalyptique plus fréquents. Il remplace l'Encens tant qu'il est actif : les deux ne se cumulent pas.",
       "incenseFactor": "×{factor, number}",
       "duplicateSection": "Doublons des grandes raretés",
       "duplicateHint": "Une carte de ces raretés déjà dans la collection du joueur n'a plus qu'une chance sur N de retomber ; à partir du nombre d'exemplaires choisi, plus aucune. Quand toutes les cartes de la rareté tirée sont bloquées, l'emplacement donne une rareté en dessous. S'applique aux boosters (vedettes et pitiés comprises), aux sachets Divin et Apocalyptique et aux cartes au hasard des lots."
@@ -8956,6 +8968,26 @@
       "UNAVAILABLE": "Impossible d'activer l'Encens pour le moment.",
       "RATE_LIMITED": "Doucement : réessaie dans quelques secondes.",
       "NO_INCENSE": "Tu n'as plus d'Encens à activer."
+    },
+    "super": {
+      "title": "Super Encens",
+      "count": "×{count, number}",
+      "activate": "Activer le Super Encens",
+      "extend": "Prolonger de {hours, number} h",
+      "boost": "{rarity} et plus ×{factor}, Divin et Apocalyptique ×{drop}",
+      "active": "Super Encens actif · {boost}",
+      "hint": "Un Super Encens tous les {every, number} Encens gagnés. Activé, il donne {boost} pendant {hours, number} h sur tous les boosters. Il remplace l'Encens tant qu'il brûle.",
+      "timerLabel": "Temps restant du Super Encens",
+      "progressLabel": "Progression vers le prochain Super Encens",
+      "next": "{count, plural, one {# Encens} other {# Encens}} à gagner avant le prochain Super Encens (un tous les {every, number})",
+      "errors": {
+        "NO_SESSION": "Connecte-toi pour activer un Super Encens.",
+        "INVALID": "Demande invalide.",
+        "UNAVAILABLE": "Impossible d'activer le Super Encens pour le moment.",
+        "RATE_LIMITED": "Doucement : réessaie dans quelques secondes.",
+        "NO_INCENSE": "Tu n'as plus de Super Encens à activer.",
+        "NO_PRESTIGE": "Le Super Encens se débloque avec le prestige."
+      }
     }
   },
   "presence": {

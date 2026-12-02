@@ -1,11 +1,11 @@
 // Activation d'un Encens. Le client Prisma est injecté (serveur ou test de concurrence) : pas de
 // server/db.ts ici. Les Encens disponibles sont recalculés sous le verrou du joueur.
 import type { PrismaClient } from "@/generated/prisma/client";
-import { extendIncense, incenseAvailable, type IncenseSettings } from "@/lib/boosters/incense";
+import { extendIncense, incenseAvailable, superIncenseAvailable, type IncenseSettings, type SuperIncenseSettings } from "@/lib/boosters/incense";
 import type { PulledLoaders } from "@/lib/boosters/pulled-tally";
 import type { Tx } from "../social/lock";
 
-export type IncenseErrorCode = "NO_USER" | "BANNED" | "NO_INCENSE";
+export type IncenseErrorCode = "NO_USER" | "BANNED" | "NO_INCENSE" | "NO_PRESTIGE";
 
 export class IncenseError extends Error {
   constructor(readonly code: IncenseErrorCode) {
@@ -62,6 +62,46 @@ export async function activateIncenseWith(
     await tx.user.update({
       where: { id: userId },
       data: { incenseUsed: user.incenseUsed + 1, incenseUntil: until },
+      select: { id: true },
+    });
+    return { until, available: available - 1 };
+  });
+}
+
+/**
+ * Consomme un Super Encens et lance (ou prolonge) son boost. Le prestige est relu sous le même verrou :
+ * un joueur sous incense.super.minPrestige n'en a jamais, quel que soit son compteur.
+ */
+export async function activateSuperIncenseWith(
+  db: PrismaClient,
+  userId: string,
+  settings: Pick<IncenseSettings, "cardStep"> & Pick<SuperIncenseSettings, "every" | "minPrestige" | "durationHours">,
+  now = new Date(),
+): Promise<IncenseActivation> {
+  return db.$transaction(async (tx) => {
+    const [user] = await tx.$queryRaw<
+      { superIncenseUsed: number; superIncenseBonus: number; superIncenseUntil: Date | null; prestige: number; bannedAt: Date | null }[]
+    >`
+      SELECT "superIncenseUsed", "superIncenseBonus", "superIncenseUntil", prestige, "bannedAt" FROM "User" WHERE id = ${userId} FOR UPDATE`;
+    if (!user) throw new IncenseError("NO_USER");
+    if (user.bannedAt) throw new IncenseError("BANNED");
+    if (user.prestige < settings.minPrestige) throw new IncenseError("NO_PRESTIGE");
+
+    const available = superIncenseAvailable(
+      await cardsPulled(tx, userId),
+      settings.cardStep,
+      settings.every,
+      user.superIncenseUsed,
+      user.superIncenseBonus,
+      user.prestige,
+      settings.minPrestige,
+    );
+    if (available < 1) throw new IncenseError("NO_INCENSE");
+
+    const until = extendIncense(user.superIncenseUntil, now, settings.durationHours);
+    await tx.user.update({
+      where: { id: userId },
+      data: { superIncenseUsed: user.superIncenseUsed + 1, superIncenseUntil: until },
       select: { id: true },
     });
     return { until, available: available - 1 };

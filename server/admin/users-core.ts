@@ -12,7 +12,7 @@ import { computeStock, stockRulesFor, type StockSettings } from "@/lib/boosters/
 import { MAX_MOVEMENT } from "@/lib/economy/amount";
 import { parseSetting } from "@/lib/settings/defaults";
 import { applyEntries, type LedgerEntry } from "../economy/ledger";
-import { incenseAvailable, incenseBonusFor } from "@/lib/boosters/incense";
+import { incenseAvailable, incenseBonusFor, superIncenseBonusFor, superIncenseEarned } from "@/lib/boosters/incense";
 import { readBannerPity } from "../boosters/open-core";
 import { cardsPulled } from "../boosters/incense-core";
 import { lockPlayers, lockUsername, type Tx } from "../social/lock";
@@ -84,6 +84,12 @@ async function openProvenance(tx: Tx, userCardId: string, ownerId: string, now: 
 async function incenseCardStep(tx: Tx): Promise<number> {
   const row = await tx.gameSetting.findUnique({ where: { key: "incense.cardStep" }, select: { value: true } });
   return parseSetting("incense.cardStep", row?.value);
+}
+
+/** Encens gagnés par Super Encens, lu en base dans la transaction. */
+async function superIncenseEvery(tx: Tx): Promise<number> {
+  const row = await tx.gameSetting.findUnique({ where: { key: "incense.super.every" }, select: { value: true } });
+  return parseSetting("incense.super.every", row?.value);
 }
 
 /** Cadeau de l'équipe : le joueur est notifié, l'admin n'est jamais nommé. */
@@ -300,7 +306,7 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
       id: true, username: true, role: true, bannedAt: true, profileVisibility: true, showCollection: true,
       coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
       ambassadorSince: true, titleId: true, frameId: true, nameColorId: true, leaderboardHiddenAt: true, leaderboardMalus: true, leaderboardMythicMalus: true,
-      incenseUsed: true, incenseBonus: true,
+      incenseUsed: true, incenseBonus: true, superIncenseUsed: true, superIncenseBonus: true,
     } });
     if (!user) throw new AdminUserMutationError("NOT_FOUND");
     const userId = user.id;
@@ -418,6 +424,19 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
         if (input.mode === "ADD") {
           await giftFromTeam(tx, { kind: "INCENSE", userId, adminId, quantity: input.amount, message: input.message, now });
         }
+        break;
+      }
+      case "superIncense": {
+        // Comme l'Encens : seul le bonus change. Le prestige n'entre pas en compte ici (un joueur sous le
+        // prestige requis garde ses Super Encens pour plus tard, sans pouvoir les activer).
+        const [pulled, step, every] = await Promise.all([cardsPulled(tx, userId), incenseCardStep(tx), superIncenseEvery(tx)]);
+        const available = Math.max(0, superIncenseEarned(pulled, step, every) + user.superIncenseBonus - user.superIncenseUsed);
+        const target = adjust(available, input.mode, input.amount);
+        const bonus = superIncenseBonusFor(pulled, step, every, user.superIncenseUsed, target);
+        if (Math.abs(bonus) > MAX_ADMIN_VALUE) throw new AdminUserMutationError("LIMIT");
+        before = { available, bonus: user.superIncenseBonus };
+        after = { available: target, bonus };
+        await tx.user.update({ where: { id: userId }, data: { superIncenseBonus: bonus } });
         break;
       }
       case "card": {

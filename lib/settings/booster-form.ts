@@ -27,6 +27,10 @@ export const BOOSTER_SETTING_KEYS = [
   "incense.durationHours",
   "incense.rateBoost",
   "incense.boostFrom",
+  "incense.super.every",
+  "incense.super.minPrestige",
+  "incense.super.durationHours",
+  "incense.super.dropBoost",
 ] as const satisfies readonly SettingKey[];
 
 export type BoosterSettingKey = (typeof BOOSTER_SETTING_KEYS)[number];

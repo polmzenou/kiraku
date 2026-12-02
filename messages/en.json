@@ -7,6 +7,7 @@
     "title": "Your inventory",
     "boosterChip": "{count, plural, one {# pack} other {# packs}}",
     "incenseChip": "×{count, number}",
+    "superIncenseLabel": "Super Incense",
     "toClaim": "Ready to claim",
     "boostersTitle": "Packs to open",
     "boostersTotal": "{count, number} in total",
@@ -1399,6 +1400,10 @@
       "incenseDetail": "{earned, number} earned by pulling · team adjustment {bonus} · {used, number} already lit",
       "incenseActiveUntil": "Boost running until {date}",
       "incenseHint": "Adding Incense notifies the player as a gift from the team. Incense earned by pulling cards keeps adding up.",
+      "superIncense": "Super Incense",
+      "superIncenseDetail": "{earned, number} earned (one every N incense earned) · team adjustment {bonus} · {used, number} already lit",
+      "superIncenseLocked": "The player hasn't reached prestige {prestige, number} yet: they can't see or light their Super Incense.",
+      "superIncenseHint": "This change is silent: the player gets no notification.",
       "cardSearch": "Choose any card",
       "cardSearchPlaceholder": "Character, series, AniList number or exact ID",
       "cardSearchHint": "Search every rarity and card, including those outside the current catalog. Shows the first 30 results; refine the search if needed.",
@@ -1488,6 +1493,7 @@
         "USER_LEADERBOARD": "Collector leaderboard",
         "USER_LEADERBOARDMALUS": "Leaderboard penalty",
         "USER_INCENSE": "Incense",
+        "USER_SUPERINCENSE": "Super Incense",
         "USER_NETWORK_BAN": "Network ban",
         "USER_NETWORK_UNBAN": "Network ban lifted",
         "USER_NETWORK_KEEP": "Automatic ban made permanent",
@@ -1892,6 +1898,10 @@
         "incenseDurationHours": "Incense: boost duration (hours)",
         "incenseRateBoost": "Incense: multiplier (basis points, 30,000 = ×3)",
         "incenseBoostFrom": "Incense: boost from rarity",
+        "incenseSuperEvery": "Super Incense: one every N incense earned",
+        "incenseSuperMinPrestige": "Super Incense: minimum prestige",
+        "incenseSuperDurationHours": "Super Incense: boost duration (hours)",
+        "incenseSuperDropBoost": "Super Incense: Divine / Apocalyptic drops (basis points, 30,000 = ×3)",
         "duplicateGuardRarities": "Protected rarities (none: rule off)",
         "duplicateGuardDivisor": "Card already owned: 1 in N chance of dropping again",
         "duplicateGuardBlockAt": "No chance at all from N copies (0 = never)"
@@ -1943,6 +1953,8 @@
         "weeklyHint": "Claimable once a week (Monday). 0: no pack."
       },
       "incenseSection": "Incense",
+      "superIncenseSection": "Super Incense",
+      "superIncenseHint": "Only for players who reached the minimum prestige. Boosts rarities like Incense and makes Divine and Apocalyptic boosters drop more often. While active it replaces Incense: the two don't stack.",
       "incenseFactor": "×{factor, number}",
       "duplicateSection": "Duplicates of top rarities",
       "duplicateHint": "A card of these rarities already in the player's collection has only a 1 in N chance of dropping again; from the chosen number of copies, none at all. When every card of the drawn rarity is blocked, the slot gives the rarity below. Applies to boosters (featured cards and pity included), Divine and Apocalypse packs, and random cards from lots."
@@ -8956,6 +8968,26 @@
       "UNAVAILABLE": "Can't light the Incense right now.",
       "RATE_LIMITED": "Easy there: try again in a few seconds.",
       "NO_INCENSE": "You have no Incense left to light."
+    },
+    "super": {
+      "title": "Super Incense",
+      "count": "×{count, number}",
+      "activate": "Light Super Incense",
+      "extend": "Extend by {hours, number} h",
+      "boost": "{rarity} and up ×{factor}, Divine and Apocalyptic ×{drop}",
+      "active": "Super Incense burning · {boost}",
+      "hint": "One Super Incense every {every, number} Incense earned. Lit, it gives {boost} for {hours, number} h on every booster. It replaces Incense while it burns.",
+      "timerLabel": "Super Incense time left",
+      "progressLabel": "Progress to the next Super Incense",
+      "next": "{count, plural, one {# Incense} other {# Incense}} to earn before the next Super Incense (one every {every, number})",
+      "errors": {
+        "NO_SESSION": "Sign in to light a Super Incense.",
+        "INVALID": "Invalid request.",
+        "UNAVAILABLE": "Can't light the Super Incense right now.",
+        "RATE_LIMITED": "Easy: try again in a few seconds.",
+        "NO_INCENSE": "You have no Super Incense left to light.",
+        "NO_PRESTIGE": "Super Incense unlocks with prestige."
+      }
     }
   },
   "presence": {

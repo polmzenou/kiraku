@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { createPgAdapter } from "@/server/pg-adapter";
-import { activateIncenseWith, cardsPulled, IncenseError } from "./incense-core";
+import { activateIncenseWith, activateSuperIncenseWith, cardsPulled, IncenseError } from "./incense-core";
 
 // Test de concurrence sur une vraie base (base de test isolée) : sauté sans DATABASE_URL_TEST.
 //   DATABASE_URL_TEST="postgresql://…" npx vitest run server/boosters/incense.db.test.ts
@@ -49,5 +49,24 @@ describe.skipIf(!url)("activation de l'Encens (base réelle)", () => {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { incenseUsed: true, incenseUntil: true } });
     expect(user.incenseUsed).toBe(1);
     expect(user.incenseUntil?.getTime()).toBe(now.getTime() + 12 * 3_600_000);
+  }, 30_000);
+
+  it("Super Encens : refusé sous le prestige requis, une seule activation sur 10 simultanées", async () => {
+    // 1 500 cartes, palier 100 : 15 Encens gagnés, donc 3 Super Encens (un tous les 5)
+    const superSettings = { cardStep: 100, every: 5, minPrestige: 1, durationHours: 6 };
+    await expect(activateSuperIncenseWith(prisma, userId, superSettings)).rejects.toMatchObject({ code: "NO_PRESTIGE" });
+
+    await prisma.user.update({ where: { id: userId }, data: { prestige: 1, prestigedAt: new Date(), superIncenseUsed: 2 } });
+    const now = new Date();
+    const attempts = await Promise.allSettled(Array.from({ length: 10 }, () => activateSuperIncenseWith(prisma, userId, superSettings, now)));
+    expect(attempts.filter((a) => a.status === "fulfilled")).toHaveLength(1);
+    for (const a of attempts) {
+      if (a.status === "rejected") expect((a.reason as IncenseError).code).toBe("NO_INCENSE");
+    }
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { superIncenseUsed: true, superIncenseUntil: true, incenseUsed: true } });
+    expect(user.superIncenseUsed).toBe(3);
+    expect(user.superIncenseUntil?.getTime()).toBe(now.getTime() + 6 * 3_600_000);
+    // L'Encens normal n'est pas consommé
+    expect(user.incenseUsed).toBe(1);
   }, 30_000);
 });
