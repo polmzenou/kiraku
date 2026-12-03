@@ -26,7 +26,7 @@ export const PRESTIGE_COSMETICS: readonly PrestigeCosmetic[] = [
     slug: "prestige-gardien-sanctuaire",
     kind: "TITLE",
     label: { fr: "Gardien du sanctuaire", frFem: "Gardienne du sanctuaire", en: "Sanctuary keeper" },
-    hint: { fr: "Consacrer une héritière au sanctuaire.", en: "Consecrate an heirloom to the sanctuary." },
+    hint: { fr: "Consacrer une carte au sanctuaire.", en: "Consecrate a card to the sanctuary." },
     condition: { type: "CONSECRATED_COUNT", n: 1 },
     sortOrder: 903,
   },
@@ -49,6 +49,6 @@ export const PRESTIGE_COSMETICS: readonly PrestigeCosmetic[] = [
     sortOrder: 901,
   },
   { slug: "prestige-cadre-hono", kind: "FRAME", label: { fr: "Hono", en: "Hono" }, hint: prestige(5), frameStyle: "hono", condition: { type: "PRESTIGE", n: 5 }, sortOrder: 902 },
-  // Pseudo or : débloqué dès la première renaissance, puis choisi (ou non) dans « Personnaliser » comme les autres
+  // Pseudo or : débloqué dès le premier passage, puis choisi (ou non) dans « Personnaliser » comme les autres
   { slug: "prestige-pseudo-kin", kind: "NAME_COLOR", label: { fr: "Feuille d'or", en: "Gold leaf" }, hint: prestige(1), nameColor: "kin", condition: { type: "PRESTIGE", n: 1 }, sortOrder: 900 },
 ];
