@@ -14,6 +14,7 @@ import { copyMarksOf } from "../prestige/copy-marks";
 import { consecrateWith, ConsecrateError, type ConsecrateErrorCode } from "../prestige/consecrate-core";
 import { previewRebirthWith, rebirthWith, RebirthError, type Departed, type PassageUpgrade, type RebirthErrorCode } from "../prestige/prestige-core";
 import { printingsUnlockedAt, rebirthBoosterView, rebirthCtx } from "../prestige/queries";
+import { releaseCopyWith, ReleaseError, type ReleaseErrorCode } from "../prestige/release-core";
 import { getPrestigeRules } from "../prestige/rules";
 import { rateLimit } from "../ratelimit";
 import { getSetting } from "../settings";
@@ -227,6 +228,33 @@ export async function consecrateAction(input: unknown): Promise<{ ok: true; card
   } catch (e) {
     if (e instanceof ConsecrateError) return { ok: false, error: e.code };
     console.error("[prestige] consécration", e);
+    throw e;
+  }
+}
+
+export type ReleaseActionError = "NO_SESSION" | "INVALID" | "DISABLED" | "RATE_LIMITED" | ReleaseErrorCode;
+
+const releaseSchema = z.object({ userCardId: id }).strict();
+
+/**
+ * Libère une carte Prestige dormante contre un sceau : elle se cède tant que le joueur la garde. Le client n'envoie que
+ * l'id de l'exemplaire ; propriété, état et sceaux sont revérifiés sous le verrou du joueur (release-core.ts).
+ */
+export async function releaseCopyAction(input: unknown): Promise<{ ok: true; seals: number } | { ok: false; error: ReleaseActionError }> {
+  const user = await requireActiveUser();
+  if (!user) return { ok: false, error: "NO_SESSION" };
+  const parsed = releaseSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+  if (!(await allowedLive(user.role, await getSetting("prestige.enabled")))) return { ok: false, error: "DISABLED" };
+  if (!(await rateLimit(`prestige-release:${user.id}`, { limit: 10, windowSeconds: 60 })).success) return { ok: false, error: "RATE_LIMITED" };
+  try {
+    const { seals } = await releaseCopyWith(prisma, { userId: user.id, userCardId: parsed.data.userCardId });
+    // Fiche de la carte (étiquette « Libérée ») et compteurs de /prestige à jour
+    refresh();
+    return { ok: true, seals };
+  } catch (e) {
+    if (e instanceof ReleaseError) return { ok: false, error: e.code };
+    console.error("[prestige] libération", e);
     throw e;
   }
 }
