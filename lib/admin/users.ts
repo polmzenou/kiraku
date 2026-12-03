@@ -13,6 +13,8 @@ export const USER_FILTERS = ["all", "registered", "guests", "admins", "ambassado
 export const USER_STATS = ["boosterStock", "rankPoints", "pityCount", "standardCount"] as const;
 export const USER_ADMIN_ACTIONS = [
   "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYDELETE", "USER_CARDPURGE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE", "USER_SUPERINCENSE",
+  // Boosters prestige / gravés (server/admin/special-boosters-core.ts) : don et retrait d'un booster non ouvert
+  "USER_SPECIALBOOSTER", "USER_SPECIALBOOSTER_REVOKE",
   // Bans réseau (server/anticheat/network-ban-core.ts) : pose, levée, ban automatique rendu définitif, ban qui suit l'appareil
   "USER_NETWORK_BAN", "USER_NETWORK_UNBAN", "USER_NETWORK_KEEP", "USER_NETWORK_AUTO",
 ] as const;
@@ -34,7 +36,8 @@ const heritage = z.number().int().min(0).max(HERITAGE_LEVELS);
 // `serial` null : numéro libre tiré au hasard, comme à l'ouverture d'un booster.
 export const MAX_PRINTING = 999;
 export const MAX_SERIAL = 10_000;
-const engraving = z.object({ printing: z.number().int().min(1).max(MAX_PRINTING), serial: z.number().int().min(1).max(MAX_SERIAL).nullable() }).strict();
+export const adminEngravingSchema = z.object({ printing: z.number().int().min(1).max(MAX_PRINTING), serial: z.number().int().min(1).max(MAX_SERIAL).nullable() }).strict();
+const engraving = adminEngravingSchema;
 export type AdminEngraving = z.infer<typeof engraving>;
 const base = { userId: id, reason: z.string().trim().min(1).max(300) };
 
@@ -80,7 +83,9 @@ export type AdminUserMutation = z.infer<typeof adminUserMutationSchema>;
 export type AdminUserError =
   | "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "NOT_FOUND" | "USERNAME_TAKEN" | "SELF_PROTECTED" | "INSUFFICIENT" | "LIMIT" | "CARDS_LOCKED" | "DISCOVERY_MIN"
   // Numéro de gravure déjà sorti, hors du tirage, ou tirage complet
-  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED";
+  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED"
+  // Prestige au-dessus de prestige.heritageMax (booster prestige)
+  | "HERITAGE_CAP";
 export type AdminUserResult = { ok: true } | { ok: false; error: AdminUserError };
 
 /**

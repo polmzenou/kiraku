@@ -15,8 +15,17 @@ import { CloseIcon, IconButton } from "../ui/IconButton";
 
 export type InventoryAmbassador = { status: "available" | "claimed"; count: number; boosterName: string; nextAt: Date };
 
+/** Booster prestige / gravé donné par l'équipe : un par ligne, sa dernière carte est promise. */
+export type SpecialBoosterItem = Pick<CreditedBooster, "slug" | "name" | "shape" | "theme" | "emblem" | "contents"> & {
+  id: string;
+  heritage: number;
+  printing: number | null;
+  serial: number | null;
+};
+
 export type InventoryProps = {
   credits: CreditedBooster[];
+  specials?: SpecialBoosterItem[];
   sealed: { drops: SealedDropView[]; displays: Partial<Record<SealedKind, SealedDisplay>>; karma: { current: number; threshold: number } };
   incense: IncenseState | null;
   ambassador: InventoryAmbassador | null;
@@ -51,7 +60,7 @@ function groupSealed(drops: SealedDropView[]) {
  * mobile) qui ouvre le pack Ambassadeur, les boosters à ouvrir (crédités et sachets scellés Divin et Apocalyptique) et
  * l'Encens. La pastille compte ce qui attend une action. Le serveur décide de tout : liens d'ouverture et actions.
  */
-export function InventoryDock({ credits, sealed, incense, ambassador }: InventoryProps) {
+export function InventoryDock({ credits, specials = [], sealed, incense, ambassador }: InventoryProps) {
   const t = useTranslations("inventory");
   const chat = useChatState();
   const [open, setOpen] = useState(false);
@@ -59,7 +68,7 @@ export function InventoryDock({ credits, sealed, incense, ambassador }: Inventor
   const titleId = useId();
 
   const sealedGroups = groupSealed(sealed.drops.filter((d) => sealed.displays[d.kind]));
-  const boosterCount = credits.reduce((s, c) => s + c.count, 0) + sealedGroups.reduce((s, g) => s + g.ids.length, 0);
+  const boosterCount = credits.reduce((s, c) => s + c.count, 0) + sealedGroups.reduce((s, g) => s + g.ids.length, 0) + specials.length;
   const incenseReady = incense && incense.available > 0 && (incense.activeUntil === null || incense.activeUntil <= incense.serverNow) ? incense.available : 0;
   // Super Encens : visible seulement à partir du prestige requis (incense.super === null en dessous)
   const superIncense = incense?.super ?? null;
@@ -177,6 +186,9 @@ export function InventoryDock({ credits, sealed, incense, ambassador }: Inventor
               <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">{t("empty")}</p>
             ) : (
               <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6 md:gap-3">
+                {specials.map((b) => (
+                  <SpecialTile key={b.id} booster={b} />
+                ))}
                 {sealedGroups.map((g) => (
                   <SealedTile key={g.kind} group={g} display={sealed.displays[g.kind]!} karma={sealed.karma} />
                 ))}
@@ -242,6 +254,32 @@ function CreditTile({ credit }: { credit: CreditedBooster }) {
       <ButtonLink href={`/ouvrir/${credit.slug}?credit=1`} variant="primary" size="sm" className="mt-auto w-full px-2 text-xs">
         <span aria-hidden="true">{t("openCredit")}</span>
         <span className="sr-only">{t("openCreditLabel", { count: credit.count, name: credit.name })}</span>
+      </ButtonLink>
+    </TileShell>
+  );
+}
+
+function SpecialTile({ booster }: { booster: SpecialBoosterItem }) {
+  const t = useTranslations("inventory");
+  const promise = t("specialPromise", {
+    heritage: booster.heritage,
+    printing: booster.printing ?? 0,
+    serial: booster.serial ?? 0,
+    engraved: booster.printing === null ? "none" : booster.serial === null ? "random" : "chosen",
+  });
+  return (
+    <TileShell tone="kin">
+      <div className="relative px-1.5 pt-1">
+        <BoosterArt shape={booster.shape} theme={booster.theme} emblem={booster.emblem} name={booster.name} contents={booster.contents} guarantee compact flatShadow />
+        <span className="absolute -top-1.5 -left-1.5 z-10 rounded-pill border border-kin/60 bg-bg px-2 py-0.5 text-[10px] font-bold text-kin">
+          {t(booster.printing === null ? "specialHeritage" : booster.heritage > 0 ? "specialBoth" : "specialEngraved")}
+        </span>
+      </div>
+      <p className="line-clamp-2 text-center text-xs leading-tight font-bold">{booster.name}</p>
+      <p className="text-center text-[10px] leading-tight text-kin tabular-nums">{promise}</p>
+      <ButtonLink href={`/ouvrir/${booster.slug}?special=${booster.id}`} variant="primary" size="sm" className="mt-auto w-full px-2 text-xs">
+        <span aria-hidden="true">{t("specialOpen")}</span>
+        <span className="sr-only">{t("specialOpenLabel", { name: booster.name, promise })}</span>
       </ButtonLink>
     </TileShell>
   );

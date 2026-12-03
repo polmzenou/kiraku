@@ -87,6 +87,7 @@ export type DescribeTranslators = {
       | "teamCardsRemoved"
       | "teamGiftCards"
       | "teamGiftBoosters"
+      | "teamGiftSpecial"
       | "teamGiftIncense"
       | "tradeProposed"
       | "tradeAccepted"
@@ -184,6 +185,20 @@ export function describeNotification(n: DescribableNotification, tr: DescribeTra
     case "TEAM_GIFT":
       if (n.team?.kind === "BOOSTER") {
         const slug = n.team.boosterSlug;
+        // Booster prestige / gravé : un par ligne, ouverts depuis l'inventaire de l'accueil
+        const special = n.team.special;
+        if (special) {
+          return {
+            text: t("teamGiftSpecial", {
+              count: n.team.quantity,
+              heritage: special.heritage,
+              printing: special.printing ?? 0,
+              serial: special.serial ?? 0,
+              engraved: special.printing === null ? "none" : special.serial === null ? "random" : "chosen",
+            }),
+            href: "/",
+          };
+        }
         return { text: t("teamGiftBoosters", { count: n.team.quantity }), href: slug && !SEALED_SLUGS.has(slug) ? `/ouvrir/${slug}?credit=1` : "/" };
       }
       // Le panneau de l'Encens est sur l'accueil

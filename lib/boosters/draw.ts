@@ -215,8 +215,17 @@ export function pickCard(rng: Rng, pool: CardPool, rarity: Rarity, weights: Card
  * doublons (la garantie passe avant). Jamais de repli sur une autre rareté : sans aucune carte de cette
  * rareté dans le pool, erreur GUARANTEE_EMPTY (le serveur annule l'ouverture, le booster reste au joueur).
  */
-export function pickGuaranteed(rng: Rng, pool: CardPool, rarity: Rarity, weights: CardWeights = {}, guard: GuardState | null = null): DrawnCard {
-  const ids = pool[rarity] ?? [];
+export function pickGuaranteed(
+  rng: Rng,
+  pool: CardPool,
+  rarity: Rarity,
+  weights: CardWeights = {},
+  guard: GuardState | null = null,
+  only: readonly string[] | null = null,
+): DrawnCard {
+  // `only` : booster gravé, seulement les cartes de la rareté où le numéro promis est encore libre
+  const allowed = only ? new Set(only) : null;
+  const ids = allowed ? (pool[rarity] ?? []).filter((id) => allowed.has(id)) : (pool[rarity] ?? []);
   const cardId = pickFresh(rng, ids, guard?.weight ?? weights, guard) ?? weightedPick(rng, ids, weights);
   if (!cardId) throw new GuaranteeEmptyError(rarity);
   return { cardId, rarity };
@@ -284,6 +293,8 @@ export function drawBoosters(
     owned?: OwnedCopies;
     /** Booster garanti : la dernière carte est toujours de cette rareté (pickGuaranteed). */
     guaranteed?: Rarity | null;
+    /** Booster gravé : la carte garantie est prise parmi ces cartes seulement (numéro promis encore libre). */
+    guaranteedIds?: readonly string[] | null;
   },
 ): { boosters: DrawnBooster[]; state: Required<DrawState> } {
   const { pool, rules, count } = input;
@@ -323,7 +334,7 @@ export function drawBoosters(
   };
   // Dernière carte d'un booster garanti : servie dans sa rareté, sans tirage de rareté
   const drawGuaranteed = (rarity: Rarity): DrawnCard => {
-    const card = pickGuaranteed(rng, pool, rarity, weights, guard);
+    const card = pickGuaranteed(rng, pool, rarity, weights, guard, input.guaranteedIds ?? null);
     guard?.take(card.cardId);
     return featuredIds.has(card.cardId) ? { ...card, featured: true } : card;
   };

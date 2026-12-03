@@ -99,6 +99,7 @@ export const EXPORT_FIELDS = {
   gifts: ["direction", "kind", "cardId", "zeniSpent", "otherUsername", "createdAt"],
   // Sachets scellés, bons, lots et cadeaux de l'équipe (avec le mot affiché au joueur, jamais le motif interne)
   sealedDrops: ["id", "boosterTypeId", "source", "giftable", "createdAt", "openedAt"],
+  specialBoosters: ["id", "boosterTypeId", "heritage", "printing", "serial", "createdAt", "openedAt"],
   vouchers: ["kind", "createdAt", "usedAt", "cardId"],
   lotGrants: ["lotId", "message", "createdAt"],
   teamGifts: ["kind", "cardId", "boosterTypeId", "quantity", "message", "createdAt"],

@@ -49,10 +49,10 @@ import { wrappedBannerFor } from "@/server/wrapped/queries";
 import { getHomeShowcaseEvent } from "@/server/home/showcase-event";
 import { getRecentPulls } from "@/server/home/pulls";
 import { ownedCardIds } from "@/server/collection/owned";
-import { getBoosterCredits, getSealedDrops } from "@/server/economy/queries";
+import { getBoosterCredits, getSealedDrops, getSpecialBoosters } from "@/server/economy/queries";
 import { getSealedDisplays } from "@/server/boosters/sealed";
 import type { CreditedBooster } from "@/components/boosters/CreditStrip";
-import { InventoryDock } from "@/components/inventory/InventoryDock";
+import { InventoryDock, type SpecialBoosterItem } from "@/components/inventory/InventoryDock";
 import { getIncenseState } from "@/server/boosters/incense";
 import { getOwnReview, getReviewSample, getReviewSummary } from "@/server/social/reviews";
 import { getCurrentUser } from "@/server/user";
@@ -119,7 +119,7 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
   const [
     credits, allTypes, reviews, reviewSummary, ownReview, collectors, [pulls, pullsOwned], pullRefresh,
     sealedDrops, sealedDisplays, apocalypseKarma, ambassadorPack, incense, wished, gauge, gaugeRefresh, referralEnabled, showcaseEvent, wrappedYear,
-    kyaraBanner,
+    kyaraBanner, specialRows,
   ] = await Promise.all([
     user ? getBoosterCredits(user.id) : new Map<string, number>(),
     getBoosterTypes(),
@@ -147,6 +147,8 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
     wrappedBannerFor(user ?? null),
     // Import Kyara : pendant la fenêtre du joueur, tant qu'il n'a rien demandé
     kyaraBannerFor(user ?? null, state.serverNow),
+    // Boosters prestige / gravés donnés par l'équipe (inventaire)
+    user ? getSpecialBoosters(user.id) : [],
   ]);
   // Seuls les inscrits comptent : les autres sont invités à créer un compte, les inscrits à amener du monde
   const gaugeCta: EventGaugeCta = !user || user.isGuest ? "signup" : !user.bannedAt && referralEnabled ? "invite" : null;
@@ -168,6 +170,24 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
       contents: contentsLabel(cardsOf(e)),
       guarantee: e.type.kind === "GUARANTEED",
     }));
+
+  const typeById = new Map(allTypes.map((e) => [e.type.id, e]));
+  const specials: SpecialBoosterItem[] = specialRows.flatMap((r) => {
+    const e = typeById.get(r.boosterTypeId);
+    if (!e || e.type.filter === null) return [];
+    return [{
+      id: r.id,
+      slug: e.type.slug,
+      name: localize(e.type.name, locale),
+      shape: e.type.shape,
+      theme: e.type.theme,
+      emblem: e.type.emblem,
+      contents: contentsLabel(cardsOf(e)),
+      heritage: r.heritage,
+      printing: r.printing,
+      serial: r.serial,
+    }];
+  });
 
   const bannerPity = readBannerPity(user?.bannerPity ?? {});
   const userCounters = { stock: state.stock, pityCount: user?.pityCount ?? 0, standardCount: user?.standardCount ?? 0 };
@@ -302,6 +322,7 @@ export default async function BoostersPage({ searchParams }: PageProps<"/[locale
       {user && (
         <InventoryDock
           credits={credited}
+          specials={specials}
           sealed={{ drops: sealedDrops, displays: sealedDisplays, karma: { current: user.apocalypseKarma ?? 0, threshold: apocalypseKarma } }}
           incense={incense}
           ambassador={ambassadorPack}

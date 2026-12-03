@@ -36,6 +36,16 @@ export async function adminGuaranteedBoosters() {
   });
 }
 
+/** Boosters prestige / gravés pas encore ouverts (/admin/boosters/garantis), du plus récent au plus ancien. */
+export async function adminSpecialBoosters(limit = 100) {
+  return prisma.specialBooster.findMany({
+    where: { openedAt: null },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    select: { id: true, heritage: true, printing: true, serial: true, createdAt: true, boosterTypeId: true, owner: { select: { username: true } } },
+  });
+}
+
 /** Vedettes d'une bannière, dans l'ordre choisi. */
 export async function featuredCandidates(ids: readonly string[]): Promise<FeaturedCandidate[]> {
   if (ids.length === 0) return [];

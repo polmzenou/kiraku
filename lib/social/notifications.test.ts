@@ -88,6 +88,15 @@ describe("parseTeamGiftPayload", () => {
     expect(parseTeamGiftPayload({ kind: "INCENSE", quantity: "3" })).toBeNull();
     expect(parseTeamGiftPayload({ kind: "OTHER", quantity: 1 })).toBeNull();
   });
+
+  it("lit la promesse d'un booster prestige / gravé, ignore une promesse invalide", () => {
+    expect(parseTeamGiftPayload({ kind: "BOOSTER", boosterTypeId: "t1", quantity: 2, special: { heritage: 3, printing: 1, serial: 7 } }))
+      .toEqual({ kind: "BOOSTER", boosterTypeId: "t1", quantity: 2, special: { heritage: 3, printing: 1, serial: 7 } });
+    expect(parseTeamGiftPayload({ kind: "BOOSTER", boosterTypeId: "t1", quantity: 1, special: { heritage: 2, printing: null, serial: null } }))
+      .toEqual({ kind: "BOOSTER", boosterTypeId: "t1", quantity: 1, special: { heritage: 2, printing: null, serial: null } });
+    expect(parseTeamGiftPayload({ kind: "BOOSTER", boosterTypeId: "t1", quantity: 1, special: { heritage: 9, printing: null, serial: null } }))
+      .toEqual({ kind: "BOOSTER", boosterTypeId: "t1", quantity: 1 });
+  });
 });
 
 describe("parseBuyOrderPayload", () => {

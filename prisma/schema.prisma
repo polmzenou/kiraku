@@ -199,6 +199,7 @@ model User {
   boosterCredits     BoosterCredit[]
   sealedDrops        SealedDrop[]             @relation("sealedOwner")
   sealedGiven        SealedDrop[]             @relation("sealedGiver")
+  specialBoosters    SpecialBooster[]
   missions           UserMission[]
   ambassadorPacks    AmbassadorPackClaim[]
   purchases          Purchase[]
@@ -923,6 +924,7 @@ model BoosterType {
   updatedAt       DateTime        @updatedAt
   credits         BoosterCredit[]
   sealedDrops     SealedDrop[]
+  specialBoosters SpecialBooster[]
   lotItems        LotItem[]
   expeditionTypes ExpeditionType[]
 
@@ -1374,6 +1376,27 @@ model SealedDrop {
 
   @@index([ownerId, openedAt])
   @@index([giverId])
+  @@index([boosterTypeId])
+}
+
+// Booster prestige / gravé, donné depuis l'admin seulement : tirage du booster garanti `boosterType` (kind
+// GUARANTEED, sa rareté sert la dernière carte), qui sort avec le prestige (heritage) et la gravure réglés ici.
+// Une ligne par booster ; l'ouverture le réclame par un updateMany conditionnel sur openedAt.
+model SpecialBooster {
+  id            String      @id @default(cuid())
+  ownerId       String
+  owner         User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  boosterTypeId String
+  boosterType   BoosterType @relation(fields: [boosterTypeId], references: [id])
+  heritage      Int         @default(0) // prestige de la dernière carte, 0 à 5 (CHECK)
+  printing      Int? // tirage gravé (1 à 999) ; null = pas de gravure
+  serial        Int? // numéro choisi ; null avec un tirage = numéro libre au hasard
+  adminId       String
+  createdAt     DateTime    @default(now())
+  openedAt      DateTime?
+  openingId     String? // BoosterOpening créé à l'ouverture
+
+  @@index([ownerId, openedAt])
   @@index([boosterTypeId])
 }
 

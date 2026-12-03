@@ -7,7 +7,7 @@ import { featuredIdsOf, typeDrawRules } from "@/lib/boosters/types";
 import { prisma } from "../db";
 import type { OnNotified } from "../social/notify";
 import { getIncenseSettings, getSuperIncenseSettings } from "./incense";
-import { OpenError, openBoostersWith, openSealedWith, type IncenseDraw, type SuperIncenseDraw } from "./open-core";
+import { OpenError, openBoostersWith, openSealedWith, openSpecialWith, type IncenseDraw, type SuperIncenseDraw } from "./open-core";
 import { getBoosterOffers, getBoosterPool, getBoosterTypeEntry, type BoosterTypeEntry } from "./pools";
 import { getBoosterRules } from "./rules";
 import { getPrintingRules } from "../prestige/rules";
@@ -123,5 +123,42 @@ export async function openSealed(userId: string, dropId: string, onNotified?: On
     fresco,
     rng: (max) => randomInt(0, max),
   }, onNotified);
+  return { outcome, rules, type: entry.type };
+}
+
+/**
+ * Booster prestige / gravé du joueur, avec le slug de son type garanti ; null s'il n'existe pas ou n'est pas à lui.
+ * `includeOpened` : aussi un booster déjà ouvert (la page d'ouverture re-rendue juste après).
+ */
+export async function findOwnSpecial(userId: string, specialId: string, { includeOpened = false } = {}) {
+  const row = await prisma.specialBooster.findFirst({
+    where: { id: specialId, ownerId: userId, ...(includeOpened ? {} : { openedAt: null }) },
+    select: { id: true, heritage: true, printing: true, serial: true, openedAt: true, boosterType: { select: { slug: true } } },
+  });
+  if (!row) return null;
+  return { id: row.id, slug: row.boosterType.slug, heritage: row.heritage, printing: row.printing, serial: row.serial, opened: row.openedAt !== null };
+}
+
+/** Ouvre un booster prestige / gravé du joueur : tirage de son booster garanti, dernière carte réglée par le don. */
+export async function openSpecial(userId: string, specialId: string) {
+  const found = await findOwnSpecial(userId, specialId);
+  if (!found) throw new OpenError("NO_BOOSTER");
+  const [entry, rules, printing] = await Promise.all([getBoosterTypeEntry(found.slug), getBoosterRules(), getPrintingRules()]);
+  if (!entry || entry.type.filter === null || entry.type.kind !== "GUARANTEED") throw new OpenError("NOT_FOR_SALE");
+
+  const pool = await getBoosterPool(entry);
+  const draw = typeDrawRules(entry.type, rules.draw);
+  const boosts = await incenseFor(draw);
+  const outcome = await openSpecialWith(prisma, {
+    userId,
+    specialId: found.id,
+    type: entry.type,
+    rules: { draw },
+    tables: buildRarityTables(draw.rates),
+    pool,
+    ...boosts,
+    printing,
+    rng: (max) => randomInt(0, max),
+  });
   return { outcome, rules, type: entry.type };
 }
