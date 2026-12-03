@@ -27,6 +27,7 @@ export const CHARGE_MS: Record<Rarity, number> = {
   GOLD: 1900,
   MR: 1900,
   SR: 2000,
+  KR: 2050,
   XR: 2100,
 };
 
@@ -51,6 +52,8 @@ export const LEAK_COLOR: Record<Rarity, string> = {
   MR: MYTHIC_LEAK,
   // Esprit : lueur froide de feu follet
   SR: "rgb(170 232 242 / 0.95)",
+  // Kinema : lampe de projecteur, ambre chaud
+  KR: "rgb(255 196 128 / 0.95)",
   XR: MYTHIC_LEAK,
 };
 

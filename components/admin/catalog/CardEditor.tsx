@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { deleteCatalogCard, saveCatalogCard, setCatalogCardStatus } from "@/server/actions/admin-catalog";
 import type { CardDraft } from "@/lib/catalog/admin-form";
 import type { CatalogScope } from "@/lib/admin/roles";
 import type { OddsScenario } from "@/lib/catalog/card-odds";
-import { CARD_IMAGE_LIMIT, CARD_IMAGE_TYPES } from "@/lib/catalog/media";
+import { CARD_IMAGE_LIMIT, CARD_IMAGE_TYPES, CARD_VIDEO_LIMIT } from "@/lib/catalog/media";
+import type { KinemaConversion } from "./kinema-convert";
 import { suggestedStats } from "@/lib/catalog/tiers";
 import { isEventRarity } from "@/lib/catalog/rarity";
 import { admitsRarity, parseRateOverrides } from "@/lib/boosters/events";
@@ -33,6 +34,10 @@ async function optimizeImage(file: File) {
   } finally { bitmap.close(); }
 }
 
+/** Fichiers que l'admin peut déposer pour la vidéo Kinema (bornés avant conversion : un GIF d'anime pèse souvent 10 Mo). */
+const KINEMA_SOURCE_TYPES = ["image/gif", "video/mp4"];
+const KINEMA_SOURCE_LIMIT = 40 * 1024 * 1024;
+
 // L'admin voit toujours l'illustration, même en mode spoiler
 const withImage = (card: LinkedCard) => ({ ...card, imageUrl: card.imageUrl || "/icons/icon-512.png", spoiler: false });
 
@@ -45,21 +50,25 @@ function Section({ id, title, children, highlight = false }: { id: string; title
 
 /** `drafts` (DEV) : brouillon seulement, l'admin publie ; une carte publiée ou distribuée s'ouvre en lecture seule. */
 export function CardEditor({ scope, initial, options, context }: { scope: CatalogScope; initial: CardDraft; options: CatalogEditorOptions; context: Context }) {
-  const t = useTranslations("admin.catalog"), tr = useTranslations("rarity"), locale = useLocale();
+  const t = useTranslations("admin.catalog"), tr = useTranslations("rarity"), locale = useLocale(), format = useFormatter();
   const router = useRouter(); const [draft, setDraft] = useState(initial);
   const [baseline, setBaseline] = useState(JSON.stringify(initial));
   const [file, setFile] = useState<File | null>(null), [localImage, setLocalImage] = useState("");
   const [cutoutFile, setCutoutFile] = useState<File | null>(null), [localCutout, setLocalCutout] = useState("");
+  // Vidéo Kinema convertie dans le navigateur, pas encore envoyée ; progression de la conversion (null au repos)
+  const [video, setVideo] = useState<(KinemaConversion & { sourceSize: number }) | null>(null), [localVideo, setLocalVideo] = useState("");
+  const [converting, setConverting] = useState<number | null>(null);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [pending, startTransition] = useTransition(); const [scenario, setScenario] = useState<OddsScenario>("normal");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [featuredPity, setFeaturedPity] = useState(false), [odds, setOdds] = useState<Odds[]>([]), [oddsError, setOddsError] = useState(false);
   const [series, setSeries] = useState<PickerValue>(context.series ? { id: context.series.id, label: context.series.titleRomaji } : null);
   const [base, setBase] = useState<PickerValue>(context.base ? { id: context.base.id, label: context.base.name } : null);
-  const dirty = JSON.stringify(draft) !== baseline || Boolean(file) || Boolean(cutoutFile);
+  const dirty = JSON.stringify(draft) !== baseline || Boolean(file) || Boolean(cutoutFile) || Boolean(video);
   const update = (value: Partial<CardDraft>) => { setDraft((d) => ({ ...d, ...value })); setNotice(""); };
   const fileInput = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null), alert = useRef<HTMLParagraphElement>(null);
   const uploaded = useRef<{ file: File; url: string } | null>(null), uploadedCutout = useRef<{ file: File; url: string } | null>(null);
+  const uploadedVideo = useRef<{ file: File; url: string } | null>(null);
   const rarity = options.rarities.find((r) => r.key === draft.rarity);
   const variantRequired = Boolean(rarity?.variantRequired);
   const variantRarities = options.rarities.filter((r) => r.variantRequired || isEventRarity(r.key));
@@ -77,6 +86,12 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
     const timer = setTimeout(() => setLocalCutout(url), 0);
     return () => { clearTimeout(timer); URL.revokeObjectURL(url); };
   }, [cutoutFile]);
+  useEffect(() => {
+    if (!video) return;
+    const url = URL.createObjectURL(video.file);
+    const timer = setTimeout(() => setLocalVideo(url), 0);
+    return () => { clearTimeout(timer); URL.revokeObjectURL(url); };
+  }, [video]);
   useEffect(() => {
     if (!dirty) return;
     const unload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -108,6 +123,37 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
     if (!CARD_IMAGE_TYPES.includes(value.type) || value.size > CARD_IMAGE_LIMIT || !value.size) { setError(t("errors.IMAGE_INVALID")); return; }
     select(value); setError(""); setNotice("");
   }
+  /** GIF ou MP4 déposé pour la carte Kinema : converti dans ce navigateur, envoyé seulement à l'enregistrement. */
+  async function selectVideo(value: File | undefined) {
+    if (!value || pending || converting !== null) return;
+    if (!KINEMA_SOURCE_TYPES.includes(value.type) || !value.size) { setError(t("errors.VIDEO_INVALID")); return; }
+    if (value.size > KINEMA_SOURCE_LIMIT) { setError(t("errors.VIDEO_TOO_LARGE")); return; }
+    setError(""); setNotice(""); setConverting(0);
+    try {
+      const { convertKinemaVideo } = await import("./kinema-convert");
+      const result = await convertKinemaVideo(value, (ratio) => setConverting(ratio));
+      if (result.file.size > CARD_VIDEO_LIMIT) { setError(t("errors.VIDEO_TOO_LARGE")); return; }
+      setVideo({ ...result, sourceSize: value.size });
+    } catch (failure) {
+      const code = (failure as { code?: string }).code;
+      setError(t(code === "UNSUPPORTED" ? "errors.VIDEO_UNSUPPORTED" : code === "UNREADABLE" ? "errors.VIDEO_UNREADABLE" : "errors.VIDEO_ENCODE_FAILED"));
+    } finally { setConverting(null); }
+  }
+  /** Première image de la vidéo convertie, déposée comme image fixe de la carte (même chemin qu'une image choisie). */
+  async function takeFirstFrame() {
+    if (!video || pending) return;
+    try { const { firstFrameImage } = await import("./kinema-convert"); selectFile(await firstFrameImage(video.file)); }
+    catch { setError(t("errors.VIDEO_UNREADABLE")); }
+  }
+  async function uploadVideo(value: File) {
+    if (uploadedVideo.current?.file === value) return uploadedVideo.current.url;
+    const data = new FormData(); data.set("file", value);
+    const response = await fetch("/api/admin/catalogue/video", { method: "POST", body: data });
+    const result = await response.json() as { url?: string; error?: string };
+    if (!response.ok || !result.url) { setError(t.has(`errors.${result.error}` as "errors.UPLOAD_FAILED") ? t(`errors.${result.error}` as "errors.UPLOAD_FAILED") : t("errors.UPLOAD_FAILED")); return null; }
+    uploadedVideo.current = { file: value, url: result.url };
+    return result.url;
+  }
   /** Téléverse une image choisie, une seule fois même si l'enregistrement est relancé ; null si l'envoi échoue. */
   async function uploadImage(value: File, memo: typeof uploaded) {
     if (memo.current?.file === value) return memo.current.url;
@@ -133,12 +179,17 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
           if (!url) return;
           appearance = { ...appearance, cutoutUrl: url };
         }
+        if (video) {
+          const url = await uploadVideo(video.file);
+          if (!url) return;
+          appearance = { ...appearance, videoUrl: url };
+        }
         const payload = { ...draft, imageUrl, appearance, status, newSeries: draft.newSeries ? { ...draft.newSeries, genres: draft.newSeries.genres.filter(Boolean), tags: draft.newSeries.tags.filter(Boolean) } : null };
         const result = await saveCatalogCard(payload);
         if (!result.ok) { setError(`${t(`errors.${result.error}`)}${result.fields?.length ? ` (${result.fields.join(", ")})` : ""}`); return; }
         const saved = { ...payload, id: result.id, updatedAt: result.updatedAt, seriesId: result.seriesId ?? payload.seriesId, newSeries: result.seriesId ? null : payload.newSeries };
         if (draft.newSeries && result.seriesId) setSeries({ id: result.seriesId, label: draft.newSeries.title });
-        setDraft(saved); setBaseline(JSON.stringify(saved)); setFile(null); setLocalImage(""); setCutoutFile(null); setLocalCutout(""); setNotice(t("saved"));
+        setDraft(saved); setBaseline(JSON.stringify(saved)); setFile(null); setLocalImage(""); setCutoutFile(null); setLocalCutout(""); setVideo(null); setLocalVideo(""); setNotice(t("saved"));
         if (!draft.id) router.replace(`/admin/catalogue/${result.id}`); else router.refresh();
       } catch { setError(t("errors.SAVE_FAILED")); }
     });
@@ -168,7 +219,10 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
   const appearanceDefaults = rarity?.appearance;
   const fullArt = (draft.appearance.fullArt ?? appearanceDefaults?.fullArt) === true;
   const cutout = localCutout || draft.appearance.cutoutUrl;
-  const previewDraft = localCutout ? { ...draft, appearance: { ...draft.appearance, cutoutUrl: localCutout } } : draft;
+  const kinema = (draft.appearance.kinema ?? appearanceDefaults?.kinema) === true;
+  const hasVideo = Boolean(video || draft.appearance.videoUrl);
+  const previewDraft = localCutout || localVideo ? { ...draft, appearance: { ...draft.appearance, ...(localCutout && { cutoutUrl: localCutout }), ...(localVideo && { videoUrl: localVideo }) } } : draft;
+  const megabytes = (bytes: number) => format.number(bytes / 1_000_000, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
   const sections = [["info", t("information")], ...(variantRequired || draft.variantOfId ? [["variant", t("variant")]] : []), ["image", t("image")], ["appearance", t("appearance")], ["animations", t("animations")], ["distribution", t("distribution")]] as const;
   // requestSubmit (Ctrl+S) passe outre le fieldset désactivé : sans ce garde, un second appui pendant l'envoi créait une
   // seconde carte (et une seconde série nouvelle), et la fiche en lecture seule tentait d'enregistrer
@@ -227,6 +281,21 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
           {fullArt && <div className="mt-5 border-t border-border pt-4"><h4 className="font-bold">{t("cutout")}</h4><p className="mb-3 mt-1 text-sm text-text-muted">{t("cutoutHint")}</p>
             <label className="block cursor-pointer rounded-control border-2 border-dashed border-border bg-surface-2 p-4 text-center" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); selectFile(e.dataTransfer.files[0], setCutoutFile); }}><span className="block font-bold">{cutoutFile?.name || t("dropImage")}</span><input type="file" accept={CARD_IMAGE_TYPES.join(",")} className="mt-3 block w-full text-sm" onChange={(e) => selectFile(e.target.files?.[0], setCutoutFile)} /></label>
             {cutout && <button type="button" className="mt-2 min-h-11 text-sm underline" onClick={() => { setCutoutFile(null); setLocalCutout(""); const next = { ...draft.appearance }; delete next.cutoutUrl; update({ appearance: next }); }}>{t("cutoutRemove")}</button>}
+          </div>}
+          {kinema && <div className="mt-5 border-t border-border pt-4"><h4 className="font-bold">{t("kinemaVideo")}</h4><p className="mb-3 mt-1 text-sm text-text-muted">{t("kinemaVideoHint")}</p>
+            <label className="block cursor-pointer rounded-control border-2 border-dashed border-border bg-surface-2 p-4 text-center" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void selectVideo(e.dataTransfer.files[0]); }}>
+              <span className="block font-bold">{video?.file.name || t("kinemaDrop")}</span>
+              <input type="file" accept={KINEMA_SOURCE_TYPES.join(",")} disabled={converting !== null} className="mt-3 block w-full text-sm" onChange={(e) => { void selectVideo(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
+            <p role="status" aria-live="polite" className="mt-2 text-sm text-text-muted">
+              {converting !== null ? t("kinemaConverting", { percent: converting })
+                : video ? (video.reencoded ? t("kinemaReady", { before: megabytes(video.sourceSize), after: megabytes(video.file.size), width: video.width, height: video.height, seconds: video.seconds }) : t("kinemaKept", { size: megabytes(video.file.size) }))
+                : draft.appearance.videoUrl ? t("kinemaSaved") : null}
+            </p>
+            {hasVideo && <div className="mt-1 flex flex-wrap gap-x-4">
+              {video && <button type="button" className="min-h-11 text-sm underline" onClick={() => void takeFirstFrame()}>{t("kinemaPoster")}</button>}
+              <button type="button" className="min-h-11 text-sm underline" onClick={() => { setVideo(null); setLocalVideo(""); const next = { ...draft.appearance }; delete next.videoUrl; update({ appearance: next }); }}>{t("kinemaRemove")}</button>
+            </div>}
           </div>}
         </Section>
         <Section id="appearance" title={t("appearance")}><AppearanceFields value={draft.appearance} defaults={appearanceDefaults} onChange={(appearance) => update({ appearance })} /></Section>

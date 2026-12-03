@@ -4,7 +4,7 @@ import type { SoundName } from "@/lib/sound/synth";
 // Révélations propres aux raretés visuelles : tout se joue depuis le début de la charge (instant zéro),
 // le retournement arrive à `charge` et la scène s'achève à `total`. Durées en ms.
 
-export const REVEAL_SCENE_KEYS = ["BR", "MR", "VR", "SR", "XR"] as const;
+export const REVEAL_SCENE_KEYS = ["BR", "MR", "VR", "SR", "KR", "XR"] as const;
 export type RevealSceneKey = (typeof REVEAL_SCENE_KEYS)[number];
 
 type Cue = [at: number, sound: SoundName, haptic?: number | number[]];
@@ -55,6 +55,12 @@ export const REVEAL_SCENES: Record<RevealSceneKey, RevealScene> = {
     charge: 2500, total: 5600, flip: { duration: 0 }, hanko: 700, hankoColor: "#7fc8d6", flash: false, title: 900,
     cues: [[0, "spirit"], [1100, "bell", 20], [1900, "spirit", [20, 80, 20]]],
     frontCues: [["chime", [20, 60, 20]], ["stamp", 30]],
+  },
+  // Kinema : la salle s'éteint, l'amorce du film compte 3, 2, 1 sur la carte, un éclair doux, et la carte se retourne
+  KR: {
+    charge: 2600, total: 5400, flip: { duration: 0.35, ease: "easeInOut" }, hanko: 450, hankoColor: "#d9b556", flash: false, title: 600,
+    cues: [[300, "tick", [20]], [1050, "tick", [20]], [1800, "tick", [30]], [2450, "whoosh"]],
+    frontCues: [["chime", [30, 40, 30]], ["stamp", 40]],
   },
   // L'écran coupé en X : à la charge, la carte s'écrase au premier plan
   XR: {

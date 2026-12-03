@@ -52,8 +52,8 @@ export const BOOSTER_SHAPES = ["SACHET", "POCHIBUKURO", "JUBAKO"] as const;
 export type BoosterShape = (typeof BOOSTER_SHAPES)[number];
 
 /**
- * Motifs traditionnels (wagara) dessinés en CSS (classes .wagara-*), plus or, nacre et uni. Après « none », les sept
- * matières des boosters garantis, une par rareté de variante (BR, AR, VR, Gold, MR, Esprit, XR) : aura, reflet et
+ * Motifs traditionnels (wagara) dessinés en CSS (classes .wagara-*), plus or, nacre et uni. Après « none », les huit
+ * matières des boosters garantis, une par rareté de variante (BR, AR, VR, Gold, MR, Esprit, Kinema, XR) : aura, reflet et
  * étiquette assortis, choisissables pour tout booster. Puis les motifs des sachets de fête : yukiwa (cristaux de neige,
  * Noël), kumonosu (toile d'araignée, Halloween), mizutama (pois pastel, Pâques).
  */
@@ -77,6 +77,7 @@ export const WAGARA = [
   "kinpaku",
   "shuchusen",
   "hitodama",
+  "firumu",
   "prisme",
   "yukiwa",
   "kumonosu",

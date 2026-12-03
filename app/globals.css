@@ -61,6 +61,7 @@
   --k-rarity-label-mr: #d8d3c8;
   --k-rarity-label-vr: #a98be0;
   --k-rarity-label-sr: #7fc8d6;
+  --k-rarity-label-kr: #e8964a;
   --k-rarity-label-xr: #e0609f;
   --k-rarity-label-br: #a8a5a3;
   /* Éditions des fêtes : au moins 4,5:1 sur surface-2 de Yoru (#2b251f) */
@@ -114,6 +115,7 @@
   --k-rarity-label-mr: #57534e;
   --k-rarity-label-vr: #5f45a0;
   --k-rarity-label-sr: #1f6170;
+  --k-rarity-label-kr: #9a4f14;
   --k-rarity-label-xr: #a52a63;
   --k-rarity-label-br: #4a4746;
   --k-rarity-label-noel: #9c2420;
@@ -152,6 +154,7 @@
   --color-rarity-label-mr: var(--k-rarity-label-mr);
   --color-rarity-label-vr: var(--k-rarity-label-vr);
   --color-rarity-label-sr: var(--k-rarity-label-sr);
+  --color-rarity-label-kr: var(--k-rarity-label-kr);
   --color-rarity-label-xr: var(--k-rarity-label-xr);
   --color-rarity-label-br: var(--k-rarity-label-br);
   --color-rarity-label-noel: var(--k-rarity-label-noel);
@@ -177,6 +180,7 @@
   --color-rarity-mr: #d8d3c8;
   --color-rarity-vr: #a98be0;
   --color-rarity-sr: #7fc8d6;
+  --color-rarity-kr: #e8964a;
   --color-rarity-xr: #e0609f;
   --color-rarity-br: #a8a5a3;
   /* Éditions des fêtes : laque rouge de Noël, citrouille d'Halloween, rose sakura de Pâques */
@@ -622,6 +626,16 @@
       radial-gradient(circle, rgb(127 200 214 / 0.35) 0 0.7px, transparent 1.3px) 11px 15px / 17px 21px,
       repeating-radial-gradient(ellipse 150% 55% at 50% 115%, transparent 0 13px, rgb(127 200 214 / 0.07) 13px 15px);
   }
+  /* Firumu (フィルム, Kinema) : pellicule sombre, bandes de perforations aux bords fondus, fuite de lumière ambrée */
+  .wagara-firumu {
+    --wagara:
+      radial-gradient(ellipse 60% 32% at 78% 14%, rgb(255 170 90 / 0.3), transparent 70%),
+      radial-gradient(ellipse 50% 28% at 16% 88%, rgb(224 83 63 / 0.18), transparent 70%),
+      repeating-linear-gradient(180deg, transparent 0 6px, rgb(241 233 218 / 0.42) 6px 12px, transparent 12px 18px) 4% 0 / 5% 100% no-repeat,
+      repeating-linear-gradient(180deg, transparent 0 6px, rgb(241 233 218 / 0.42) 6px 12px, transparent 12px 18px) 96% 0 / 5% 100% no-repeat,
+      linear-gradient(90deg, rgb(8 6 5 / 0.7) 0 9%, transparent 15% 85%, rgb(8 6 5 / 0.7) 91%),
+      radial-gradient(circle, rgb(255 255 255 / 0.12) 0 0.7px, transparent 1.2px) 0 0 / 9px 13px;
+  }
   /* Prisme (極, Xtreme Rare) : foil holographique, arc-en-ciel en biais et fines stries */
   .wagara-prisme {
     --wagara:
@@ -707,10 +721,10 @@
   /* Boosters garantis : aura derrière le booster (::before), reflet ou éclats dans la matière (::after
      de .booster-foil, rognés par elle), étiquette et serti assortis. Transform et opacity seulement ;
      au repos (mouvement réduit), chaque calque garde un état fixe lisible. */
-  .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-prisme) {
+  .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-firumu, .wagara-prisme) {
     isolation: isolate;
   }
-  .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-prisme)::before {
+  .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-firumu, .wagara-prisme)::before {
     content: "";
     position: absolute;
     inset: -14% -18%;
@@ -720,7 +734,7 @@
     opacity: 0.8;
     animation: kikko-aura 4s ease-in-out infinite;
   }
-  .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-prisme) .booster-foil::after {
+  .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-firumu, .wagara-prisme) .booster-foil::after {
     content: "";
     position: absolute;
     pointer-events: none;
@@ -854,6 +868,26 @@
     background:
       repeating-linear-gradient(90deg, rgb(170 232 242 / 0.3) 0 2px, rgb(0 0 0 / 0.4) 2px 4px),
       #04141a;
+  }
+
+  /* Kinema : lumière de projecteur qui respire dans la pellicule, serti perforé */
+  .wagara-firumu {
+    --aura: rgb(232 150 74 / 0.45);
+    --label-ink: #5a2e0c;
+  }
+  .wagara-firumu .booster-foil::after {
+    inset: -20%;
+    background:
+      radial-gradient(ellipse 40% 30% at 70% 25%, rgb(255 214 160 / 0.5), transparent 70%),
+      radial-gradient(ellipse 30% 24% at 25% 75%, rgb(255 140 60 / 0.3), transparent 70%);
+    mix-blend-mode: screen;
+    opacity: 0.5;
+    animation: firumu-leak 6s ease-in-out infinite;
+  }
+  .wagara-firumu .booster-crimp {
+    background:
+      repeating-linear-gradient(90deg, rgb(241 233 218 / 0.35) 0 3px, rgb(0 0 0 / 0.5) 3px 6px),
+      #0e0907;
   }
 
   /* Xtreme Rare : foil holographique, étiquette irisée, kanji arc-en-ciel */
@@ -1036,6 +1070,17 @@
     transform: rotate(-8deg) scale(1);
   }
 }
+@keyframes firumu-leak {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate(0, 0);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-4%, 3%);
+  }
+}
 @keyframes hitodama-float {
   0%,
   100% {
@@ -1125,6 +1170,11 @@
     --fuda-frame: var(--color-rarity-sr);
     /* Esprit : brume froide (la carte spectrale n'a pas de cadre ; cette matière sert au filet sans canvas) */
     --fuda-frame-bg: linear-gradient(160deg, #e6fbff, #7fc8d6 45%, #2d5f6b);
+  }
+  .fuda[data-rarity="KR"] {
+    --fuda-frame: var(--color-rarity-kr);
+    /* Kinema : pellicule noire (le cadre n'est visible que sous les perforations) */
+    --fuda-frame-bg: linear-gradient(160deg, #2a2420, #0a0908);
   }
   .fuda[data-rarity="XR"] {
     --fuda-frame: var(--color-rarity-xr);
@@ -1554,8 +1604,8 @@
 :root[data-fx="lite"] .fuda-live .fuda-sheen,
 :root[data-fx="lite"] .booster-halo-breathe,
 :root[data-fx="lite"] .booster-floor-float,
-:root[data-fx="lite"] .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-prisme)::before,
-:root[data-fx="lite"] .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-prisme) .booster-foil::after {
+:root[data-fx="lite"] .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-firumu, .wagara-prisme)::before,
+:root[data-fx="lite"] .booster-art:is(.wagara-yami, .wagara-suminagashi, .wagara-vitrail, .wagara-kinpaku, .wagara-shuchusen, .wagara-hitodama, .wagara-firumu, .wagara-prisme) .booster-foil::after {
   animation-play-state: paused;
 }
 :root[data-fx="lite"] .fx-gold-glint {
