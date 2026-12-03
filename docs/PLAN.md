@@ -838,25 +838,30 @@ Premier jeu : un **pile ou face entre vrais joueurs** (表 face, 裏 pile), sans
 
 **Tests** : règles pures (`lib/casino/*.test.ts`), migration rejouée en PGlite (`server/casino/migration.test.ts`), concurrence sur base (`server/casino/coinflip.db.test.ts` : 20 relèves simultanées, relève contre retrait, quota sous charge, conservation des cartes), rendus du salon et de la vérification.
 
-## Prestige : renaissance, héritières et éditions gravées
+## Prestige : passages, cartes Prestige et éditions gravées
 
-Fin de partie pour les joueurs qui approchent la fin du catalogue (étape 16), sur `/prestige`. Caché tant que l'admin ne l'allume pas (`prestige.enabled`, aussi sur `/admin/fonctionnalites`) : 404 pour les joueurs, aperçu pour l'admin, aucun bouton. Le principe : le joueur recycle sa collection pour repartir de zéro, mais garde 20 cartes de son choix ; les cartes gardées prestige après prestige deviennent des pièces rares, et chaque nouveau cycle peut faire sortir des **éditions gravées numérotées** qui n'existent pas au premier. La renaissance existe ailleurs : ce qui fait Kiraku, c'est l'héritage porté par l'exemplaire, la consécration au sanctuaire et les tirages d'estampe numérotés avec leur provenance. Rien ne reprend le nom, l'écran ni les visuels d'un autre jeu.
+Fin de partie pour les joueurs qui approchent la fin du catalogue (étape 16, refondue le 03/12/2026), sur `/prestige`. Caché tant que l'admin ne l'allume pas (`prestige.enabled`, aussi sur `/admin/fonctionnalites`) : 404 pour les joueurs, aperçu pour l'admin, aucun bouton. Le principe : à chaque passage, le joueur recycle ses exemplaires ordinaires pour repartir de zéro et reçoit 20 **améliorations** : une carte ordinaire devient carte Prestige (niveau 1), ou une carte Prestige monte d'un niveau. Les cartes Prestige sont gardées à vie. Vingt d'entre elles sont **actives** et se cèdent librement ; les autres sont **dormantes** : elles servent partout, mais ne se cèdent pas, jusqu'à ce qu'un **sceau de libération** les libère. Chaque nouveau cycle peut aussi faire sortir des **éditions gravées numérotées** qui n'existent pas au premier. Le passage existe ailleurs : ce qui fait Kiraku, c'est le niveau porté par l'exemplaire, la consécration au sanctuaire et les tirages d'estampe numérotés avec leur provenance. Rien ne reprend le nom, l'écran ni les visuels d'un autre jeu.
 
 ### Vocabulaire
 
+Les textes du joueur disent « carte Prestige », « niveau » et « passage » (en anglais « Prestige card », « level », « Prestige pass »), à la place d'« héritière », « héritage » et « renaissance ». Le code garde ses noms (`heritage`, `rebirth`, `heirs`, `keptByOwner`).
+
 | Notion | Porté par | Évolution |
 | --- | --- | --- |
-| **Prestige** du joueur | `User.prestige` | 0, 1, 2… monte à chaque renaissance, ne redescend jamais |
-| **Héritage** d'un exemplaire (継承) | `UserCard.heritage` | 0 à 5 : prestiges traversés d'affilée ; l'exemplaire le garde quand il change de main |
-| **Édition gravée** (estampe, hanga) | `UserCard.printing` + `UserCard.serial` | Mythique et au-dessus ; numéro fixé à la sortie du booster, jamais réattribué |
-| **Exemplaire spécial** | héritage > 0 ou tirage renseigné | le serveur ne le choisit jamais tout seul |
-| **Consécration** (奉納) | `ConsecratedCard` | une héritière au plafond quitte le jeu pour le sanctuaire du profil, pour toujours |
+| **Prestige** du joueur | `User.prestige` | 0, 1, 2… monte à chaque passage, ne redescend jamais |
+| **Niveau** d'un exemplaire (継承) | `UserCard.heritage` | 0 à 5 : une amélioration de plus à un passage ; l'exemplaire le garde quand il change de main |
+| **Carte Prestige** | niveau > 0 et `printing` nul (`isPrestigeCopy`) | gardée à vie, avec un état de cession |
+| **État de cession** | `UserCard.tradeState` | `ACTIVE`, `DORMANT` ou `RELEASED` pour une carte Prestige ; `FREE` pour une ordinaire ou une gravée |
+| **Sceau de libération** | `User.releaseSeals` | `prestige.releaseSealsPerPass` (2) de plus à chaque passage ; un sceau libère une dormante |
+| **Édition gravée** (estampe, hanga) | `UserCard.printing` + `UserCard.serial` | Mythique et au-dessus ; numéro fixé à la sortie du booster, jamais réattribué ; toujours `FREE`, même avec un niveau |
+| **Exemplaire spécial** | niveau > 0 ou tirage renseigné | le serveur ne le choisit jamais tout seul |
+| **Consécration** (奉納) | `ConsecratedCard` | une carte au niveau maximum quitte le jeu pour le sanctuaire du profil, pour toujours |
 
 Aucune de ces propriétés ne change les stats en combat ni en expédition : leur valeur tient à la rareté, à l'histoire et à l'affichage.
 
-### Renaissance
+### Passage
 
-- **Condition** : compte inscrit (ni invité, ni banni, ni gelé) qui possède, **dans chaque rareté**, au moins `prestige.requiredCount` cartes distinctes publiées de cette rareté (un nombre de cartes, plus un pourcentage depuis le 30/11/2026 ; la migration `20261130120000_prestige_seuil_en_cartes` a converti l'ancien réglage) :
+- **Condition** : compte inscrit (ni invité, ni banni, ni gelé) qui possède, **dans chaque rareté**, au moins `prestige.requiredCount` cartes distinctes publiées de cette rareté **en exemplaire ordinaire** (un nombre de cartes, plus un pourcentage depuis le 30/11/2026 ; la migration `20261130120000_prestige_seuil_en_cartes` a converti l'ancien réglage). Les cartes Prestige et les gravées ne comptent pas : une carte qu'on n'a plus qu'en Prestige se re-tire et compte de nouveau une fois retrouvée en ordinaire.
 
   | Rareté | Seuil par défaut |
   | --- | --- |
@@ -867,30 +872,49 @@ Aucune de ces propriétés ne change les stats en combat ni en expédition : leu
   | Variantes (BR, AR, VR, Gold, MR, SR, XR) | 10 |
   | Raretés d'événement (Noël, Halloween, Pâques) | 0 (ignorées) |
 
-  Le nombre exigé est plafonné au nombre de cartes publiées de la rareté (le catalogue peut rétrécir) : l'aperçu d'équilibrage de l'admin signale un réglage plafonné. Une rareté sans carte publiée, réglée à 0 ou absente du réglage est ignorée (l'admin signale une rareté absente). Les variantes sont basses parce que le booster standard n'en donne presque pas : Gold sort à 2 sur 100 000, BR, VR, MR, SR et XR à 0. Le calcul réutilise le décompte par rareté de `getCollectionSummary` et les totaux de `getCatalogStats`.
-- **Préparation** : refusée (`BUSY`) tant qu'un exemplaire n'est pas en `COLLECTION` (enchère, combat ou file d'attente, expédition, table de casino) ou que le joueur a lui-même une annonce, une offre ou une proposition d'échange ouverte. L'écran liste ce qui bloque, avec un lien vers chaque élément. Les propositions reçues ne bloquent pas : elles échouent d'elles-mêmes à l'acceptation, comme aujourd'hui.
-- **Choix des héritières** : au plus `prestige.keepSlots` (20) exemplaires, désignés par leur id, n'importe quelle rareté. Le choix est libre à chaque cycle : une ancienne héritière reprise passe au niveau suivant (plafond 5), une ancienne héritière laissée part avec le reste, une carte choisie pour la première fois passe au niveau 1. Garder les 20 mêmes est possible, mais au plafond elles ne gagnent plus rien (voir Consécration).
-- **Ce qui part** : tous les autres exemplaires en `COLLECTION`, supprimés comme au recyclage ; ils quittent les vitrines. Les gravées qui partent doivent être confirmées une à une : le client renvoie la liste des gravées sacrifiées et le serveur la compare à la sienne (`STALE` sinon). Leur numéro disparaît avec elles.
-- **Zeni** : valeur de recyclage (`collection.recycleValues`) de chaque exemplaire parti (× `prestige.printing.recycleMultiplier` pour une gravée), puis barème dégressif `prestige.zeniTiers` (par défaut 100 % jusqu'à 200 000, 50 % jusqu'à 500 000, 0 au-delà) et plafond `prestige.zeniCap`. Versés par le grand livre (`CoinReason.REBIRTH`, `refId` = id du `PrestigeCycle`). Le montant affiché dans le récap est revérifié (`STALE`). Ordre de grandeur : une collection tout juste au seuil vaut environ 50 000 Zeni, hors variantes et doublons ; le barème ne joue que pour un très gros stock de doublons.
-- **Ce qui reste** : solde de Zeni, stock et crédits de boosters, sachets scellés, pitiés, Encens, capacités achetées à l'atelier (liées au personnage, elles reviennent avec la carte), decks (des ids de `Card` : un deck dont les cartes manquent ne se lance plus, comme aujourd'hui), points de classé, amis, vitrines (vidées de ce qui est parti), liste de souhaits, `Discovery` (le wiki reste dévoilé).
-- **Une seule transaction** sous le verrou du joueur, délai de 30 s (le pool coupe une requête à 30 s, `server/pg-adapter.ts`), idempotente. Le verrou est une requête propre (`SELECT prestige, "prestigedAt", "isGuest", "bannedAt", "deletionRequestedAt", "anonymizedAt" … FOR UPDATE`) : `lockPlayers` ne rend ni le prestige ni le gel du compte. Il suffit à figer la collection : toute carte qui arrive chez le joueur prend un verrou de clé étrangère sur sa ligne `User`, incompatible avec `FOR UPDATE`, même sur les chemins qui ne le verrouillent pas eux-mêmes (clôture d'une enchère côté acheteur, envoi de l'équipe) ; les retours en collection (fin de vente, table échue, fin de combat) sont couverts par les blocages et le contrôle final. Idempotence : le client envoie le prestige qu'il voit (`expectedPrestige`), un deuxième envoi trouve un autre nombre et échoue en `STALE`. Dans l'ordre :
-  1. contrôles : prestige attendu, compte ni gelé ni banni, blocages lus sans verrou (tout exemplaire dont le statut n'est pas `COLLECTION`, quel qu'il soit), taille de la collection (`prestige.maxCopies` : au-delà, le joueur recycle d'abord ses doublons), seuils, liste des gardées (au plus `keepSlots` ids distincts, possédés, en `COLLECTION`) ;
-  2. une seule requête supprime et compte (`WITH gone AS (DELETE … RETURNING …) SELECT …`) : les Zeni correspondent exactement aux exemplaires partis ;
-  3. héritage et `keptByOwner` des gardées, provenance, `Discovery.regainedAt` de leurs cartes ;
-  4. `PrestigeCycle` (numéro, date, rang global, cartes distinctes possédées, Zeni versés, photo des héritières, meilleur score du cycle), crédit (sauté à 0 Zeni : `credit` refuse un montant nul), `User.prestige` à +1 avec `User.prestigedAt`. Le rang global est pris sous un verrou consultatif (`pg_advisory_xact_lock`) et protégé par un index unique : deux renaissances simultanées n'ont jamais le même ;
-  5. contrôle final : il ne reste au joueur que ses gardées, sinon tout est annulé (`STALE`). Une carte mise en vente ou envoyée en expédition au même instant ne peut donc pas échapper à la renaissance.
-- **Après la renaissance** :
-  - « Nouveau » à l'ouverture devient « Retrouvée » pour une carte déjà découverte que le joueur obtient pour la première fois dans le cycle en cours (`Discovery.regainedAt`, posée dans la même écriture que la découverte) ;
+  Le nombre exigé est plafonné au nombre de cartes publiées de la rareté (le catalogue peut rétrécir) : l'aperçu d'équilibrage de l'admin signale un réglage plafonné. Une rareté sans carte publiée, réglée à 0 ou absente du réglage est ignorée (l'admin signale une rareté absente). Les variantes sont basses parce que le booster standard n'en donne presque pas : Gold sort à 2 sur 100 000, BR, VR, MR, SR et XR à 0. Le décompte (`eligibilityWith`, et le champ `quota` de `getCollectionSummary` pour le bouton « Évoluer » du profil) ne retient que les exemplaires ordinaires ; les totaux viennent de `getCatalogStats`.
+- **Préparation** : refusée (`BUSY`) tant qu'un exemplaire n'est pas en `COLLECTION` (enchère, combat ou file d'attente, expédition, table de casino), carte Prestige comprise, ou que le joueur a lui-même une annonce, une offre ou une proposition d'échange ouverte. L'écran liste ce qui bloque, avec un lien vers chaque élément. Les propositions reçues ne bloquent pas : elles échouent d'elles-mêmes à l'acceptation. La garde de taille `prestige.maxCopies` (`TOO_MANY`) ne compte que les exemplaires ordinaires (`ordinaryCopiesWith`).
+- **Améliorations** : au plus `prestige.upgradeSlots` (20), n'importe quelle rareté. Une carte ordinaire cochée donne son plus ancien exemplaire ordinaire en collection, qui passe au niveau 1 : il devient carte Prestige (provenance `REBIRTH`). Une carte Prestige ou une gravée, désignée par son exemplaire, monte d'un niveau, jusqu'à `prestige.heritageMax` (5). Au niveau maximum, l'amélioration est grisée et refusée (`canUpgrade`) ; un niveau acquis ne baisse jamais, même si le plafond est abaissé. Une gravée améliorée reste libre. Une carte Prestige non améliorée garde son niveau.
+- **Actives** : dans le même parcours, avant de confirmer, le joueur choisit au plus `prestige.activeSlots` (20) actives parmi ses cartes Prestige actives ou dormantes et celles que ce passage crée (`activePreselection` : actives actuelles d'abord, puis nouvelles). Une libérée n'est jamais proposée (elle reste libérée, même améliorée), une gravée non plus (`ACTIVE_INVALID`). La sélection est ensuite verrouillée jusqu'au passage suivant : une active vendue, consacrée ou recyclée laisse sa place vide jusque-là ; le recours est un sceau.
+- **Parcours** (`RebirthFlow`) : présentation, améliorations (`PassageUpgrades`), actives (`PassageActives`), récapitulatif (`PassageRecap`), puis rite. Compteurs x / 20 ; un refus du serveur (`UPGRADE_INVALID`, `ACTIVE_INVALID`) décoche ce qui ne va pas et ramène à l'étape concernée. La logique du choix est pure et partagée avec le serveur (`selectionProblem`, `canUpgrade`, `activePreselection` dans `lib/prestige/passage.ts`) ; le serveur revérifie tout sous verrou.
+- **Ce qui part** : seulement les exemplaires ordinaires non améliorés en `COLLECTION`, supprimés comme au recyclage ; ils quittent les vitrines. Les cartes Prestige et les gravées ne partent jamais.
+- **Zeni** : valeur de recyclage (`collection.recycleValues`) de chaque ordinaire parti, puis barème dégressif `prestige.zeniTiers` (par défaut 100 % jusqu'à 200 000, 50 % jusqu'à 500 000, 0 au-delà) et plafond `prestige.zeniCap`. Versés par le grand livre (`CoinReason.REBIRTH`, `refId` = id du `PrestigeCycle`). Les Zeni et le nombre de cartes qui partent, affichés dans le récapitulatif, sont revérifiés (`expectedZeni`, `expectedLeaving`, sinon `STALE`).
+- **Ce qui reste** : les cartes Prestige (avec leur niveau et leur état) et les gravées, solde de Zeni, stock et crédits de boosters, sachets scellés, pitiés, Encens, capacités achetées à l'atelier, decks, points de classé, amis, vitrines (vidées de ce qui est parti), liste de souhaits, `Discovery` (le wiki reste dévoilé) et les **albums** : chaque carte possédée au moment du passage y reste (`Discovery.albumAt`, lu par `albumOwnedSql`), badge « Complet » compris.
+- **Gains** : `prestige.releaseSealsPerPass` sceaux de libération (2), les boosters du passage (`prestige.rebirthBoosters` de `prestige.rebirthBoosterSlug`, un Mythique par défaut) et le prestige suivant.
+- **Une seule transaction** (`rebirthWith`) sous le verrou du joueur, délai de 30 s (le pool coupe une requête à 30 s, `server/pg-adapter.ts`), idempotente. Le verrou est une requête propre (`lockPlayer` : `SELECT prestige, "prestigedAt", "isGuest", "bannedAt", "deletionRequestedAt", "anonymizedAt" … FOR UPDATE`). Il suffit à figer la collection : toute carte qui arrive chez le joueur prend un verrou de clé étrangère sur sa ligne `User`, incompatible avec `FOR UPDATE` ; les retours en collection sont couverts par les blocages et le contrôle final. Idempotence : le client envoie le prestige qu'il voit (`expectedPrestige`), un deuxième envoi trouve un autre nombre et échoue en `STALE`. Dans l'ordre :
+  1. verrou et refus : prestige attendu, compte, blocages (`BUSY`), taille (`TOO_MANY`), seuils, choix relu en base (`UPGRADE_INVALID`, `ACTIVE_INVALID`) ;
+  2. albums : `Discovery.albumAt` posé sur chaque carte possédée ;
+  3. photo du meilleur score du cycle qui se termine ;
+  4. améliorations : niveau + 1 (jamais au-delà du maximum), provenance `REBIRTH` pour une nouvelle carte Prestige ;
+  5. départ des seuls ordinaires non améliorés, supprimés et comptés en une requête (`WITH gone AS (DELETE … RETURNING …) SELECT …`) : les Zeni portent sur eux seuls ;
+  6. `STALE` si les Zeni ou le nombre de cartes diffèrent du récapitulatif ;
+  7. `keptByOwner` + 1 sur tout exemplaire qui a un niveau ; actives désignées `ACTIVE`, toute autre active `DORMANT` ; libérées et gravées inchangées ;
+  8. `Discovery.regainedAt` remis à zéro sans être reposé : une carte re-tirée alors qu'on l'a en carte Prestige est « Retrouvée » et compte pour la mission des découvertes ;
+  9. rang global (pris sous un verrou consultatif `pg_advisory_xact_lock`, protégé par un index unique), boosters, `PrestigeCycle` (numéro, rang, cartes distinctes, Zeni, photo des améliorations dans `heirs`, meilleur score, boosters, `seals`) ;
+  10. Zeni (sautés à 0), `User.prestige` + 1 avec `prestigedAt`, `releaseSeals` + `prestige.releaseSealsPerPass` ;
+  11. contrôle final : plus aucun exemplaire ordinaire, exactement les actives désignées ; sinon tout est annulé (`STALE`).
+- **Après le passage** :
+  - « Nouveau » à l'ouverture devient « Retrouvée » pour une carte déjà découverte que le joueur obtient pour la première fois dans le cycle en cours (`Discovery.regainedAt`) ;
   - la mission `DISCOVER_CARDS` compte, pour un joueur au prestige ≥ 1, les découvertes et les retrouvailles de sa fenêtre (`createdAt` ou `regainedAt`) ;
-  - cosmétiques, badges et thèmes de vitrine : tout ce qui était débloqué avant la renaissance le reste. Le meilleur score de chaque cycle est gardé (`PrestigeCycle.stats` : cartes distinctes, par rareté, séries complétées, éditions gravées sanctuaire compris). Les conditions `UNIQUE_CARDS`, `RARITY_OWNED`, `SERIES_COMPLETE`, `SERIES_COMPLETED_COUNT` et `PRINTINGS_OWNED`, et le badge 版, lisent le meilleur entre le cycle en cours et les cycles passés : le joueur garde ce qu'il a gagné, rien de plus. Les conditions de découverte (`CATALOG_DISCOVERED_PERCENT`, `RARITIES_DISCOVERED`) ne bougent pas, `Discovery` restant intacte ;
-  - classement des collectionneurs : trié par prestige, puis par cartes distinctes ; un joueur au prestige ≥ 1 y figure même reparti sans carte ;
+  - cosmétiques, badges et thèmes de vitrine : tout ce qui était débloqué le reste. Le meilleur score de chaque cycle est gardé (`PrestigeCycle.stats`). Les conditions `UNIQUE_CARDS`, `RARITY_OWNED`, `SERIES_COMPLETE`, `SERIES_COMPLETED_COUNT` et `PRINTINGS_OWNED`, et le badge 版, lisent le meilleur entre le cycle en cours et les cycles passés. Les conditions de découverte ne bougent pas, `Discovery` restant intacte ;
+  - classement des collectionneurs : trié par prestige, puis par cartes distinctes ; un joueur au prestige ≥ 1 y figure même reparti sans carte ordinaire ;
   - profil : tuile « Cycle III » et record du meilleur cycle, à côté des cartes du cycle en cours.
 
-### Héritage
+### Cartes Prestige actives, dormantes et libérées
 
-- **Niveaux** : 1 à 5. La marque se pose sur la fuda sans masquer l'illustration ni le shikishi ; son dessin est arrêté dans les ateliers : un blason en fleur de cerisier au coin haut-droit, un pétale doré par prestige traversé, lisible à toutes les tailles.
-- **Changement de main** : enchère, annonce, échange, cadeau et pile ou face déplacent la même ligne `UserCard` (`ownerId` modifié) ; héritage, tirage et numéro suivent donc l'exemplaire. Cela fait huit écritures (une pour l'enchère et le cadeau, deux pour l'annonce, l'échange et le pile ou face), toutes derrière `moveCopy` (`server/collection/transfer.ts`), qui remet `UserCard.keptByOwner` à 0 et écrit une ligne de provenance pour un exemplaire spécial. Deux filets : un test interdit d'écrire `ownerId` ailleurs, et un déclencheur `BEFORE UPDATE OF "ownerId"` remet `keptByOwner` à 0 en base. Sans cela, une héritière gagnée au pile ou face garderait le compteur du perdant et pourrait être consacrée aussitôt.
-- **Consécration** : possible quand `heritage ≥ prestige.heritageMax` et `keptByOwner ≥ prestige.consecrateMinOwnCycles` (1). L'héritage s'achète, mais la consécration se mérite : il faut avoir gardé la carte soi-même au moins un prestige. Irréversible, confirmée en maintenant le bouton. L'exemplaire quitte `UserCard` pour `ConsecratedCard` en une seule requête (`WITH moved AS (DELETE … RETURNING …) INSERT … SELECT … FROM moved` ; aucune ligne = refus) : il n'est plus possédé, donc marché, échanges, cadeaux, recyclage, combat, expédition, anti-doublon, complétion et classement l'ignorent sans qu'aucune requête ait à le filtrer. Il reste affiché pour toujours dans le sanctuaire du profil avec son parcours (« gardée du cycle 1 au cycle 5 », propriétaires successifs).
+- **Active** : choisie au passage, 20 au plus (`prestige.activeSlots`) ; elle se vend, s'annonce, s'échange, s'offre et se mise.
+- **Dormante** : incessible (ni vente, ni annonce, ni offre, ni échange, ni cadeau, ni casino). Tout le reste est permis : combat, expédition, vitrine, recyclage à l'unité, consécration, amélioration.
+- **Libérée** : une dormante sur laquelle le joueur a dépensé un sceau ; elle se cède pour de bon tant qu'il la garde, sans prendre de place d'active, et n'est jamais proposée comme active.
+- **Changement de main** : une carte Prestige qui change de main (active ou libérée) arrive **dormante** chez le receveur, « gardée » remis à 0. Un joueur au prestige 0 qui en reçoit une la choisira active à son premier passage s'il le veut.
+- **Sceau de libération** (`releaseCopyWith`, `server/prestige/release-core.ts`) : une transaction sous le verrou du joueur (`lockPlayer`, `accountRefusal`) ; la carte passe de `DORMANT` à `RELEASED` par une écriture conditionnelle (exemplaire du joueur, encore dormant, sinon `NOT_DORMANT`), puis un sceau est dépensé par une écriture conditionnelle (`releaseSeals > 0`, sinon `NO_SEAL` et rien n'est libéré). Aucune ligne `CoinTransaction` : un sceau n'est pas un Zeni. Action `releaseCopyAction` : session, Zod strict `{ userCardId }`, interrupteur du prestige, 10 libérations par minute.
+- **Quotas et anti-doublon** : seuls les exemplaires ordinaires comptent pour les seuils du passage, la garde `prestige.maxCopies` et l'aperçu d'équilibrage de l'admin (cache `prestige-ownership-v2`). L'anti-doublon des sachets (`loadOwnedCopies`, `server/boosters/duplicate-guard.ts`) ignore les cartes Prestige et les gravées : une carte qu'on n'a plus qu'en Prestige ou en gravée retombe normalement des boosters, sachets et lots.
+- **Marché** : une carte qu'on n'a qu'en Prestige ou en gravée reste demandable (refus `ALREADY_OWNED` des annonces et `searchWantableCards` sur les seuls ordinaires). Les pastilles « Acquise » ne changent pas.
+
+### Niveau et consécration
+
+- **Niveaux** : 1 à 5. La marque se pose sur la fuda sans masquer l'illustration ni le shikishi : un blason en fleur de cerisier au coin haut-droit, un pétale doré par niveau, lisible à toutes les tailles.
+- **Changement de main** : enchère, annonce, échange, cadeau et pile ou face déplacent la même ligne `UserCard` (`ownerId` modifié) ; niveau, tirage et numéro suivent donc l'exemplaire. Ces écritures passent toutes par `moveCopy` (`server/collection/transfer.ts`), qui refuse une dormante (`tradeState <> 'DORMANT'` dans le `WHERE`), remet `keptByOwner` à 0, pose l'état d'arrivée (`DORMANT` pour une carte Prestige, `FREE` sinon) et écrit une ligne de provenance pour un exemplaire spécial. Deux filets : un test interdit d'écrire `ownerId` ailleurs, et le déclencheur `usercard_copy_state` (voir Données).
+- **Consécration** : possible quand `heritage ≥ prestige.heritageMax` et `keptByOwner ≥ prestige.consecrateMinOwnCycles` (1). Le niveau s'achète, mais la consécration se mérite : il faut avoir traversé soi-même au moins un passage avec la carte. Une dormante se consacre aussi. Irréversible, confirmée en maintenant le bouton. L'exemplaire quitte `UserCard` pour `ConsecratedCard` en une seule requête (`WITH moved AS (DELETE … RETURNING …) INSERT … SELECT … FROM moved` ; aucune ligne = refus). Il reste affiché pour toujours dans le sanctuaire du profil avec son parcours : passages traversés chez le joueur (`journey.kept`, son `keptByOwner` lu dans la même requête), passages qui l'ont amélioré (`journey.cycles`, photos `PrestigeCycle.heirs`), propriétaires successifs. Une carte reçue au niveau 5 puis consacrée après un passage n'a été améliorée par aucun : « A traversé 1 passage chez son détenteur », sans ligne d'amélioration.
 
 ### Éditions gravées numérotées
 
@@ -904,76 +928,84 @@ Aucune de ces propriétés ne change les stats en combat ni en expédition : leu
   Le compteur ne redescend jamais, donc un numéro recyclé ou consacré ne ressort pas. Un index unique partiel `(cardId, printing, serial) WHERE printing IS NOT NULL` sert de filet (un index complet couvrirait toute la table `UserCard` pour rien).
 - **Tirages successifs** : `prestige.printing.current` (1) est le tirage en cours. L'admin en ouvre un nouveau (saison, événement). Chaque tirage a son sceau (初摺 pour le premier), choisi parmi les kanji de `lib/seal-glyphs.ts` ; changer de tirage ne touche pas aux exemplaires déjà sortis. Le sceau s'affiche toujours à côté du numéro : un deuxième tirage redonne un numéro 12, mais sous un autre sceau.
 - **Affichage** : `初摺 17 / 25`, où 25 est la taille figée du tirage.
-- **Provenance** : `UserCardOwner` (exemplaire, propriétaire, date, moyen : `DRAW`, `REBIRTH`, `AUCTION`, `LISTING`, `TRADE`, `GIFT`, `CASINO`), écrit pour les seuls exemplaires spéciaux : à la sortie d'une gravée, au premier prestige qui garde un exemplaire et à chaque transfert. Visible sur la fiche de l'exemplaire, les pseudos passant par le masquage des profils privés (`server/collection/public-names.ts`). Un compte supprimé y devient « joueur supprimé » (`ownerId` mis à null).
+- **Toujours libre** : une gravée n'est jamais dormante, ne prend pas de place d'active, ne compte pas dans les quotas ; elle peut recevoir une amélioration, son niveau monte et elle reste `FREE`. Elle ne part jamais au passage.
+- **Provenance** : `UserCardOwner` (exemplaire, propriétaire, date, moyen : `DRAW`, `REBIRTH`, `AUCTION`, `LISTING`, `TRADE`, `GIFT`, `CASINO`), écrit pour les seuls exemplaires spéciaux : à la sortie d'une gravée, au passage qui fait d'une ordinaire une carte Prestige, à un envoi de l'équipe et à chaque transfert. Visible sur la fiche de l'exemplaire, les pseudos passant par le masquage des profils privés (`server/collection/public-names.ts`). Un compte supprimé y devient « joueur supprimé » (`ownerId` mis à null).
 - **Registre des gravées** : sur la fiche wiki d'une carte, la planche des numéros de chaque tirage (sortis, à toi, consacrés au sanctuaire, recyclés, pas encore sortis), puis en dessous les détenteurs (mêmes règles de confidentialité que la liste des possesseurs, sinon « Un joueur ») et le nombre encore en circulation.
 - **Carrousel « En direct »** et **lien de partage d'un tirage** : `NotablePull.printing` et `serial` ; `BoosterOpening.editions` (position, tirage, numéro, taille) pour que `/tirage/[id]` montre la gravée même après sa vente.
-- **Recyclage** : jamais dans « Recycler tous les doublons » ni dans le recyclage rapide de la fiche. Une gravée se recycle seule, depuis sa ligne d'exemplaire, avec une confirmation qui rappelle que le numéro disparaît, pour `recycleValues × recycleMultiplier` (5).
+- **Recyclage** : jamais dans « Recycler tous les doublons » ni dans le recyclage rapide de la fiche. Une gravée se recycle seule, depuis sa ligne d'exemplaire, avec une confirmation qui rappelle que le numéro disparaît, pour `recycleValues × prestige.printing.recycleMultiplier` (5).
 
 ### Choisir l'exemplaire qui part
 
-Aujourd'hui le serveur choisit l'exemplaire d'une carte qui part (`pickGiftCopy` : le plus récent hors vitrine), et aucune action ne reçoit l'id d'un exemplaire. Avec des exemplaires différents, ce choix ne doit jamais emporter une pièce spéciale par accident.
+Le serveur ne choisit jamais tout seul une pièce spéciale, et ne cède jamais une dormante.
 
-- **Choix automatique** : uniquement parmi les exemplaires ordinaires (sans tirage, héritage 0), pour `pickGiftCopy`, `freeCopy`, l'enchère, le cadeau, les annonces, les offres, les échanges, la mise et la relève du pile ou face, et le retrait de cartes par l'admin. Si le joueur n'a que des exemplaires spéciaux de cette carte : erreur `CHOOSE_COPY`, l'écran lui demande lequel.
-- **Choix explicite** : champ `userCardId` optionnel sur `createAuctionAction`, `createListingAction`, `makeOfferAction`, `proposeTradeAction`, `acceptTradeAction`, `giftCardAction`, `createCoinFlipAction` et `joinCoinFlipAction`. Le serveur vérifie le propriétaire et le statut sous verrou. Colonne `userCardId` optionnelle sur `TradeListing`, `ListingOffer`, `TradeOffer` et `Trade` pour l'exemplaire désigné pendant l'attente, sans clé étrangère (comme `Gift.userCardId` : la suppression en masse d'une renaissance n'a pas à parcourir ces tables) et revérifiée sous verrou à l'acceptation ; `Auction`, `Gift` et `CoinFlip` l'ont déjà. Les décomptes de disponibilité (création d'une annonce, d'une offre, d'une proposition, relais Discord du Marché) ne comptent que les exemplaires ordinaires, ou l'exemplaire désigné : ils n'annoncent jamais une carte que le serveur refuserait ensuite. Un sélecteur commun (`CopyPicker`) sert à toutes les feuilles.
-- **Cartes demandées** (`TradeListingWant`, carte voulue d'un `Trade`, liste de souhaits) : satisfaites par un exemplaire ordinaire, sauf si celui qui donne désigne une pièce spéciale. Demander à un ami un exemplaire précis n'est pas prévu : pour viser un exemplaire, on passe par une vente ou une annonce.
-- **Pile ou face** : une pièce spéciale ne se mise que désignée, après un avertissement. La table, le salon, le résultat et le relais Discord affichent l'édition et l'héritage.
-- **Combat et expédition** : l'exemplaire est choisi au lancement parmi ceux en `COLLECTION`, ordinaires d'abord ; un spécial peut partir, il revient intact.
+- **Choix automatique** : uniquement parmi les exemplaires ordinaires (sans tirage, niveau 0), pour `pickGiftCopy`, l'enchère, le cadeau, les annonces, les offres, les échanges, la mise et la relève du pile ou face, et le retrait de cartes par l'admin. La logique pure est `chooseAmong` (`lib/collection/copies.ts`), appelée par `chooseCopy` (`server/collection/transfer.ts`), qui rend une raison `CopyRefusal` : `NONE` (rien en collection), `CHOOSE_COPY` (seulement des spéciaux cessibles : l'écran demande lequel) ou `DORMANT` (l'exemplaire désigné est une dormante, ou il ne reste que des dormantes). `copyRefusalCode` oblige chaque cession à traduire chaque raison : une raison ajoutée ne compile plus tant qu'une cession l'oublie.
+- **Refus `DORMANT`**, rendu avant les filets de la base : `createAuctionWith`, `createListingWith`, `makeOfferWith`, `proposeTradeWith` et `acceptTradeWith` (la proposition reste ouverte), `giftCardWith`, `createTableWith` et `joinTableWith` ; un avis de recherche (`fillOrderWith`) le confond avec `SPECIAL_ONLY`. Une promesse épinglée (`promisedCopyWhere`) ne tient qu'avec un exemplaire cessible. Les décomptes de disponibilité (filtre « Je peux répondre », pastille des cartes demandées, carte voulue d'un échange, `canAccept` et `viewerFree` du Marché) filtrent avec `TRADABLE_COPY` (`tradeState` différent de `DORMANT`).
+- **Choix explicite** : champ `userCardId` optionnel sur `createAuctionAction`, `createListingAction`, `makeOfferAction`, `proposeTradeAction`, `acceptTradeAction`, `giftCardAction`, `createCoinFlipAction` et `joinCoinFlipAction`. Le serveur vérifie le propriétaire, le statut et l'état sous verrou. Colonne `userCardId` optionnelle sur `TradeListing`, `ListingOffer`, `TradeOffer` et `Trade`, sans clé étrangère, revérifiée sous verrou à l'acceptation ; `Auction`, `Gift` et `CoinFlip` l'ont déjà. Un sélecteur commun (`CopyPicker`, alimenté par `copiesOfCardAction` qui renvoie l'état de chaque pièce spéciale) sert à toutes les feuilles : les dormantes y sont grisées, jamais présélectionnées, avec le rappel qu'une carte Prestige arrive dormante chez son nouveau propriétaire.
+- **Cartes demandées** (`TradeListingWant`, carte voulue d'un `Trade`, liste de souhaits) : satisfaites par un exemplaire ordinaire, sauf si celui qui donne désigne une pièce spéciale cessible.
+- **Pile ou face** : une pièce spéciale ne se mise que désignée, après un avertissement ; jamais une dormante (la CHECK l'interdit aussi). La table, le salon, le résultat et le relais Discord affichent l'édition et le niveau.
+- **Combat et expédition** : l'exemplaire est choisi au lancement parmi ceux en `COLLECTION`, ordinaires d'abord ; un spécial peut partir, dormant compris, il revient intact.
 - **Vitrine** : à l'inverse, `pickCopies` préfère l'exemplaire spécial, et la ligne d'un exemplaire propose « Exposer cet exemplaire ».
-- **Ce que voit l'acheteur** : tuile et page d'enchère, annonce et offre du Marché, feuilles d'échange et de cadeau, messages du bot Discord (`lib/discord/market-message.ts`, `lib/discord/casino-message.ts`) affichent tirage, numéro et héritage de l'exemplaire, pas seulement la carte.
+- **Ce que voit l'acheteur** : tuile et page d'enchère, annonce et offre du Marché, feuilles d'échange et de cadeau, messages du bot Discord affichent tirage, numéro et niveau de l'exemplaire, et, pour une carte Prestige, la mention qu'elle arrivera dormante (`DormantArrivalNote`).
 
 ### Affichage
 
-Les versions visuelles sont arrêtées dans des ateliers de maquettes avant d'être codées : trois d'abord (profil et avatar, cartes, rites), puis un quatrième pour ce qui a été revu à la relecture (matière verte de la plaque, nuées d'or, rouleau des cycles, vrai sanctuaire, consécration).
+Les versions visuelles du prestige sont arrêtées dans des ateliers de maquettes avant d'être codées : trois d'abord (profil et avatar, cartes, rites), puis un quatrième pour ce qui a été revu à la relecture. La refonte du 03/12/2026 n'a pas de maquettes : elle reprend les composants et motifs existants.
 
-- **`FudaCard`** gagne un champ optionnel `copy?: { heritage, printing, serial, size, seal }`. Sans lui, la fuda est inchangée : toutes les sources actuelles continuent de marcher.
-- **Sur la fuda** (`components/fuda/FudaCopy.css` ; `FudaFace.css` est généré par `scripts/fuda-face-css.mjs` et ne s'édite pas à la main) :
-  - la gravée ne reçoit que son cartouche vermillon `初摺 17 / 25`, accroché au bord du shikishi en miroir du numéro (le shikishi a une hauteur fixe, sans place pour une ligne de plus), à la feuille d'or pour le n° 1 ; aucun grain ni repère sur l'illustration. Sous 80 px, un coin vermillon ;
-  - la marque d'héritage (fleur de cerisier).
-- **Sur la fiche** (`CardDetail`) : la mention `初摺 17 / 25` quand la fiche montre un exemplaire gravé. La fiche liste aussi les **exemplaires** : les ordinaires regroupés comme aujourd'hui, chaque spécial sur sa propre ligne (héritage, édition, provenance en fil simple daté, exemplaires en circulation) avec ses actions (vendre, offrir, exposer, consacrer, recycler).
-- **Collection** : pastille sur la vignette d'une carte dont on a au moins une gravée ou une héritière ; filtres « Gravées » et « Héritières ».
+- **`FudaCard`** porte un champ optionnel `copy?: { heritage, printing, serial, size, seal }`. Sans lui, la fuda est inchangée.
+- **Sur la fuda** (`components/fuda/FudaCopy.css` ; `FudaFace.css` est généré par `scripts/fuda-face-css.mjs` et ne s'édite pas à la main) : le cartouche vermillon `初摺 17 / 25` de la gravée, accroché au bord du shikishi, à la feuille d'or pour le n° 1 (sous 80 px, un coin vermillon) ; la marque de niveau (fleur de cerisier).
+- **Sur la fiche** (`CardDetail`) : la mention `初摺 17 / 25` quand la fiche montre un exemplaire gravé. La fiche liste les **exemplaires** : les ordinaires regroupés, chaque spécial sur sa propre ligne (niveau, édition, provenance en fil simple daté, exemplaires en circulation) avec ses actions (vendre, offrir, exposer, consacrer, recycler). Une carte Prestige porte son étiquette Active, Dormante ou Libérée (`CopyStateLabel`) ; sous une dormante, ce qu'elle peut faire, puis « Libérer (1 sceau) » (`ReleaseCopyButton`, confirmation en deux pressions) ou, sans sceau, combien le prochain passage en donne. La vente compte les pièces spéciales cessibles ; sinon, la fiche dit si seules des dormantes restent.
+- **Collection** : pastille sur la vignette d'une carte dont on a au moins une gravée ou une carte Prestige ; filtres des gravées (`special=engraved`), des cartes Prestige (`special=heirs`) et « Dormantes » (`special=dormant`, sceau 眠, puce montrée quand le joueur en a : `hasDormantCopies`). `getCollectionPage` renvoie pour chaque carte `tradable` (exemplaires en collection hors dormantes) et `dormant`.
+- **Grisage des dormantes** : dans chaque sélecteur de cession, `untradable` (`lib/collection/view.ts`) dit si une carte peut partir, n'a que des dormantes ou n'a rien en collection. `CardPickGrid` et `ShowcasePicker` (prop `unavailable`) assombrissent alors la carte d'un voile d'encre avec l'étiquette « Dormante » (`DormantPickMark`, sceau 眠). Appliqué à l'échange (collection de l'autre et mon offre), aux annonces (`ListingComposer`, `ListingCard`), à la vente (`SellFromMarket`), aux mises (`StakeSheet`, `CoinFlipTable`) et au cadeau.
+- **Mention avant achat** : `DormantArrivalNote` sous l'exemplaire proposé quand c'est une carte Prestige (vente du Marché, annonce et « Proposer autre chose », échange reçu, offres reçues sur ses annonces, table de pile ou face) : elle arrivera dormante, cessible seulement avec un sceau.
+- **Wiki** : `getCardOwners` sépare ceux qui peuvent céder la carte (un exemplaire en collection hors dormantes, avec le bouton d'échange) de ceux qui ne l'ont qu'en carte Prestige dormante (liste à part, mêmes règles de visibilité, sans bouton) ; `WikiCardOwnersList` les affiche.
+- **Page `/prestige`** : bloc « Tes cartes Prestige » (`PrestigeCards` : actives x / 20, dormantes, libérées, sceaux, lien « Voir mes cartes dormantes » vers le filtre).
 - **Combat** : `FighterSetup.copy` (optionnel, absent des anciennes parties) garde l'habillage sur le plateau et dans les replays.
-- **Images générées** : les fonds et les effets (sanctuaire et sa boucle vidéo, rite d'encre, en-tête de `/prestige`, autels, rouleaux, nuées, poudre d'or, baren…) sont produits par une IA d'après un prompt unique (`prompt-prestige.md`, dossier « prestige background » du poste, comme les vitrines), puis convertis par `npm run prestige:assets` dans `public/prestige/` : WebP, boucles traitées comme celles des vitrines, effets livrés sur fond noir ou blanc rendus transparents. Noms versionnés (`…-v1.webp`), mis en cache une semaine.
-- **Textes** : clés `prestige.*`, `fuda.printing`, `fuda.heritage` dans `messages/fr.json` et `messages/en.json` ; espace `prestige` dans `i18n/client-messages.ts`. Kanji des sceaux (転生, 奉納, 初摺…) ajoutés à `lib/seal-glyphs.ts`, puis `npm run fonts:subset` et `npm run fonts:og`.
+- **Images générées** : les fonds et les effets (sanctuaire et sa boucle vidéo, rite d'encre, en-tête de `/prestige`, autels, rouleaux, nuées, poudre d'or, baren…) sont produits par une IA d'après un prompt unique, puis convertis par `npm run prestige:assets` dans `public/prestige/` : WebP, boucles traitées comme celles des vitrines, effets livrés sur fond noir ou blanc rendus transparents. Noms versionnés (`…-v1.webp`), mis en cache une semaine.
+- **Textes** : clés `prestige.*` (dont `prestige.copies` pour les états et la libération), `fuda.printing`, `fuda.heritage` dans `messages/fr.json` et `messages/en.json` ; sous-espaces client du prestige dans `i18n/client-messages.ts`. Kanji des sceaux (転生, 奉納, 初摺, 眠…) dans `lib/seal-glyphs.ts`, puis `npm run fonts:subset` et `npm run fonts:og`.
 
 ### Animations
 
 Toutes en `transform` et `opacity`, chargées en import dynamique, passables d'un geste ; avec `prefers-reduced-motion`, un simple fondu. Rien d'animé dans les listes d'avatars ni dans les grilles de cartes.
 
 - **Révélation d'une gravée** (ouverture) : après le grand moment de la rareté, une baren (tampon de l'estampeur) frotte la carte, l'encre apparaît sous son passage, la carte reçoit son cartouche, le numéro s'écrit au pinceau, puis le sceau du tirage se pose. Environ 1,6 s. Le récap marque la carte « Gravée ».
-- **Rite de renaissance** (転生), en bain d'encre :
-  1. Récap : ce qui part, les Zeni estimés, les gravées sacrifiées à confirmer.
-  2. Départ en maintenant le bouton (`components/ui/HoldButton.tsx`, tiré de celui des expéditions).
-  3. Les cartes qui partent se replient et s'enfoncent dans une pierre à encre, des ondes s'élargissent ; jamais des milliers de cartes à l'écran : des piles par rareté.
-  4. Les 20 héritières restent, et un pétale de plus se dore sur leur fleur de cerisier.
-  5. Le chiffre romain est frappé sur l'avatar, et l'emaki du cycle se déroule avec le sceau 転生.
+- **Rite du passage** (転生, style réglé par `prestige.riteStyle`) :
+  1. récapitulatif : améliorations (avant et après), actives, ce qui part, Zeni et sceaux ;
+  2. départ en maintenant le bouton (`components/ui/HoldButton.tsx`) ;
+  3. les cartes qui partent se replient et s'enfoncent dans une pierre à encre, des ondes s'élargissent ; jamais des milliers de cartes à l'écran : des piles par rareté ;
+  4. les cartes Prestige restent, et un pétale de plus se dore sur la fleur de cerisier des cartes améliorées ;
+  5. le chiffre romain est frappé sur l'avatar, et l'emaki du cycle se déroule avec le sceau 転生. La cinématique révèle ses boîtes dans l'ordre (`cinematicBoxes`) : cartes améliorées, sceaux de libération, gravées, badges et titres, Zeni, booster offert.
 - **Consécration** (montée à l'autel, dans le vrai sanctuaire) : les lanternes s'embrasent, un rayon d'or tombe sur la carte qui s'élève dans son halo, la cloche du sanctuaire sonne, puis la carte prend la place du haut de l'autel à gradins et le sceau 奉納 se pose dans un éclat.
-- **Sanctuaire et emakis du profil** : cartes figées (`still`), rouleaux qui se déroulent seulement à l'ouverture ; dans un rouleau ouvert, la procession des héritières défile seule et se fait glisser, comme « Gros tirages » (`useMarquee`).
+- **Sanctuaire et emakis du profil** : cartes figées (`still`), rouleaux qui se déroulent seulement à l'ouverture ; dans un rouleau ouvert, la procession des cartes améliorées défile seule et se fait glisser, comme « Gros tirages » (`useMarquee`).
 
 ### Profil
 
-- **Chiffre romain** du prestige (`toRoman`) sur une plaque kikkō (hexagone d'écaille de tortue), en haut du cadre de l'avatar, en miroir du sceau du bas. Matière selon le niveau : laque (I à IV), or (V à XI), émeraude (XII à XVII), nacre (XVIII et plus). Affiché dès le prestige I, avec ou sans cadre, **partout où un avatar apparaît** : plaque complète à partir de 40 px, réduite entre 24 et 39 px, masquée en dessous. Le prestige voyage dans `PlayerDecor` (`lib/profile/decor.ts`, `decorSelect` et `decorColumns` de `server/profile/decor.ts`, `ShownPlayer`), `PlayerAvatar` reçoit une seule prop `decor`, et l'avatar des images de partage (`OgAvatar`) suit. Le décor d'un combat est lu en direct, replays compris : rien n'est figé. Les cinq caches qui gardent le décor changent de version.
-- **En-tête** : poudre d'or qui monte derrière l'en-tête dès le prestige I, plus dense à chaque palier ; du V au IX, les nuées porte-bonheur zuiun en laque d'or encadrent l'avatar et le pseudo ; à partir du X, Raigō : des rayons d'or tournent lentement derrière l'avatar sur un banc de nuages lumineux, avec au XVIII le halo de flammes des statues de temple.
-- **Bouton « Évoluer »** : rouge (shu), sous « Personnaliser » dans l'action de `ProfileHeader`, sur son propre profil, compte inscrit, quand `prestige.enabled` est actif, que le joueur soit éligible ou non : la page explique ce qui manque.
-- **Page `/prestige`** : sceau 転生, « Comment y accéder » (une jauge par rareté : cercles ensō sur téléphone, barres sur ordinateur ; possédées, exigées, seuil ; puis les blocages en cours avec leur lien), « Ce que l'évolution t'apporte », « Ce que tu laisses », puis le parcours en trois temps (choix des 20, récap, confirmation maintenue et rite). Un invité y est invité à créer un compte.
-- **Cosmétiques** : conditions `PRESTIGE` (`n`), `CONSECRATED_COUNT` et `PRINTINGS_OWNED` dans `lib/profile/conditions.ts` ; badges dérivés `REBORN` (転), `CONSECRATOR` (奉) et `ENGRAVER` (版) ; cadres `tensei`, `hanga` et `hono` ; couleur de pseudo or, débloquée dès le prestige I et choisie dans « Personnaliser » comme les autres. Un jeu par défaut s'installe depuis l'admin.
-- **Emakis** : un rouleau par cycle, couvert de brocart (une couleur par cycle, à tour de rôle) et posé sur une étagère, son titre 巻之三 sur l'étiquette. Il se déroule au toucher : la baguette glisse et découvre le papier, avec la date, le rang global (« 7ᵉ renaissance de Kiraku »), les Zeni, les cartes, puis les 20 héritières de ce cycle en procession qui défile comme « Gros tirages ». Les cartes qu'on n'a pas gardées restent dans l'histoire du profil.
-- **Sanctuaire** : un vrai sanctuaire (hall d'un sanctuaire shinto la nuit, image générée et sa boucle vidéo, affichés comme les fonds des vitrines), un autel à gradins (1, 3 puis 5 places) avec les 9 dernières cartes consacrées, la dernière en haut, chacune dans un halo de nacre ; au-delà, le trésor du sanctuaire, sous la scène. Toucher une carte montre son parcours (cycles traversés, propriétaires successifs) en fil simple.
+- **Chiffre romain** du prestige (`toRoman`) sur une plaque kikkō, en haut du cadre de l'avatar, en miroir du sceau du bas. Matière selon le niveau : laque (I à IV), or (V à XI), émeraude (XII à XVII), nacre (XVIII et plus). Affiché dès le prestige I, avec ou sans cadre, **partout où un avatar apparaît** : plaque complète à partir de 40 px, réduite entre 24 et 39 px, masquée en dessous. Le prestige voyage dans `PlayerDecor` (`lib/profile/decor.ts`, `decorSelect` et `decorColumns` de `server/profile/decor.ts`, `ShownPlayer`), `PlayerAvatar` reçoit une seule prop `decor`, et l'avatar des images de partage suit.
+- **En-tête** : poudre d'or qui monte derrière l'en-tête dès le prestige I, plus dense à chaque palier ; du V au IX, les nuées zuiun en laque d'or encadrent l'avatar et le pseudo ; à partir du X, Raigō : des rayons d'or tournent lentement derrière l'avatar, avec au XVIII le halo de flammes des statues de temple.
+- **Bouton « Évoluer »** : rouge (shu), sous « Personnaliser » dans l'action de `ProfileHeader`, sur son propre profil, compte inscrit, quand `prestige.enabled` est actif, que le joueur soit éligible ou non (décompte des ordinaires : `quota` de `getCollectionSummary`).
+- **Page `/prestige`** : sceau 転生, « Comment y accéder » (une jauge par rareté, exemplaires ordinaires seulement ; puis les blocages en cours avec leur lien), « Tes cartes Prestige », « Ce que le passage t'apporte » (chiffre romain, améliorations, actives, sceaux…), « Ce qui part, ce que tu gardes », puis le parcours (améliorations, actives, récapitulatif, confirmation maintenue et rite). Un invité y est invité à créer un compte.
+- **Cosmétiques** : conditions `PRESTIGE` (`n`), `CONSECRATED_COUNT` et `PRINTINGS_OWNED` dans `lib/profile/conditions.ts` ; badges dérivés `REBORN` (転), `CONSECRATOR` (奉) et `ENGRAVER` (版) ; cadres `tensei`, `hanga` et `hono` ; couleur de pseudo or. Un jeu par défaut s'installe depuis l'admin.
+- **Emakis** : un rouleau par cycle, couvert de brocart et posé sur une étagère, son titre 巻之三 sur l'étiquette. Il se déroule au toucher : la date, le rang global, les Zeni, les cartes, puis les cartes améliorées de ce cycle en procession (photo `PrestigeCycle.heirs`).
+- **Sanctuaire** : un vrai sanctuaire (hall d'un sanctuaire shinto la nuit, image générée et sa boucle vidéo), un autel à gradins (1, 3 puis 5 places) avec les 9 dernières cartes consacrées, la dernière en haut, chacune dans un halo de nacre ; au-delà, le trésor du sanctuaire. Toucher une carte montre son parcours (`SanctuaryAltar`) : passages traversés chez le joueur, passages qui l'ont améliorée, propriétaires successifs en fil simple.
 - Le tout suit `profileVisibility`.
 
-### Admin (`/admin/prestige`)
+### Admin (`/admin/prestige` et fiche joueur)
 
-- **Réglages**, tous dans `GameSetting` :
+- **Réglages**, tous dans `GameSetting`, formulaire `PrestigeSettingsForm` :
 
   | Clé | Défaut |
   | --- | --- |
   | `prestige.enabled` | non (aussi sur `/admin/fonctionnalites`) |
-  | `prestige.requiredCount` | seuils par rareté ci-dessus (nombres de cartes) |
-  | `prestige.keepSlots` | 20 |
+  | `prestige.requiredCount` | seuils par rareté ci-dessus (nombres de cartes, exemplaires ordinaires) |
+  | `prestige.upgradeSlots` | 20 améliorations par passage (remplace `prestige.keepSlots`, copié par la migration) |
+  | `prestige.activeSlots` | 20 actives au plus |
+  | `prestige.releaseSealsPerPass` | 2 sceaux de libération par passage |
   | `prestige.minDaysBetween` | 0 |
-  | `prestige.maxCopies` | 100 000 exemplaires au plus dans la collection au moment de renaître |
+  | `prestige.maxCopies` | 100 000 exemplaires ordinaires au plus au moment du passage |
   | `prestige.heritageMax` | 5 (5 au plus : il n'existe que cinq marques) |
   | `prestige.consecrateMinOwnCycles` | 1 |
   | `prestige.zeniTiers`, `prestige.zeniCap` | 100 % jusqu'à 200 000, 50 % jusqu'à 500 000 ; plafond 500 000 |
+  | `prestige.rebirthBoosterSlug`, `prestige.rebirthBoosters` | `mythique`, 1 |
+  | `prestige.riteStyle` | `CINEMATIC` |
   | `prestige.printing.minPrestige` | 1 |
   | `prestige.printing.chanceBp` | 200 pour Mythique, BR, AR, VR, Gold, MR, XR |
   | `prestige.printing.sizes` | 25 |
@@ -981,36 +1013,45 @@ Toutes en `transform` et `opacity`, chargées en import dynamique, passables d'u
   | `prestige.printing.recycleMultiplier` | 5 |
   | `discord.prestigeEnabled` | non |
 
-- **Aperçu d'équilibrage**, calculé à la demande et mis en cache (il parcourt toute la table `UserCard`) : cartes exigées par rareté, joueurs éligibles et presque éligibles.
-- Ouvrir un nouveau tirage (`AdminLog`) ; compteurs par carte (sortis, épuisés) ; liste des renaissances et des consécrations ; installation des cosmétiques de prestige.
-- Sur la fiche joueur : prestige, héritières, gravées.
-- Pas d'attribution manuelle de gravée ni de numéro : la rareté ne se fabrique pas depuis l'admin.
+- **Aperçu d'équilibrage**, calculé à la demande et mis en cache (`prestige-ownership-v2` : il parcourt toute la table `UserCard`, exemplaires ordinaires seulement) : cartes exigées par rareté, joueurs éligibles et presque éligibles.
+- Ouvrir un nouveau tirage (`AdminLog`) ; compteurs par carte (sortis, épuisés) ; liste des passages et des consécrations ; banc des rites ; installation des cosmétiques de prestige.
+- **Fiche joueur** (`lib/admin/users.ts`, `server/admin/users-core.ts`, `UserEditor`, `AdminUserPrestige`), chaque écriture par `mutateAdminUserAction` (session admin, Zod strict, rate limit, rôle revérifié et propriété sous le verrou du joueur), journalisée dans `AdminLog` avec l'avant et l'après :
+  - **état d'une carte Prestige** (`copyTradeState`, journal `USER_COPYTRADESTATE`) : active, dormante ou libérée, seulement sur une carte Prestige (`NOT_PRESTIGE` sinon). Pas de plafond d'actives côté admin : la fiche montre le nombre d'actives du joueur et ses places, et le joueur rechoisit ses actives au passage suivant ;
+  - **sceaux** (`seals`, journal `USER_SEALS`) : définir, ajouter ou retirer, jamais en dessous de zéro ; le joueur n'est pas notifié ;
+  - **ajout de cartes avec un niveau** (`card`) : `tradeState` facultatif pour les cartes Prestige données ; sans lui, elles arrivent dormantes ;
+  - **niveau et gravure d'un exemplaire** (`copyHeritage`, `copyEngraving`) : le déclencheur endort une ordinaire qui prend un niveau, ou une carte qui perd sa gravure en gardant son niveau. `copyStateAfter` (`lib/collection/copies.ts`) prévoit cet état ; une écriture qui laisserait une dormante en vente ou misée au casino est refusée (`COPY_ENGAGED`) avant la CHECK, sans prendre de numéro de gravure ;
+  - affichage : état de chaque exemplaire (`CopyStateLabel`) et sceaux sur la fiche, nombre de cartes Prestige par état et sceaux de chaque passage dans le bloc prestige, cartes Prestige de la carte par état dans la liste des détenteurs du catalogue (`CardOwners`).
+- **Gravure depuis la fiche joueur** : posée, changée ou retirée sur un exemplaire (`copyEngraving`), ou à l'ajout de cartes (`card`), avec un numéro libre du tirage, choisi ou tiré au hasard sous le verrou du compteur ; un numéro quitté reste sorti et ne ressort jamais.
 
 ### Annonces Discord
 
-Une renaissance et une gravée tirée sont annoncées dans le salon `DISCORD_PRESTIGE_CHANNEL_ID`, si `discord.prestigeEnabled` est allumé. Sur le modèle du casino : textes purs dans `lib/discord/prestige-message.ts`, mise en file et publication par le cron de la minute, jamais dans la transaction de jeu ; le pseudo d'un profil privé est masqué. Voir `docs/DISCORD.md`.
+Un passage et une gravée tirée sont annoncés dans le salon `DISCORD_PRESTIGE_CHANNEL_ID`, si `discord.prestigeEnabled` est allumé : « X passe au prestige III », « 7ᵉ passage de prestige sur Kiraku » et le nombre de cartes améliorées. Sur le modèle du casino : textes purs dans `lib/discord/prestige-message.ts`, mise en file et publication par le cron de la minute, jamais dans la transaction de jeu ; le pseudo d'un profil privé est masqué. Voir `docs/DISCORD.md`.
 
 ### Données
 
 ```prisma
+enum CopyTradeState { FREE ACTIVE DORMANT RELEASED } // FREE : ordinaire ou gravée
+
 model User {
   // …
-  prestige    Int       @default(0) // CHECK >= 0
-  prestigedAt DateTime? // dernière renaissance
-  cycles      PrestigeCycle[]
+  prestige     Int       @default(0) // CHECK >= 0
+  prestigedAt  DateTime? // dernier passage
+  releaseSeals Int       @default(0) // sceaux de libération ; CHECK User_releaseSeals_check (>= 0)
+  cycles       PrestigeCycle[]
 }
 
 model UserCard {
   // …
-  heritage    Int  @default(0) // CHECK entre 0 et 5
-  keptByOwner Int  @default(0) // prestiges traversés chez le propriétaire actuel (remis à 0 au transfert)
-  printing    Int? // tirage de l'édition gravée (null = exemplaire ordinaire)
-  serial      Int? // numéro dans ce tirage ; CHECK : renseigné avec printing, tous deux ≥ 1
+  heritage    Int            @default(0)    // niveau ; CHECK entre 0 et 5
+  keptByOwner Int            @default(0)    // passages traversés chez le propriétaire actuel (remis à 0 au transfert)
+  printing    Int?                          // tirage de l'édition gravée (null = pas gravée)
+  serial      Int?                          // numéro dans ce tirage ; CHECK : renseigné avec printing, tous deux ≥ 1
+  tradeState  CopyTradeState @default(FREE) // NOT NULL : un filtre « pas DORMANT » ne doit pas écarter de lignes nulles
   owners      UserCardOwner[]
 
-  // Dans la migration : index unique partiel (cardId, printing, serial) WHERE printing IS NOT NULL,
-  // index partiel (ownerId, cardId) des exemplaires spéciaux, déclencheur qui remet keptByOwner à 0
-  // quand ownerId change, CHECK keptByOwner = 0 OR heritage > 0
+  // Dans les migrations : index unique partiel (cardId, printing, serial) WHERE printing IS NOT NULL,
+  // index partiel (ownerId, cardId) des exemplaires spéciaux, CHECK keptByOwner = 0 OR heritage > 0,
+  // CHECK UserCard_trade_state_check et déclencheur usercard_copy_state (ci-dessous)
 }
 
 enum OwnershipVia { DRAW REBIRTH AUCTION LISTING TRADE GIFT CASINO }
@@ -1034,7 +1075,7 @@ model ConsecratedCard {
   printing      Int?
   serial        Int?
   size          Int?
-  journey       Json     // cycles traversés et propriétaires successifs
+  journey       Json     // { owners, cycles : passages qui l'ont améliorée, prestige, kept : passages traversés chez le joueur }
   consecratedAt DateTime @default(now())
   @@unique([cardId, printing, serial])
   @@index([userId, consecratedAt])
@@ -1054,11 +1095,13 @@ model PrestigeCycle {
   id          String   @id @default(cuid())
   userId      String   // onDelete: Cascade
   number      Int // prestige atteint (1, 2…)
-  globalRank  Int      @unique // n-ième renaissance de Kiraku
+  globalRank  Int      @unique // n-ième passage de Kiraku
   uniqueCards Int // cartes distinctes possédées au départ
   zeni        Int
-  heirs       Json // [{ userCardId, cardId, heritage, printing, serial }] : photo, comme Expedition.snapshot
+  heirs       Json // [{ userCardId, cardId, heritage, printing, serial }] : photo des améliorations, à leur nouveau niveau
   stats       Json // meilleur score du cycle : cartes distinctes, par rareté, séries complétées, éditions gravées
+  boosters    Json? // { slug, count } crédités par le passage ; null = aucun (ou cycle d'avant ce champ)
+  seals       Int // sceaux donnés par ce passage ; sans défaut, CHECK PrestigeCycle_seals_check (>= 0)
   createdAt   DateTime @default(now())
   @@unique([userId, number])
 }
@@ -1066,29 +1109,38 @@ model PrestigeCycle {
 model Discovery {
   // …
   regainedAt DateTime? // première obtention dans le cycle en cours (prestige ≥ 1)
+  albumAt    DateTime? // carte possédée lors d'un passage : elle reste dans les albums
   @@index([userId, regainedAt])
 }
 ```
 
-S'y ajoutent `CoinReason.REBIRTH` (le mot PRESTIGE désigne déjà un type de booster, `BoosterKind.PRESTIGE`), des CHECK sur `User` (`prestige ≥ 0`, nul exactement quand `prestigedAt` est vide), `userCardId` optionnel sur `TradeListing`, `ListingOffer`, `TradeOffer` et `Trade`, `printing` et `serial` sur `NotablePull`, `editions` sur `BoosterOpening`. Pas de statut `SANCTUARY`. Migrations nommées, écrites à la main : `prestige_copies`, `prestige_cycles`, `prestige_printings`, `prestige_sanctuary`.
+- **Déclencheur `usercard_copy_state`** (`BEFORE INSERT OR UPDATE OF "ownerId", "heritage", "printing", "tradeState"`, à la place de `usercard_reset_kept`) : à un changement de main, une dormante lève une exception (`check_violation` : filet pour tout chemin, ancien code compris) ; sinon `keptByOwner` repasse à 0 et l'état à `DORMANT`. Puis l'état suit le niveau et l'édition : ordinaire ou gravée → `FREE` ; carte Prestige encore `FREE` (nouvelle, ou ordinaire qui prend un niveau) → `DORMANT` ; un état choisi (`ACTIVE`, `RELEASED`) est gardé.
+- **CHECK `UserCard_trade_state_check`** : `FREE` exactement pour les ordinaires et les gravées (`("tradeState" = 'FREE') = (heritage = 0 OR printing IS NOT NULL)`), et jamais `DORMANT` en `AUCTION` ni en `CASINO`.
+- **Migrations**, écrites à la main avec `schema.prisma` à l'identique : `prestige_copies`, `prestige_cycles`, `prestige_printings`, `prestige_sanctuary` (étape 16), puis pour la refonte :
+  - `20261203120000_prestige_dormantes` : enum et colonne `tradeState` (valeur par défaut constante, aucune réécriture de la table) ; reprise des données (héritières gardées par leur détenteur : les 20 premières par joueur `ACTIVE`, par niveau puis ancienneté ; au-delà `DORMANT`, ou `RELEASED` si elles sont en vente, misées ou promises ; héritières reçues `RELEASED`) ; CHECK posée `NOT VALID` ; déclencheur ; `User.releaseSeals` = 2 × prestige ; `PrestigeCycle.seals` = 2 pour les cycles existants puis `NOT NULL` ; `Discovery.albumAt` des découvertes antérieures au dernier passage du joueur ; copie de `prestige.keepSlots` vers `prestige.upgradeSlots` ;
+  - `20261203120100_prestige_dormantes_validation` : `VALIDATE CONSTRAINT` seule, sous un verrou qui laisse le jeu lire et écrire.
+
+S'y ajoutent `CoinReason.REBIRTH` (le mot PRESTIGE désigne déjà un type de booster, `BoosterKind.PRESTIGE`), des CHECK sur `User` (`prestige ≥ 0`, nul exactement quand `prestigedAt` est vide), `userCardId` optionnel sur `TradeListing`, `ListingOffer`, `TradeOffer` et `Trade`, `printing` et `serial` sur `NotablePull`, `editions` sur `BoosterOpening`. Pas de statut `SANCTUARY`.
+
+Ancien code sur la nouvelle base (pendant la bascule, ou après un `--rollback`) : son passage échoue sur `PrestigeCycle.seals` et tout est annulé ; la cession d'une dormante est refusée par le déclencheur ou la CHECK, sans rien déplacer ; une active ou une libérée cédée arrive dormante ; l'ancien quota et l'ancien anti-doublon sont plus indulgents, sans risque.
 
 ### Sécurité et tests
 
-- Le serveur décide de tout : tirage d'une gravée et de son numéro, exemplaires qui partent, Zeni versés. Le client n'envoie que des ids d'exemplaires et des confirmations.
-- Chaque action (`prestige`, `consecrate`, choix d'exemplaire, recyclage d'un exemplaire) : session → Zod (`keep` : au plus `keepSlots` ids distincts) → propriété et statut sous verrou → rate limit.
-- Tests Vitest (logique pure dans `lib/prestige/`) : seuils par rareté, barème dégressif, montée d'héritage, règle de consécration, `toRoman`, tirage d'une gravée, mélange des numéros (chaque numéro une fois, ordre différent de 1, 2, 3…), choix automatique de l'exemplaire.
-- Migrations rejouées en PGlite, sur le modèle de `server/casino/migration.test.ts` : index unique partiel, chaque CHECK, déclencheur, cascades, et la requête du numéro (un tirage de taille n rend exactement 1 à n, puis plus rien).
-- Tests base (`server/prestige/prestige.db.test.ts`, sautés sans `DATABASE_URL_TEST`) :
-  - double renaissance simultanée : une seule passe ; dix renaissances simultanées : dix rangs distincts et sans trou ;
-  - renaissance contre chaque chemin qui déplace une carte (clôture d'enchère côté acheteur, table de casino échue, fin de combat, cadeau) : aucune carte perdue sans être payée, aucun interblocage ;
-  - 50 ouvertures simultanées sur un tirage auquel il reste 3 numéros : exactement 3 gravées, numéros distincts ; deux ouvertures qui gravent les mêmes cartes dans l'ordre inverse : pas d'interblocage ; vingt premières gravures d'une carte : un seul compteur ;
-  - un paiement qui échoue après la gravure laisse le compteur intact ;
-  - soldes = journal après une renaissance ;
-  - une gravée ne part jamais par le choix automatique, casino compris ;
-  - chacun des huit transferts : héritage et numéro gardés, `keptByOwner` à 0, provenance écrite ;
-  - consécration contre un cadeau simultané du même exemplaire ; suppression, anonymisation et purge des invités avec des données de prestige.
-- RGPD : l'export ajoute `prestige` (cycles, héritières, cartes consacrées, provenance des exemplaires possédés) ; l'anonymisation met à null le propriétaire dans `UserCardOwner`.
-- Code : règles pures dans `lib/prestige/`, écritures dans `server/prestige/prestige-core.ts` (client injecté), lectures dans `server/prestige/queries.ts`, actions dans `server/actions/prestige.ts` et `admin-prestige.ts`, écran dans `components/prestige/`.
+- Le serveur décide de tout : améliorations, actives, exemplaires qui partent, Zeni et sceaux versés, état d'arrivée d'une carte cédée, tirage d'une gravée et de son numéro. Le client n'envoie que des ids d'exemplaires et de cartes, et ce qu'il a vu (`expectedPrestige`, `expectedZeni`, `expectedLeaving`).
+- Chaque action (`previewRebirthAction`, `rebirthAction`, `consecrateAction`, `releaseCopyAction`, choix d'exemplaire, recyclage d'un exemplaire, `mutateAdminUserAction`) : session → Zod strict (`upgradeCopyIds`, `upgradeCardIds`, `activeCopyIds`, `activeCardIds` : 100 ids au plus chacun) → propriété, statut et état sous verrou → rate limit. `npx tsx scripts/audit-actions.mts` le vérifie.
+- Trois barrières contre la cession d'une dormante : le code de chaque cession (`DORMANT`), `moveCopy` (`WHERE "tradeState" <> 'DORMANT'`), puis le déclencheur et la CHECK en base.
+- Tests Vitest (logique pure dans `lib/`) : seuils par rareté, barème dégressif, `selectionProblem`, `canUpgrade` et `activePreselection` (`lib/prestige/passage.test.ts`), boîtes de la cinématique, règle de consécration, `toRoman`, tirage d'une gravée et mélange des numéros, `chooseAmong`, `copyRefusalCode` et `copyStateAfter` (`lib/collection/copies.test.ts`), parcours d'une carte consacrée (`lib/prestige/journey.test.ts`), schéma de la fiche admin.
+- Garde statique `server/collection/dormant-guard.test.ts` : chaque union d'erreurs des cessions contient `DORMANT`, chaque appelant de `chooseCopy` traduit chaque raison, `TRADABLE_COPY` est appliqué là où il faut.
+- Migrations rejouées en PGlite : `server/prestige/migration.test.ts` (index, CHECK, cascades, numéro d'un tirage, consécration), `server/prestige/dormant-migration.test.ts` (reprise, déclencheur, CHECK avec et sans déclencheur, barrière de `PrestigeCycle.seals`, sceaux jamais négatifs, `moveCopy`, et `copyStateAfter` comparé au déclencheur pour chaque réécriture de la fiche admin), `server/prestige/ordinary-reads.test.ts` (quotas sur les ordinaires, albums gardés).
+- Tests sur base (sautés sans `DATABASE_URL_TEST`) :
+  - `server/prestige/prestige.db.test.ts` : passage nominal (ordinaires recyclées et payées, cartes Prestige et gravées gardées, améliorations, actives, sceaux, albums), refus `UPGRADE_INVALID`, `ACTIVE_INVALID`, `BUSY`, `STALE` et `TOO_MANY`, niveau maximum abaissé, passages simultanés (deux pour un joueur : un seul passe ; dix joueurs : dix rangs distincts), quotas sur les ordinaires, carte reçue au niveau maximum consacrée après un passage (parcours : aucune amélioration, un passage traversé), consécration à deux clics simultanés ;
+  - `server/prestige/release.db.test.ts` : libération, sans sceau, carte non dormante, deux libérations simultanées avec un seul sceau, libérer puis vendre (dormante chez l'acheteur) ;
+  - cessions (Marché, annonces, échanges, cadeaux, pile ou face) : une dormante est refusée sans que rien ne bouge, une active ou une libérée cédée arrive dormante, une gravée reste libre ;
+  - quotas, anti-doublon et annonces sur les seuls ordinaires ; `getCardOwners` (`server/catalog/card-owners.db.test.ts`) ;
+  - fiche admin (`server/admin/users-prestige.db.test.ts`) : état, sceaux, cartes données avec un état, `COPY_ENGAGED` avant la CHECK ;
+  - `server/prestige/printing.db.test.ts` : 50 gravures simultanées sur un tirage où il reste 3 numéros, vingt premières gravures d'une carte (un seul compteur), aucun interblocage, compteur intact après une ouverture annulée.
+- RGPD : l'export (`server/account/export-core.ts`, liste blanche `lib/account/export.ts`) ajoute `prestige` et `releaseSeals` au profil, `tradeState` à chaque exemplaire, `albumAt` aux découvertes, les passages (`heirs`, `seals`), les cartes consacrées (passages qui les ont améliorées et passages traversés, sans les autres propriétaires) et la provenance des exemplaires possédés. L'anonymisation met à null le propriétaire dans `UserCardOwner` ; les champs de la refonte sont de l'état de jeu, sans donnée personnelle, et n'ont rien à effacer.
+- Code : règles pures dans `lib/prestige/` et `lib/collection/copies.ts`, écritures dans `server/prestige/prestige-core.ts`, `release-core.ts` et `consecrate-core.ts` (client injecté), lectures dans `server/prestige/queries.ts`, actions dans `server/actions/prestige.ts` et `admin-prestige.ts`, écran dans `components/prestige/`.
 
 ## Wrapped de l'année
 
@@ -1996,7 +2048,7 @@ Construis dans cet ordre : chaque étape est jouable seule et sert de base à la
 13. **Sachets scellés** — Divin et Apocalyptique : chute pendant l'ouverture, `SealedDrop`, karma de l'Apocalypse, cadeau empoisonné avec ses garde-fous, animations de transformation et d'ouverture, réglages et tests. Voir « Sachets scellés : Divin et Apocalyptique ».
 14. **Expéditions** — 14a socle (modèles, offres du jour, lancement, clôture, verrou des cartes, admin), 14b écran et animations (laissez-passer, jauge ensō, départ, rouleau peint, rapport), 14c notifications, cron et documentation. Voir « Expéditions ».
 15. **Casino : pile ou face** — `CoinFlip` et séquestre `CASINO`, tirage vérifiable, salon et tables réservées, lancer animé, cérémonie d'ouverture, annonce, badges, jauge des lancers, annonces Discord, `/admin/casino`. Voir « Casino ».
-16. **Prestige** — voir « Prestige : renaissance, héritières et éditions gravées ». Maquettes validées avant le code du visuel (trois ateliers : profil et avatar, cartes, rites), puis un lot par sous-étape, chacun jouable seul derrière `prestige.enabled`. Les cinq lots sont codés sur `tristan-dev` ; restent la mise en production (`docs/MISE-EN-PRODUCTION.md`, « Lancement du prestige ») et l'essai sur un vrai téléphone :
+16. **Prestige** — voir « Prestige : passages, cartes Prestige et éditions gravées » (refondu en 21). Maquettes validées avant le code du visuel (trois ateliers : profil et avatar, cartes, rites), puis un lot par sous-étape, chacun jouable seul derrière `prestige.enabled`. Les cinq lots sont codés sur `tristan-dev` ; restent la mise en production (`docs/MISE-EN-PRODUCTION.md`, « Lancement du prestige ») et l'essai sur un vrai téléphone :
     - **16a Exemplaires distincts.** Migration `prestige_copies` : héritage, `keptByOwner`, tirage et numéro sur `UserCard`, `UserCardOwner`, `userCardId` optionnel sur les échanges. Réglages `prestige.*` par défaut. `moveCopy` pour les cinq changements de main. Choix automatique limité aux exemplaires ordinaires (`CHOOSE_COPY`), exemplaire désigné accepté par le serveur (`userCardId`) dans la vente, le cadeau, les annonces, les offres, les échanges et le pile ou face. Recyclage qui épargne les spéciaux, recyclage d'un exemplaire spécial depuis sa ligne. Fiche carte avec la liste des exemplaires spéciaux. Tests (migration rejouée, `moveCopy` sur PGlite, garde-fou sur `ownerId`). Rien de visible tant qu'aucun exemplaire spécial n'existe.
     - **16b Renaissance.** Sélecteur d'exemplaire (`CopyPicker`) dans les feuilles de vente, de cadeau, d'annonce, d'offre, d'échange et de mise : les premières héritières naissent ici. Migration `prestige_cycles`. Seuils par rareté, préparation (`BUSY`), choix des 20, récap et Zeni dégressifs, transaction unique et idempotente, `PrestigeCycle`. Chiffre romain sur tous les avatars, bouton « Évoluer », page `/prestige` et rite 転生. Marque d'héritage sur la fuda. « Retrouvée », missions, statistiques des cosmétiques et classement des collectionneurs adaptés. Admin : interrupteur et réglages. Tests de concurrence.
     - **16c Éditions gravées.** Migration `prestige_printings`. Tirage au sort et numéro dans la transaction d'ouverture, `CardPrinting`, carrousel « En direct », lien de partage d'un tirage. Habillage estampe et cartouche d'édition, animation de la baren, affichage sur le Marché, au casino, en combat et dans le bot Discord, registre des gravées du wiki, recyclage unitaire. Admin : chances, tailles, tirages. Test des 50 ouvertures simultanées.
@@ -2007,6 +2059,7 @@ Construis dans cet ordre : chaque étape est jouable seule et sert de base à la
 19. **Vitrine libre** — voir « Vitrine libre (étape 19) ». Plan validé le 2026-11-29, codé sur `tristan-dev` en lots le 2026-11-30, sans maquettes à la demande de Tristan : 19-1 logique pure (`lib/showcase/free/`), 19-2 migration `20261201120000_vitrines_libres` et réglages `showcase.free.*`, 19-3 serveur, actions et consommateurs (event, succès, fiche carte), 19-4 rendu et « Voir en grand », 19-5 compositeur des cartes, 19-6 ornements, modèles, inspecteur, 19-7 modération et admin, 19-8 image de partage, 19-9 documentation. Interrupteur `showcase.free.enabled` coupé. Restent l'essai sur un vrai téléphone et le lancement (`docs/MISE-EN-PRODUCTION.md`, « Lancement de la vitrine libre ») : n'allumer qu'une fois que la cible du retour arrière contient le lot 3 (`deploy/README.md`, « Vitrine libre »).
 
 20. **Fresques et filtre « acquises »** — voir « Fresques 絵 » et « Filtre « acquises » ». Migration `fresques` à appliquer sur le VPS au déploiement.
+21. **Refonte du prestige** — voir « Prestige : passages, cartes Prestige et éditions gravées ». Plan validé le 2026-12-03 avec les décisions de Tristan (cartes Prestige gardées à vie, 20 améliorations par passage, 20 actives, dormantes, sceaux de libération, albums conservés, nouveau vocabulaire), codé sans maquettes sur `tristan-dev` en lots : 1 base et filets (migrations `20261203120000_prestige_dormantes` et `20261203120100_prestige_dormantes_validation`, déclencheur `usercard_copy_state`, `moveCopy`) ; 2 une dormante ne se cède pas (`DORMANT` dans chaque cession) ; 3 quotas, anti-doublon et annonces sur les seuls ordinaires, albums conservés ; 4 le passage (améliorations, actives, sceaux) ; 5 libération par un sceau ; 6 collection, sélecteurs de cession, mention avant achat, wiki ; 7 fiche joueur de l'admin, parcours des cartes consacrées, RGPD, documentation ; 8 vocabulaire des textes existants. Un seul déploiement après le lot 8, CI verte (`docs/MISE-EN-PRODUCTION.md`, « Refonte du prestige »).
 
 Hors de ce plan : Stripe, après un avis juridique.
 

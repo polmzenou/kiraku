@@ -272,6 +272,67 @@ comprises. Pas d'aperçu pour l'équipe : en production, l'allumer l'ouvre à to
 - [ ] `/admin/vitrines/textes` relu (« Publique » d'abord) ; les retraits sont au journal (`SHOWCASE_ORNAMENT_REMOVE`).
 - [ ] Stickers, quand leurs images existent : `deploy/README.md`, « Stickers (plus tard) ».
 
+## Refonte du prestige
+
+Étape 21 (`docs/PLAN.md`, « Prestige : passages, cartes Prestige et éditions gravées ») : cartes Prestige gardées à
+vie, 20 améliorations par passage, 20 actives, dormantes et sceaux de libération, albums conservés. Pas d'interrupteur
+propre : tout s'applique à la bascule, derrière `prestige.enabled` comme avant. **Un seul déploiement**, après le lot 8
+(vocabulaire des textes).
+
+**Avant :**
+
+- [ ] CI verte sur le commit à déployer (lint, types, tests). `deploy.sh` saute alors la vérification des types au
+  build ; sans CI verte, il la refait sur le VPS et y manque de mémoire. Attendre la CI plutôt que forcer.
+- [ ] Tests sur base réelle passés sur la base de test (`DATABASE_URL_TEST`) : `server/prestige/prestige.db.test.ts`,
+  `server/prestige/release.db.test.ts`, `server/admin/users-prestige.db.test.ts`, `server/catalog/card-owners.db.test.ts`,
+  ceux du Marché, des annonces, des échanges, des cadeaux et du pile ou face (`server/market`, `server/social`,
+  `server/casino`), de la collection et des boosters, et le test des 50 enchères simultanées.
+- [ ] Répétition sur une copie de la base de prod (jamais sur la prod) : migrations, puis les contrôles SQL ci-dessous.
+- [ ] Essai hors production en 375 px, en Yoru puis en Washi, avec un compte au prestige I qui a des ordinaires, des
+  cartes Prestige dans les trois états et des gravées : passage complet (améliorations, gravée comprise, actives,
+  récapitulatif, rite), ordinaires partis, niveaux, états, +2 sceaux, albums intacts, quotas à 0 ; re-tirage d'une
+  carte qu'on a en Prestige (« Retrouvée ») ; dormante refusée à la vente, libérée, vendue à un second compte chez qui
+  elle arrive dormante ; filtre « Dormantes », grisage dans l'échange, wiki « en dormante », fiche admin et journal.
+- [ ] Annonce aux joueurs préparée (Discord, bannière `/admin/nouveautes`) : ce qui change au passage, actives,
+  dormantes et sceaux, albums conservés, cartes Prestige re-tirables ; pour les joueurs déjà passés, leurs cartes
+  gardées deviennent actives (20 au plus par joueur), les 4 reçues d'un autre joueur sont libérées, et chacun reçoit
+  2 sceaux par prestige déjà passé.
+
+**Déploiement :**
+
+- [ ] `bash deploy/deploy.sh` applique `20261203120000_prestige_dormantes` puis
+  `20261203120100_prestige_dormantes_validation` (`npx prisma migrate deploy`) avant la bascule. La première ajoute la
+  colonne sans réécrire `UserCard` (valeur par défaut constante), reprend les données, pose la CHECK
+  `UserCard_trade_state_check` en `NOT VALID` et le déclencheur `usercard_copy_state` ; la seconde valide la CHECK
+  sous un verrou qui laisse le jeu lire et écrire.
+- [ ] Contrôles de la reprise sur la prod, en lecture seule. Attendu au 03/12 : 194 cartes Prestige actives (20 au plus
+  par joueur), 4 libérées, aucune dormante ; 41 gravées, toutes FREE ; somme des sceaux 22 ; 11 cycles à 2 sceaux ;
+  `albumAt` posé pour les 10 joueurs passés ; CHECK validée.
+
+  ```sql
+  SELECT "tradeState", count(*) FROM "UserCard" WHERE heritage > 0 AND printing IS NULL GROUP BY 1;
+  SELECT "ownerId", count(*) FROM "UserCard" WHERE "tradeState" = 'ACTIVE' GROUP BY 1 HAVING count(*) > 20; -- aucune ligne
+  SELECT "tradeState", count(*) FROM "UserCard" WHERE printing IS NOT NULL GROUP BY 1;
+  SELECT sum("releaseSeals") FROM "User";
+  SELECT seals, count(*) FROM "PrestigeCycle" GROUP BY 1;
+  SELECT count(DISTINCT d."userId") FROM "Discovery" d WHERE d."albumAt" IS NOT NULL;
+  SELECT convalidated FROM pg_constraint WHERE conname = 'UserCard_trade_state_check';
+  ```
+- [ ] `/admin/prestige` : relire les seuils `prestige.requiredCount` avec l'aperçu d'équilibrage. Les cartes Prestige et
+  les gravées ne comptent plus dans les quotas : le nombre de joueurs éligibles change. Vérifier `prestige.upgradeSlots`
+  (20), `prestige.activeSlots` (20) et `prestige.releaseSealsPerPass` (2).
+- [ ] Annonce publiée.
+
+**Retour arrière :**
+
+- [ ] Ne jamais annuler la migration (ni colonne supprimée, ni migration marquée annulée) : les états, les sceaux et les
+  albums gardés seraient perdus.
+- [ ] `bash deploy/deploy.sh --rollback` remet l'ancien code sur la nouvelle base sans risque : son passage échoue sur
+  `PrestigeCycle.seals` et tout est annulé ; la cession d'une dormante est refusée par le déclencheur ou la CHECK, sans
+  rien déplacer ; une active ou une libérée cédée arrive dormante ; l'ancien quota et l'ancien anti-doublon sont plus
+  indulgents. Si l'ancien code doit tourner longtemps, couper `prestige.enabled` (`/admin/prestige` ou
+  `/admin/fonctionnalites`) : ses écrans parlent encore de l'ancienne règle.
+
 ## Contrôles techniques
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm test`, `npm run audit:actions` passent.
