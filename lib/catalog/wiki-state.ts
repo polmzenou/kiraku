@@ -2,7 +2,8 @@ import { WIKI_PAGE_SIZE, type WikiParams } from "./wiki-params";
 
 /** Public results in the chosen sort order. The position is the pagination cursor. No collection data. */
 export type CatalogSearchIndex = readonly (readonly [anilistId: number, position: number])[];
-export type WikiCardState = { copies: number; discovered: boolean };
+/** `dormant` : exemplaires du lecteur en carte Prestige dormante (lu pour la fiche seulement, absent sinon). */
+export type WikiCardState = { copies: number; discovered: boolean; dormant?: number };
 export type WikiCollection = {
   available: boolean;
   hasCards: boolean;

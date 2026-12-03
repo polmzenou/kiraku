@@ -542,6 +542,7 @@
       "missing": "Missing"
     },
     "copies": "{count, plural, one {# copy owned} other {# copies owned}}",
+    "dormantCopies": "{count, plural, one {incl. # dormant Prestige card} other {incl. # dormant Prestige cards}}",
     "missingCard": "Missing",
     "emptyOwned": "No owned cards match these filters.",
     "collectionLoading": "Loading your collection…",

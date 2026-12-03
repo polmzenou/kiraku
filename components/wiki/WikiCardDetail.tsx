@@ -114,6 +114,11 @@ export function WikiCardDetail({ card, related, locale, total, collection, wishl
             </span>
           )}
           <span role="status" className="rounded-control border border-border bg-bg px-3 py-1.5 text-text-muted">{status}</span>
+          {state?.dormant ? (
+            <span className="inline-flex items-center gap-1.5 rounded-control border border-border bg-bg px-3 py-1.5 text-text-muted">
+              <span aria-hidden="true" lang="ja" className="font-seal">眠</span>{t("dormantCopies", { count: state.dormant })}
+            </span>
+          ) : null}
         </div>
         <h1 className="break-words text-4xl font-extrabold leading-tight md:text-6xl">{card.name}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-text-muted">

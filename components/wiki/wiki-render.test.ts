@@ -104,6 +104,17 @@ describe("rendu accessible du wiki", () => {
     expect(detail(false)).not.toContain("Nouvelle carte");
   });
 
+  it("dit sur la fiche combien des exemplaires du lecteur sont des cartes Prestige dormantes", () => {
+    const render = (dormant?: number) =>
+      renderToStaticMarkup(createElement(WikiCardDetail, {
+        card, related: [], locale: "fr", total: 6736,
+        collection: { available: true, hasCards: true, cards: new Map([[1, { copies: 2, discovered: true, ...(dormant ? { dormant } : {}) }]]) },
+      }));
+    expect(render(1)).toMatch(/眠<\/span>dont 1 carte Prestige dormante<\/span>/);
+    expect(render(2)).toContain("dont 2 cartes Prestige dormantes");
+    expect(render()).not.toContain("dormante");
+  });
+
   it("ne réduit aucune opacité pour un visiteur, une collection vide ou indisponible", () => {
     for (const viewer of [null, emptyWikiCollection(), emptyWikiCollection(false)]) {
       const html = renderToStaticMarkup(createElement(WikiGrid, {

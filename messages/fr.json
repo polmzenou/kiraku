@@ -542,6 +542,7 @@
       "missing": "Manquantes"
     },
     "copies": "{count, plural, one {# exemplaire possédé} other {# exemplaires possédés}}",
+    "dormantCopies": "{count, plural, one {dont # carte Prestige dormante} other {dont # cartes Prestige dormantes}}",
     "missingCard": "Manquante",
     "emptyOwned": "Aucune carte possédée ne correspond à ces filtres.",
     "collectionLoading": "Chargement de ta collection…",

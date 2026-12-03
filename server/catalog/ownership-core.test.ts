@@ -33,6 +33,18 @@ describe("lecture groupée privée du wiki", () => {
     expect(query).toHaveBeenCalledTimes(1);
   });
 
+  it("compte pour la fiche les exemplaires en carte Prestige dormante", async () => {
+    const query = vi.fn().mockResolvedValue([
+      { anilistId: 60, copies: 2, discovered: true, dormant: 1 },
+      { anilistId: 61, copies: 1, discovered: true, dormant: 0 },
+    ]);
+    const db = { $queryRaw: query } as unknown as Pick<PrismaClient, "$queryRaw">;
+    const result = await readWikiCards(db, "viewer-a", [60, 61]);
+    expect((query.mock.calls[0][0] as TemplateStringsArray).join("?")).toContain(`"tradeState" = 'DORMANT'`);
+    expect(result.cards.get(60)).toEqual({ copies: 2, discovered: true, dormant: 1 });
+    expect(result.cards.get(61)).toEqual({ copies: 1, discovered: true });
+  });
+
   it("isole deux joueurs et conserve l'historique d'une collection vide", async () => {
     const query = vi.fn().mockResolvedValueOnce([{ anilistId: 60, copies: 1, discovered: true }])
       .mockResolvedValueOnce([{ anilistId: 2, copies: 0, discovered: true }]);
