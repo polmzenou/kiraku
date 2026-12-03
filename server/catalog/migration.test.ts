@@ -71,6 +71,8 @@ describe("migration du catalogue sur PostgreSQL isolé", () => {
       await db.exec(`ALTER TABLE "UserCard" ADD COLUMN "heritage" INTEGER NOT NULL DEFAULT 0, ADD COLUMN "printing" INTEGER;`);
       // Colonne de la refonte du prestige lue par les albums : cartes gardées d'un passage
       await db.exec(`ALTER TABLE "Discovery" ADD COLUMN "albumAt" TIMESTAMP(3);`);
+      // Colonne de la refonte du prestige lue par la collection : exemplaires cessibles et cartes Prestige dormantes
+      await db.exec(`ALTER TABLE "UserCard" ADD COLUMN "tradeState" TEXT NOT NULL DEFAULT 'FREE';`);
       // Vraie migration du mode spoiler : colonne lue par la collection et la couverture des albums
       await db.exec(readFileSync(resolve(root, "20261110120000_cartes_spoiler", "migration.sql"), "utf8"));
       await db.exec(`UPDATE "Card" SET spoiler = true WHERE id='custom'`);

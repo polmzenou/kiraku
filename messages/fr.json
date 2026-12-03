@@ -577,6 +577,8 @@
       "othersEmpty": "Aucun autre joueur ne montre {name} dans sa collection.",
       "othersMore": "Et {count, plural, one {# autre joueur} other {# autres joueurs}}.",
       "othersClosed": "Les échanges hors amis sont fermés pour le moment.",
+      "dormant": "En carte Prestige dormante",
+      "dormantHint": "Ils ne l'ont qu'en carte Prestige dormante : elle ne s'échange pas.",
       "request": "Demander l'échange",
       "requestLabel": "Demander l'échange de {card} à {name}",
       "block": {
@@ -820,6 +822,7 @@
       "tooNew": "Ton compte doit avoir au moins {hours, number} h pour vendre.",
       "full": "Tu as déjà {max, number} ventes en cours.",
       "closed": "L'hôtel des ventes est fermé pour le moment.",
+      "onlyDormant": "Tes exemplaires en collection sont des cartes Prestige dormantes : libère-en un avec un sceau de libération pour le vendre.",
       "cap": "Prix maximal : {amount, number} Zeni.",
       "rarityCap": "Plafond pour cette rareté : {amount, number} Zeni (départ et achat immédiat).",
       "note": "Commentaire (facultatif)",
@@ -5686,12 +5689,15 @@
       "heirToo": "héritage {level}",
       "warning": "C'est une pièce spéciale : elle part avec son héritage et son numéro.",
       "choose": "Tu n'as que des exemplaires spéciaux de cette carte : choisis celui qui part.",
-      "engravedOf": "Gravée, {seal} n° {serial} / {size}"
+      "engravedOf": "Gravée, {seal} n° {serial} / {size}",
+      "arrivesDormant": "Une carte Prestige arrive dormante chez son nouveau propriétaire.",
+      "onlyDormant": "Tu n'as que des cartes Prestige dormantes de cette carte : libère-en une avec un sceau de libération pour la céder."
     },
     "heirLabel": "Compte une héritière, héritage {level}",
     "engravedLabel": "Compte une édition gravée",
     "engravedOnly": "Gravées",
-    "heirsOnly": "Héritières"
+    "heirsOnly": "Héritières",
+    "dormantOnly": "Dormantes"
   },
   "showcase": {
     "title": "Vitrines",
@@ -9699,6 +9705,8 @@
         "RELEASED": "Libérée"
       },
       "dormantHint": "Elle sert partout, mais ne se vend, ne s'échange ni ne s'offre.",
+      "pickDormant": "Carte Prestige dormante : elle ne se cède pas.",
+      "arrivesDormant": "Cette carte Prestige arrivera dormante dans ta collection : tu ne pourras la céder qu'avec un sceau de libération.",
       "release": "Libérer (1 sceau)",
       "releaseIntro": "Libérée, elle se vend, s'échange et s'offre tant que tu la gardes. Chez son nouveau propriétaire, elle redevient dormante.",
       "releaseAfter": "{after, plural, =0 {C'est ton dernier sceau de libération.} one {Il t'en restera # sceau.} other {Il t'en restera # sceaux.}}",

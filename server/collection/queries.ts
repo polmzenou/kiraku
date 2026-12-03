@@ -34,6 +34,8 @@ type Row = {
   titleEnglish: string | null;
   copies: number;
   free: number;
+  tradable: number;
+  dormant: number;
   ordinary: number;
   inShowcase: boolean;
   maxHeritage: number;
@@ -77,12 +79,16 @@ function filters(ownerId: string, params: CollectionParams): Prisma.Sql {
   return Prisma.join(conditions, " AND ");
 }
 
-/** Filtres sur les exemplaires d'une carte : doublons, au moins une gravée ou une héritière (prestige). */
+/**
+ * Filtres sur les exemplaires d'une carte : doublons, au moins une gravée, une héritière ou une carte Prestige dormante
+ * (prestige ; une dormante en combat ou en expédition compte aussi).
+ */
 function having(params: CollectionParams): Prisma.Sql {
   const conditions = [Prisma.sql`TRUE`];
   if (params.dupes) conditions.push(Prisma.sql`COUNT(*) FILTER (WHERE uc.status = 'COLLECTION') >= 2`);
   if (params.special === "engraved") conditions.push(Prisma.sql`BOOL_OR(uc.printing IS NOT NULL)`);
   if (params.special === "heirs") conditions.push(Prisma.sql`BOOL_OR(uc.heritage > 0)`);
+  if (params.special === "dormant") conditions.push(Prisma.sql`BOOL_OR(uc."tradeState" = 'DORMANT')`);
   return Prisma.join(conditions, " AND ");
 }
 
@@ -103,6 +109,8 @@ function toItem(row: Row, locale: string): CollectionItem {
     series: seriesTitle(row, locale),
     copies: row.copies,
     free: row.free,
+    tradable: row.tradable,
+    dormant: row.dormant,
     ordinary: row.ordinary,
     // Comme le recyclage (planRecycle) et la fiche : seuls les ordinaires partent, une pièce spéciale jamais
     recyclable: Math.max(0, row.ordinary - 1),
@@ -135,6 +143,9 @@ export async function getCollectionPage(
            CASE WHEN c.spoiler THEN COALESCE(s."universeId", s.id) END AS "spoilerKey",
            COUNT(*)::int AS copies,
            (COUNT(*) FILTER (WHERE uc.status = 'COLLECTION'))::int AS free,
+           -- Cessibles (sélecteurs de vente, d'échange, de cadeau et de mise) et cartes Prestige dormantes, en collection
+           (COUNT(*) FILTER (WHERE uc.status = 'COLLECTION' AND uc."tradeState" <> 'DORMANT'))::int AS tradable,
+           (COUNT(*) FILTER (WHERE uc.status = 'COLLECTION' AND uc."tradeState" = 'DORMANT'))::int AS dormant,
            (COUNT(*) FILTER (WHERE uc.status = 'COLLECTION' AND uc.heritage = 0 AND uc.printing IS NULL))::int AS ordinary,
            BOOL_OR(EXISTS (SELECT 1 FROM "ShowcaseItem" sh WHERE sh."userCardId" = uc.id)) AS "inShowcase",
            MAX(uc.heritage)::int AS "maxHeritage",
@@ -261,5 +272,14 @@ export async function getOwnedCopies(ownerId: string, cardId: string) {
 /** Le joueur a-t-il au moins un exemplaire spécial (héritière ou gravée) ? Index partiel des exemplaires spéciaux. */
 export async function hasSpecialCopies(ownerId: string): Promise<boolean> {
   const found = await prisma.userCard.findFirst({ where: { ownerId, ...SPECIAL_COPY }, select: { id: true } });
+  return found !== null;
+}
+
+/**
+ * Le joueur a-t-il au moins une carte Prestige dormante (filtre « Dormantes ») ? Une dormante est un exemplaire spécial :
+ * le prédicat de l'index partiel, répété, lui laisse servir la lecture.
+ */
+export async function hasDormantCopies(ownerId: string): Promise<boolean> {
+  const found = await prisma.userCard.findFirst({ where: { ownerId, ...SPECIAL_COPY, tradeState: "DORMANT" }, select: { id: true } });
   return found !== null;
 }

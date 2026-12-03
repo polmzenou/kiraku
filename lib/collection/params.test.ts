@@ -38,6 +38,17 @@ describe("paramètres de la collection", () => {
     expect(hasFilters(DEFAULT_PARAMS)).toBe(false);
     expect(hasFilters(parseCollectionParams({ dupes: "1" }))).toBe(true);
     expect(hasFilters(parseCollectionParams({ sort: "name" }))).toBe(false);
+    expect(hasFilters(parseCollectionParams({ special: "dormant" }))).toBe(true);
+  });
+
+  it("lit les filtres des exemplaires spéciaux, dont les cartes Prestige dormantes", () => {
+    expect(parseCollectionParams({ special: "engraved" }).special).toBe("engraved");
+    expect(parseCollectionParams({ special: "heirs" }).special).toBe("heirs");
+    expect(parseCollectionParams({ special: "dormant" }).special).toBe("dormant");
+    // Lien de /prestige : relu tel quel, et une valeur inconnue est ignorée
+    expect(collectionQuery(parseCollectionParams({ special: "dormant" }))).toEqual({ special: "dormant" });
+    expect(parseCollectionParams({ special: "DORMANT" }).special).toBeNull();
+    expect(parseCollectionParams({ special: ["dormant", "heirs"] }).special).toBe("dormant");
   });
 });
 

@@ -23,8 +23,11 @@ export const DEFAULT_DIR: Record<CollectionSort, SortDir> = {
   ki: "desc",
 };
 
-/** Exemplaires spéciaux (prestige) : cartes dont on a au moins une gravée, ou au moins une héritière. */
-export const SPECIAL_FILTERS = ["engraved", "heirs"] as const;
+/**
+ * Exemplaires spéciaux (prestige) : cartes dont on a au moins une gravée, au moins une héritière, ou au moins une carte
+ * Prestige dormante (lien « Voir mes cartes dormantes » de /prestige).
+ */
+export const SPECIAL_FILTERS = ["engraved", "heirs", "dormant"] as const;
 export type SpecialFilter = (typeof SPECIAL_FILTERS)[number];
 
 export type CollectionParams = {

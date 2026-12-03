@@ -33,6 +33,7 @@ export function CollectionFilters({
   series,
   counts,
   special = false,
+  dormant = false,
 }: {
   params: CollectionParams;
   pathname: string;
@@ -40,6 +41,8 @@ export function CollectionFilters({
   counts?: Partial<Record<Rarity, number>>;
   /** Prestige : la collection compte des héritières ou des gravées (filtres « Gravées » et « Héritières »). */
   special?: boolean;
+  /** La collection compte des cartes Prestige dormantes (filtre « Dormantes »). */
+  dormant?: boolean;
 }) {
   const t = useTranslations("collection");
   const router = useRouter();
@@ -128,6 +131,16 @@ export function CollectionFilters({
                 >
                   <span aria-hidden="true" lang="ja" className="font-seal text-kin">継</span> {t("heirsOnly")}
                 </button>
+                {(dormant || params.special === "dormant") && (
+                  <button
+                    type="button"
+                    aria-pressed={params.special === "dormant"}
+                    onClick={() => go({ special: params.special === "dormant" ? null : "dormant" })}
+                    className={chip(params.special === "dormant")}
+                  >
+                    <span aria-hidden="true" lang="ja" className="font-seal text-ai">眠</span> {t("dormantOnly")}
+                  </button>
+                )}
               </>
             )}
           </>

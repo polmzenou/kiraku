@@ -577,6 +577,8 @@
       "othersEmpty": "No other player shows {name} in their collection.",
       "othersMore": "And {count, plural, one {# more player} other {# more players}}.",
       "othersClosed": "Trades outside friends are closed for now.",
+      "dormant": "As a dormant Prestige card",
+      "dormantHint": "They only have it as a dormant Prestige card: it can't be traded.",
       "request": "Request a trade",
       "requestLabel": "Request {card} from {name}",
       "block": {
@@ -820,6 +822,7 @@
       "tooNew": "Your account must be at least {hours, number} h old to sell.",
       "full": "You already have {max, number} open sales.",
       "closed": "The auction house is closed for now.",
+      "onlyDormant": "Your copies in your collection are dormant Prestige cards: release one with a release seal to sell it.",
       "cap": "Maximum price: {amount, number} Zeni.",
       "rarityCap": "Cap for this rarity: {amount, number} Zeni (starting price and buyout).",
       "note": "Comment (optional)",
@@ -5686,12 +5689,15 @@
       "heirToo": "heritage {level}",
       "warning": "This is a special piece: it leaves with its heritage and its number.",
       "choose": "You only have special copies of this card: choose the one that goes.",
-      "engravedOf": "Engraved, {seal} no. {serial} / {size}"
+      "engravedOf": "Engraved, {seal} no. {serial} / {size}",
+      "arrivesDormant": "A Prestige card arrives dormant with its new owner.",
+      "onlyDormant": "You only have dormant Prestige cards of this card: release one with a release seal before it can leave."
     },
     "heirLabel": "Has an heirloom, heritage {level}",
     "engravedLabel": "Has an engraved edition",
     "engravedOnly": "Engraved",
-    "heirsOnly": "Heirlooms"
+    "heirsOnly": "Heirlooms",
+    "dormantOnly": "Dormant"
   },
   "showcase": {
     "title": "Showcases",
@@ -9699,6 +9705,8 @@
         "RELEASED": "Released"
       },
       "dormantHint": "It works everywhere, but can't be sold, traded or gifted.",
+      "pickDormant": "Dormant Prestige card: it can't change hands.",
+      "arrivesDormant": "This Prestige card will arrive dormant in your collection: you'll only be able to part with it using a release seal.",
       "release": "Release (1 seal)",
       "releaseIntro": "Once released, it can be sold, traded and gifted for as long as you keep it. With its new owner, it turns dormant again.",
       "releaseAfter": "{after, plural, =0 {This is your last release seal.} one {You'll have # seal left.} other {You'll have # seals left.}}",
