@@ -35,3 +35,69 @@ export function hasSpecialCopy(item: { heritage?: number; engraved?: boolean }):
 export function onlySpecialCopies(copies: readonly CopyMarks[]): boolean {
   return copies.length > 0 && copies.every(isSpecialCopy);
 }
+
+// --- Cartes Prestige actives, dormantes et libérées (refonte du prestige) ---
+// Une carte Prestige (niveau > 0, non gravée) porte un état de cession : ACTIVE (choisie au passage), DORMANT
+// (incessible : ni vente, ni annonce, ni échange, ni cadeau, ni casino) ou RELEASED (libérée par un sceau). Une
+// ordinaire ou une gravée est FREE, toujours cessible. Même liste que l'enum Prisma CopyTradeState.
+
+export type TradeState = "FREE" | "ACTIVE" | "DORMANT" | "RELEASED";
+
+/** Marques d'un exemplaire qui peut changer de main : celles de COPY_MARKS plus son état de cession. */
+export type TradeMarks = CopyMarks & { tradeState: TradeState };
+
+/** Colonnes à lire pour savoir si un exemplaire spécial peut partir. */
+export const TRADE_MARKS = { ...COPY_MARKS, tradeState: true } as const;
+
+/** Filtre Prisma des exemplaires cessibles : tout sauf une carte Prestige dormante (colonne NOT NULL). */
+export const TRADABLE_COPY = { tradeState: { not: "DORMANT" } } as const;
+
+/** Carte Prestige soumise aux états de cession : un niveau, sans édition gravée (une gravée reste libre). */
+export function isPrestigeCopy(copy: CopyMarks): boolean {
+  return copy.heritage > 0 && copy.printing === null;
+}
+
+/** Exemplaire qui peut être vendu, annoncé, échangé, offert ou misé. */
+export function isTradableCopy(copy: { tradeState: TradeState }): boolean {
+  return copy.tradeState !== "DORMANT";
+}
+
+/**
+ * Pourquoi aucun exemplaire ne part : `NONE`, aucun exemplaire en collection (ou le désigné n'y est plus) ;
+ * `CHOOSE_COPY`, seulement des spéciaux cessibles, au joueur d'en désigner un ; `DORMANT`, l'exemplaire désigné est
+ * une carte Prestige dormante, ou il ne reste, sans désignation, que des dormantes.
+ */
+export type CopyRefusal = "NONE" | "CHOOSE_COPY" | "DORMANT";
+
+export type CopyPick<T> = { ok: true; copy: T } | { ok: false; reason: CopyRefusal };
+
+/**
+ * Exemplaire d'une carte qui part de chez un joueur, parmi ses exemplaires de cette carte en collection.
+ * `chosenId` : l'exemplaire désigné par le joueur, refusé s'il n'est pas dans la liste ou s'il est dormant.
+ * Sans désignation : un ordinaire, choisi par `pickOrdinary` (le serveur y applique la règle de la vitrine) ; une
+ * pièce spéciale ne part jamais par défaut, même s'il n'y a qu'elle.
+ */
+export function chooseAmong<T extends { id: string } & TradeMarks>(
+  copies: readonly T[],
+  chosenId: string | null | undefined,
+  pickOrdinary: (ordinaries: readonly T[]) => T | null,
+): CopyPick<T> {
+  if (chosenId) {
+    const chosen = copies.find((c) => c.id === chosenId);
+    if (!chosen) return { ok: false, reason: "NONE" };
+    return isTradableCopy(chosen) ? { ok: true, copy: chosen } : { ok: false, reason: "DORMANT" };
+  }
+  const ordinaries = copies.filter((c) => !isSpecialCopy(c));
+  const picked = ordinaries.length > 0 ? pickOrdinary(ordinaries) : null;
+  if (picked) return { ok: true, copy: picked };
+  if (copies.length === 0) return { ok: false, reason: "NONE" };
+  return { ok: false, reason: copies.some((c) => isSpecialCopy(c) && isTradableCopy(c)) ? "CHOOSE_COPY" : "DORMANT" };
+}
+
+/**
+ * Code d'erreur d'un refus de `chooseAmong` dans le vocabulaire d'une cession. La table couvre chaque raison : une
+ * raison ajoutée ne compile plus tant que chaque cession ne l'a pas traduite (aucune ne retombe sur un code voisin).
+ */
+export function copyRefusalCode<C extends string>(reason: CopyRefusal, codes: { readonly [R in CopyRefusal]: C }): C {
+  return codes[reason];
+}

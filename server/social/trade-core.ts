@@ -9,6 +9,7 @@
 // désigné une pièce spéciale (héritière ou gravée).
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { Rarity } from "@/lib/catalog/rarity";
+import { copyRefusalCode, TRADABLE_COPY } from "@/lib/collection/copies";
 import { profileAccess, type ProfileVisibility } from "@/lib/collection/visibility";
 import { pairKey } from "@/lib/social/relation";
 import { checkProposal, isTradeOpen, tradeExpiresAt, uniqueOffered, type TradeRefusal, type TradeRules } from "@/lib/social/trades";
@@ -30,6 +31,8 @@ export type TradeErrorCode =
   | "NOT_OFFERED"
   | "CARD_GONE"
   | "CHOOSE_COPY"
+  // Carte Prestige dormante : ni offerte ni donnée tant qu'elle n'est pas libérée par un sceau
+  | "DORMANT"
   // Verrou du parrainage de l'autre partie (le proposant, à l'acceptation) : il ne cède pas encore ses cartes
   | "PARTNER_LOCKED"
   | LockRefusal;
@@ -87,7 +90,8 @@ export async function proposeTradeWith(db: PrismaClient, input: ProposeInput, on
         friendsAndBlocks(tx, input.proposerId, input.recipientId),
         tx.user.findUnique({ where: { id: input.recipientId }, select: { profileVisibility: true, showCollection: true } }),
         tx.card.findMany({ where: { id: { in: [input.wantedCardId, ...offeredIds] } }, select: { id: true, rarity: true } }),
-        tx.userCard.count({ where: { ownerId: input.recipientId, cardId: input.wantedCardId, status: "COLLECTION" } }),
+        // Une carte qu'il n'a qu'en dormantes ne peut pas lui être demandée : il ne pourrait pas la donner
+        tx.userCard.count({ where: { ownerId: input.recipientId, cardId: input.wantedCardId, status: "COLLECTION", ...TRADABLE_COPY } }),
         tx.trade.count({ where: { proposerId: input.proposerId, status: "PENDING", expiresAt: { gt: now } } }),
         tx.trade.count({ where: { proposerId: input.proposerId, createdAt: { gt: new Date(now.getTime() - DAY_MS) } } }),
         tx.trade.count({
@@ -126,8 +130,10 @@ export async function proposeTradeWith(db: PrismaClient, input: ProposeInput, on
       });
       if (refusal) throw new TradeError(refusal);
       if (wantedCopies === 0) throw new TradeError("WANTED_GONE");
-      if (offeredCopies.some((c) => !c.ok && c.reason === "CHOOSE_COPY")) throw new TradeError("CHOOSE_COPY");
-      if (offeredCopies.some((c) => !c.ok)) throw new TradeError("OFFER_GONE");
+      // Un refus des cartes offertes : celui que le joueur peut corriger d'abord (désigner, puis libérer), sinon la carte partie
+      const reasons = new Set(offeredCopies.flatMap((c) => (c.ok ? [] : [c.reason])));
+      const reason = (["CHOOSE_COPY", "DORMANT", "NONE"] as const).find((r) => reasons.has(r));
+      if (reason) throw new TradeError(copyRefusalCode(reason, { NONE: "OFFER_GONE", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
 
       const trade = await tx.trade.create({
         data: {
@@ -237,9 +243,12 @@ export async function acceptTradeWith(
         chooseCopy(tx, trade.recipientId, trade.wantedCardId, input.userCardId),
         chooseCopy(tx, trade.proposerId, input.chosenCardId, offered.userCardId),
       ]);
-      // Le destinataire n'a plus que des pièces spéciales de la carte demandée : à lui d'en désigner une,
-      // la proposition reste ouverte
-      if (!wantedCopy.ok && wantedCopy.reason === "CHOOSE_COPY") throw new TradeError("CHOOSE_COPY");
+      // Le destinataire n'a plus que des pièces spéciales de la carte demandée (à lui d'en désigner une), ou il a désigné
+      // une carte Prestige dormante, ou il ne lui reste que des dormantes (à libérer d'abord) : la proposition reste ouverte
+      if (!wantedCopy.ok && wantedCopy.reason !== "NONE") {
+        throw new TradeError(copyRefusalCode(wantedCopy.reason, { NONE: "CARD_GONE", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
+      }
+      // Une carte partie, ou la carte offerte épinglée redevenue dormante : la proposition échoue
       if (!wantedCopy.ok || !chosenCopy.ok) {
         await tx.trade.update({ where: { id: trade.id }, data: { status: "FAILED", resolvedAt: now } });
         return { ok: false, code: "CARD_GONE" };

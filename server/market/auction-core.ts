@@ -23,6 +23,7 @@ import {
   type MarketRules,
   type TraderRefusal,
 } from "@/lib/market/rules";
+import { copyRefusalCode, TRADABLE_COPY } from "@/lib/collection/copies";
 import type { LockRefusal } from "@/lib/referral/locks";
 import { chooseCopy, moveCopy } from "../collection/transfer";
 import { recordDiscoveries } from "../collection/discovery";
@@ -39,6 +40,8 @@ export type AuctionErrorCode =
   | "NO_USER"
   | "NOT_OWNED"
   | "CHOOSE_COPY"
+  // Carte Prestige dormante : incessible tant qu'elle n'est pas libérée par un sceau
+  | "DORMANT"
   | "TOO_MANY_ACTIVE"
   | "NOT_FOUND"
   | "CLOSED"
@@ -114,7 +117,8 @@ export type CreateAuctionInput = {
 /**
  * Met en vente un exemplaire de `cardId` : celui que le vendeur a désigné, sinon le plus récent ordinaire
  * hors vitrine, sinon le plus récent ordinaire exposé (son emplacement est libéré, la vitrine n'accepte que
- * des cartes en collection). Un exemplaire spécial ne part jamais sans être désigné (`CHOOSE_COPY`).
+ * des cartes en collection). Un exemplaire spécial ne part jamais sans être désigné (`CHOOSE_COPY`), une carte
+ * Prestige dormante jamais (`DORMANT`, rendu avant la réservation : la CHECK de la base refuse une dormante en vente).
  * L'exemplaire passe en AUCTION : il ne peut plus être offert, recyclé ni remis en vente.
  */
 export async function createAuctionWith(
@@ -140,11 +144,11 @@ export async function createAuctionWith(
     if (active >= input.rules.maxActivePerSeller) throw new AuctionError("TOO_MANY_ACTIVE");
 
     const choice = await chooseCopy(tx, input.sellerId, input.cardId, input.userCardId);
-    if (!choice.ok) throw new AuctionError(choice.reason === "CHOOSE_COPY" ? "CHOOSE_COPY" : "NOT_OWNED");
+    if (!choice.ok) throw new AuctionError(copyRefusalCode(choice.reason, { NONE: "NOT_OWNED", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
 
-    // Réservation conditionnelle : un exemplaire offert ou recyclé entre-temps n'est jamais vendu
+    // Réservation conditionnelle : un exemplaire offert, recyclé ou redevenu dormant entre-temps n'est jamais vendu
     const reserved = await tx.userCard.updateMany({
-      where: { id: choice.id, ownerId: input.sellerId, status: "COLLECTION" },
+      where: { id: choice.id, ownerId: input.sellerId, status: "COLLECTION", ...TRADABLE_COPY },
       data: { status: "AUCTION" },
     });
     if (reserved.count !== 1) throw new AuctionError("NOT_OWNED");

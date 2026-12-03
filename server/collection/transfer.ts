@@ -1,42 +1,46 @@
 // Exemplaires qui changent de main (prestige, étape 16). Deux règles valent pour tous les chemins :
-//  - le serveur ne choisit jamais tout seul un exemplaire spécial (héritier ou gravé) : `chooseCopy` ;
+//  - le serveur ne choisit jamais tout seul un exemplaire spécial (héritier ou gravé), et une carte Prestige dormante
+//    ne part jamais : `chooseCopy` (raison DORMANT, que chaque cession traduit avant ses filets) ;
 //  - tout changement de propriétaire passe par `moveCopy`, qui refuse une carte Prestige dormante, remet « gardée par
 //    son propriétaire » à zéro, fait arriver une carte Prestige dormante et écrit la provenance d'un exemplaire spécial.
 //    Aucun autre fichier n'écrit `UserCard.ownerId` (transfer-guard.test.ts le vérifie), et un déclencheur en base
 //    (usercard_copy_state) rattrape un oubli.
 // Pas de server/db.ts ici : le client est celui de la transaction en cours, le joueur est déjà verrouillé.
 import type { CardStatus, OwnershipVia, Prisma } from "@/generated/prisma/client";
-import { COPY_MARKS, isSpecialCopy, onlySpecialCopies, ORDINARY_COPY } from "@/lib/collection/copies";
+import { chooseAmong, isSpecialCopy, ORDINARY_COPY, TRADABLE_COPY, TRADE_MARKS, type CopyRefusal } from "@/lib/collection/copies";
 import { pickGiftCopy } from "@/lib/social/gifts";
 
 type Tx = Prisma.TransactionClient;
 
 export type CopyChoice =
   | { ok: true; id: string; special: boolean }
-  /** `NONE` : aucun exemplaire disponible ; `CHOOSE_COPY` : seulement des spéciaux, au joueur d'en désigner un. */
-  | { ok: false; reason: "NONE" | "CHOOSE_COPY" };
+  /** Voir CopyRefusal : `NONE`, `CHOOSE_COPY` (seulement des spéciaux cessibles) ou `DORMANT` (carte Prestige dormante). */
+  | { ok: false; reason: CopyRefusal };
 
 /**
  * Exemplaire d'une carte qui part de chez un joueur (cadeau, vente, échange, mise au casino).
- * `chosenId` : l'exemplaire désigné par le joueur, accepté s'il est à lui, de cette carte et en collection.
- * Sans désignation : le plus récent exemplaire ordinaire hors vitrine, sinon le plus récent ordinaire exposé.
+ * `chosenId` : l'exemplaire désigné par le joueur, accepté s'il est à lui, de cette carte, en collection et cessible
+ * (`DORMANT` sinon). Sans désignation : le plus récent exemplaire ordinaire hors vitrine, sinon le plus récent
+ * ordinaire exposé ; sans ordinaire, `CHOOSE_COPY` s'il reste un spécial cessible, `DORMANT` s'il ne reste que des
+ * cartes Prestige dormantes. Chaque cession rend ce refus avant ses écritures : la CHECK de la base refuse une
+ * dormante en vente ou au casino, et moveCopy ne la déplace pas.
  */
 export async function chooseCopy(tx: Tx, ownerId: string, cardId: string, chosenId?: string | null): Promise<CopyChoice> {
   const copies = await tx.userCard.findMany({
     where: { ownerId, cardId, status: "COLLECTION" },
-    select: { id: true, obtainedAt: true, ...COPY_MARKS },
+    select: { id: true, obtainedAt: true, ...TRADE_MARKS },
   });
-  if (chosenId) {
-    const chosen = copies.find((c) => c.id === chosenId);
-    return chosen ? { ok: true, id: chosen.id, special: isSpecialCopy(chosen) } : { ok: false, reason: "NONE" };
-  }
-  if (copies.length === 0) return { ok: false, reason: "NONE" };
-  if (onlySpecialCopies(copies)) return { ok: false, reason: "CHOOSE_COPY" };
-  const shown = await tx.showcaseItem.findMany({
-    where: { userCardId: { in: copies.map((c) => c.id) } },
-    select: { userCardId: true },
-  });
-  return { ok: true, id: pickGiftCopy(copies, new Set(shown.map((s) => s.userCardId)))!.id, special: false };
+  // La vitrine ne départage que les ordinaires, et seulement quand le serveur choisit
+  const shown = await showcased(tx, chosenId ? [] : copies.filter((c) => !isSpecialCopy(c)));
+  const pick = chooseAmong(copies, chosenId, (ordinaries) => pickGiftCopy(ordinaries, shown));
+  return pick.ok ? { ok: true, id: pick.copy.id, special: isSpecialCopy(pick.copy) } : pick;
+}
+
+/** Exemplaires exposés dans une vitrine, parmi ceux-ci. */
+async function showcased(tx: Tx, copies: readonly { id: string }[]): Promise<Set<string>> {
+  if (copies.length === 0) return new Set();
+  const shown = await tx.showcaseItem.findMany({ where: { userCardId: { in: copies.map((c) => c.id) } }, select: { userCardId: true } });
+  return new Set(shown.map((s) => s.userCardId));
 }
 
 /**
@@ -50,10 +54,13 @@ export function pinOf(choice: CopyChoice): string | null {
 /** Ce qu'une annonce ou une offre promet. Sans exemplaire épinglé, n'importe quel exemplaire ordinaire de la carte. */
 export type PromisedCopy = { ownerId: string; cardId: string; userCardId: string | null };
 
-/** Filtre des exemplaires qui honorent une promesse : l'exemplaire épinglé, sinon un ordinaire, en collection. */
+/**
+ * Filtre des exemplaires qui honorent une promesse : l'exemplaire épinglé s'il est encore cessible (une carte Prestige
+ * redevenue dormante ne tient plus la promesse), sinon un ordinaire (toujours libre), en collection.
+ */
 export function promisedCopyWhere(p: PromisedCopy): Prisma.UserCardWhereInput {
   return p.userCardId
-    ? { id: p.userCardId, ownerId: p.ownerId, status: "COLLECTION" }
+    ? { id: p.userCardId, ownerId: p.ownerId, status: "COLLECTION", ...TRADABLE_COPY }
     : { ownerId: p.ownerId, cardId: p.cardId, status: "COLLECTION", ...ORDINARY_COPY };
 }
 

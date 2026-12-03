@@ -21,6 +21,7 @@ import {
   type ListingRules,
   type TradeListingRefusal,
 } from "@/lib/market/listings";
+import { copyRefusalCode } from "@/lib/collection/copies";
 import type { LockRefusal } from "@/lib/referral/locks";
 import { chooseCopy, moveCopy, pinOf } from "../collection/transfer";
 import { recordDiscoveries } from "../collection/discovery";
@@ -36,6 +37,8 @@ export type ListingErrorCode =
   | "NO_USER"
   | "CARD_GONE"
   | "CHOOSE_COPY"
+  // Carte Prestige dormante : ni annoncée ni proposée tant qu'elle n'est pas libérée par un sceau
+  | "DORMANT"
   | "OFFER_GONE"
   | "WANT_GONE"
   | "NOT_FOUND"
@@ -141,7 +144,7 @@ export async function createListingWith(db: PrismaClient, input: CreateListingIn
     const published = new Set(cards.filter((c) => c.status === "PUBLISHED").map((c) => c.id));
     const offeredRarity = rarity.get(input.cardId);
     if (!offeredRarity) throw new ListingError("CARD_GONE");
-    if (!offeredCopy.ok) throw new ListingError(offeredCopy.reason === "CHOOSE_COPY" ? "CHOOSE_COPY" : "CARD_GONE");
+    if (!offeredCopy.ok) throw new ListingError(copyRefusalCode(offeredCopy.reason, { NONE: "CARD_GONE", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
     if (wants.some((id) => !published.has(id))) throw new ListingError("WANT_GONE");
 
     const listingRefusal = checkTradeListing({
@@ -243,7 +246,7 @@ export async function makeOfferWith(db: PrismaClient, input: MakeOfferInput, onN
         now,
       });
       if (offerRefusal) throw new ListingError(offerRefusal);
-      if (!offeredCopy.ok) throw new ListingError(offeredCopy.reason === "CHOOSE_COPY" ? "CHOOSE_COPY" : "OFFER_GONE");
+      if (!offeredCopy.ok) throw new ListingError(copyRefusalCode(offeredCopy.reason, { NONE: "OFFER_GONE", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
 
       const offer = await tx.listingOffer.create({
         data: {
@@ -333,7 +336,8 @@ export async function acceptOfferWith(
       const allowed = new Set(input.allowedRarities);
       if (rarities.length !== 2 || rarities.some((c) => !allowed.has(c.rarity as Rarity))) throw new ListingError("RARITY");
 
-      // L'exemplaire désigné s'il y en a un, sinon un ordinaire : une pièce spéciale ne part jamais par défaut
+      // L'exemplaire désigné s'il y en a un, sinon un ordinaire : une pièce spéciale ne part jamais par défaut. Tout
+      // refus (carte partie, ou épinglée et redevenue dormante) fait échouer l'annonce ou l'offre, comme avant
       const [ownerCopy, bidderCopy] = await Promise.all([
         chooseCopy(tx, listing.ownerId, listing.cardId, listing.userCardId),
         chooseCopy(tx, offer.bidderId, offer.cardId, offer.userCardId),

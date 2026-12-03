@@ -15,6 +15,7 @@ import {
   type SealedGiftRules,
 } from "@/lib/social/gifts";
 import { SEALED_KINDS } from "@/lib/boosters/draw";
+import { copyRefusalCode } from "@/lib/collection/copies";
 import { pairKey } from "@/lib/social/relation";
 import type { LockRefusal } from "@/lib/referral/locks";
 import { grantBoosters } from "../economy/credits";
@@ -26,7 +27,17 @@ import { consumeWishlist } from "../collection/wishlist-core";
 import { chooseCopy, moveCopy } from "../collection/transfer";
 import { recordDiscoveries } from "../collection/discovery";
 
-export type GiftErrorCode = GiftRefusal | SealedGiftRefusal | LockRefusal | "NO_USER" | "NOT_OWNED" | "CHOOSE_COPY" | "RARITY" | "NOT_ENOUGH_ZENI";
+export type GiftErrorCode =
+  | GiftRefusal
+  | SealedGiftRefusal
+  | LockRefusal
+  | "NO_USER"
+  | "NOT_OWNED"
+  | "CHOOSE_COPY"
+  // Carte Prestige dormante : elle ne s'offre pas tant qu'elle n'est pas libérée par un sceau
+  | "DORMANT"
+  | "RARITY"
+  | "NOT_ENOUGH_ZENI";
 
 export class GiftError extends Error {
   constructor(readonly code: GiftErrorCode) {
@@ -88,7 +99,8 @@ async function checkUnderLock(tx: Tx, ctx: GiftContext, now: Date): Promise<{ se
 
 /**
  * Offre un exemplaire de `cardId` (id de Card). Sans `userCardId`, le serveur choisit le plus récent exemplaire
- * ordinaire hors vitrine ; un exemplaire spécial (héritier ou gravé) ne part que désigné (`CHOOSE_COPY` sinon).
+ * ordinaire hors vitrine ; un exemplaire spécial (héritier ou gravé) ne part que désigné (`CHOOSE_COPY` sinon), une
+ * carte Prestige dormante jamais (`DORMANT`).
  * L'exemplaire garde son id : l'historique (tirage, cadeau) reste lisible.
  */
 export async function giftCardWith(
@@ -101,7 +113,7 @@ export async function giftCardWith(
     const { day } = await checkUnderLock(tx, ctx, now);
 
     const choice = await chooseCopy(tx, ctx.senderId, ctx.cardId, ctx.userCardId);
-    if (!choice.ok) throw new GiftError(choice.reason === "CHOOSE_COPY" ? "CHOOSE_COPY" : "NOT_OWNED");
+    if (!choice.ok) throw new GiftError(copyRefusalCode(choice.reason, { NONE: "NOT_OWNED", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
     const card = await tx.card.findUniqueOrThrow({ where: { id: ctx.cardId }, select: { rarity: true } });
     if (!ctx.allowedRarities.includes(card.rarity as Rarity)) throw new GiftError("RARITY");
 

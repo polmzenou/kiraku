@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { CardView, OpenedCardView } from "@/lib/boosters/view";
 import { normalizeSearch, SEARCH_MAX_LENGTH } from "@/lib/catalog/search";
+import { TRADABLE_COPY } from "@/lib/collection/copies";
 import type { ListingFilter } from "@/lib/market/listings";
 import type { Possession } from "@/lib/market/possession";
 import { cardViews } from "../boosters/display";
@@ -23,7 +24,7 @@ const HISTORY_SIZE = 20;
 /** Pages lues au plus pour une page d'annonces affichable (les annonces sans exemplaire libre sont tues). */
 const MAX_EMPTY_SCANS = 5;
 
-export type ListingWantView = CardView & { /** Le lecteur en a un exemplaire libre. */ givable: boolean };
+export type ListingWantView = CardView & { /** Le lecteur en a un exemplaire libre (cessible : pas une dormante). */ givable: boolean };
 
 export type ListingView = {
   id: string;
@@ -57,7 +58,8 @@ async function blockedIds(viewerId: string): Promise<string[]> {
 
 /**
  * Annonces qui peuvent encore conclure (ids) : l'exemplaire épinglé par l'auteur (pièce spéciale) est toujours
- * dans sa collection, ou, sans épingle, il lui reste un exemplaire ordinaire de la carte. Même règle que l'acceptation.
+ * dans sa collection et cessible, ou, sans épingle, il lui reste un exemplaire ordinaire de la carte. Même règle que
+ * l'acceptation.
  */
 async function availableListings(rows: readonly ({ id: string } & PromisedCopy)[]): Promise<Set<string>> {
   if (rows.length === 0) return new Set();
@@ -105,7 +107,10 @@ export async function listListings(input: {
     });
   }
   if (possession) and.push({ card: possession });
-  if (input.filter === "canAccept") and.push({ wants: { some: { card: { copies: { some: { ownerId: input.viewerId, status: "COLLECTION" } } } } } });
+  // « Je peux répondre » : le lecteur a une carte demandée qu'il peut céder (une dormante ne se propose pas)
+  if (input.filter === "canAccept") {
+    and.push({ wants: { some: { card: { copies: { some: { ownerId: input.viewerId, status: "COLLECTION", ...TRADABLE_COPY } } } } } });
+  }
   if (input.filter === "mine") and.push({ offers: { some: { bidderId: input.viewerId, status: "PENDING" } } });
   const where: Prisma.TradeListingWhereInput = {
     ...(input.listingId && { id: input.listingId }),
@@ -156,7 +161,7 @@ export async function listListings(input: {
   const owners = await maskedPlayerRefs(input.viewerId, page.map((r) => r.owner));
   const [viewerFree, views, viewerOwned, marks] = await Promise.all([
     wantIds.length
-      ? prisma.userCard.groupBy({ by: ["cardId"], where: { ownerId: input.viewerId, status: "COLLECTION", cardId: { in: wantIds } } })
+      ? prisma.userCard.groupBy({ by: ["cardId"], where: { ownerId: input.viewerId, status: "COLLECTION", cardId: { in: wantIds }, ...TRADABLE_COPY } })
       : Promise.resolve([]),
     cardViews(
       page.flatMap((r) => [r.cardId, ...r.wants.map((w) => w.cardId), ...r.offers.map((o) => o.cardId)]),

@@ -8,6 +8,7 @@
 // par des updateMany conditionnels. Retirer, décliner ou laisser expirer rend la carte à son créateur.
 import type { PrismaClient } from "@/generated/prisma/client";
 import { isStaff } from "@/lib/admin/roles";
+import { copyRefusalCode, TRADABLE_COPY } from "@/lib/collection/copies";
 import {
   canCancel,
   canDecline,
@@ -34,7 +35,8 @@ import { recordDiscoveries } from "../collection/discovery";
 import { blocksBetween, lockPlayers, type Tx } from "../social/lock";
 import { notify, notifyingTransaction, type OnNotified } from "../social/notify";
 
-export type CoinFlipErrorCode = CoinFlipRefusal | LockRefusal | "NOT_FOUND" | "NO_USER" | "CARD_GONE" | "CHOOSE_COPY";
+// DORMANT : carte Prestige dormante, jamais misée tant qu'elle n'est pas libérée par un sceau
+export type CoinFlipErrorCode = CoinFlipRefusal | LockRefusal | "NOT_FOUND" | "NO_USER" | "CARD_GONE" | "CHOOSE_COPY" | "DORMANT";
 
 export class CoinFlipError extends Error {
   constructor(readonly code: CoinFlipErrorCode) {
@@ -199,11 +201,12 @@ export async function createTableWith(db: PrismaClient, input: CreateInput, ctx:
       );
       if (blocked) throw new CoinFlipError(blocked);
 
-      // Sans désignation, un exemplaire ordinaire : une pièce spéciale ne se mise jamais par défaut
+      // Sans désignation, un exemplaire ordinaire : une pièce spéciale ne se mise jamais par défaut, une carte Prestige
+      // dormante jamais (refus rendu avant le séquestre : la CHECK de la base refuse une dormante au casino)
       const choice = await chooseCopy(tx, input.userId, input.cardId, input.userCardId);
-      if (!choice.ok) throw new CoinFlipError(choice.reason === "CHOOSE_COPY" ? "CHOOSE_COPY" : "CARD_GONE");
+      if (!choice.ok) throw new CoinFlipError(copyRefusalCode(choice.reason, { NONE: "CARD_GONE", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
       const escrow = await tx.userCard.updateMany({
-        where: { id: choice.id, ownerId: input.userId, status: "COLLECTION" },
+        where: { id: choice.id, ownerId: input.userId, status: "COLLECTION", ...TRADABLE_COPY },
         data: { status: "CASINO" },
       });
       if (escrow.count !== 1) throw new CoinFlipError("CARD_GONE");
@@ -317,8 +320,12 @@ export async function joinTableWith(db: PrismaClient, input: JoinInput, ctx: Coi
       );
       if (blocked) throw new CoinFlipError(blocked);
 
+      // Refusée avant le lancer : une dormante ne partirait qu'en cas de défaite (moveCopy la refuse), l'issue ne doit
+      // jamais dépendre de la pièce
       const joinerChoice = await chooseCopy(tx, input.userId, input.cardId, input.userCardId);
-      if (!joinerChoice.ok) throw new CoinFlipError(joinerChoice.reason === "CHOOSE_COPY" ? "CHOOSE_COPY" : "CARD_GONE");
+      if (!joinerChoice.ok) {
+        throw new CoinFlipError(copyRefusalCode(joinerChoice.reason, { NONE: "CARD_GONE", CHOOSE_COPY: "CHOOSE_COPY", DORMANT: "DORMANT" }));
+      }
 
       // La pièce : issue fixée par la graine tirée à la pose et l'id de la table. Une graine qui ne redonne pas
       // l'engagement (clé du serveur changée, copie de la base avec un autre AUTH_SECRET) ne se joue jamais :

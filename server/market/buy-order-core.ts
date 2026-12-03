@@ -13,7 +13,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { isFrozen } from "@/lib/account/deletion";
 import { alertsLeft, checkOrder, orderExpiresAt, orderOpen, shouldAlert, type OrderRefusal } from "@/lib/market/buy-orders";
 import { checkTrader, saleFee, type MarketRules, type TraderRefusal } from "@/lib/market/rules";
-import { ORDINARY_COPY } from "@/lib/collection/copies";
+import { copyRefusalCode, ORDINARY_COPY } from "@/lib/collection/copies";
 import type { LockRefusal } from "@/lib/referral/locks";
 import { applyEntries, credit, debit, LedgerError } from "../economy/ledger";
 import { checkReferralLocks } from "../referral/locks";
@@ -37,7 +37,8 @@ export type BuyOrderErrorCode =
   | "STALE"
   | "UNAVAILABLE"
   | "NOT_OWNED"
-  // Prestige : le vendeur n'a de cette carte que des pièces spéciales (héritières, gravées), jamais prises par un avis
+  // Prestige : le vendeur n'a de cette carte que des pièces spéciales (cartes Prestige, dormantes ou non, et gravées),
+  // jamais prises par un avis
   | "SPECIAL_ONLY"
   | LockRefusal;
 
@@ -230,7 +231,8 @@ export async function fillOrderWith(db: PrismaClient, input: FillOrderInput, onN
       if (locked) throw new BuyOrderError(locked);
 
       const choice = await chooseCopy(tx, input.sellerId, order.cardId);
-      if (!choice.ok) throw new BuyOrderError(choice.reason === "CHOOSE_COPY" ? "SPECIAL_ONLY" : "NOT_OWNED");
+      // Sans désignation possible ici : spéciaux cessibles ou seulement des dormantes, c'est le même refus
+      if (!choice.ok) throw new BuyOrderError(copyRefusalCode(choice.reason, { NONE: "NOT_OWNED", CHOOSE_COPY: "SPECIAL_ONLY", DORMANT: "SPECIAL_ONLY" }));
 
       // Transfert conditionnel (moveCopy) : un exemplaire offert, recyclé ou mis en vente entre-temps ne part jamais.
       // Toujours un ordinaire ici : aucune provenance n'est écrite, `via` ne sert pas.

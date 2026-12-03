@@ -39,6 +39,7 @@ export type MarketActionError =
   | "INVALID_DURATION"
   | "NOT_OWNED"
   | "CHOOSE_COPY"
+  | "DORMANT"
   | "TOO_MANY_ACTIVE"
   | "NOT_FOUND"
   | "CLOSED"
