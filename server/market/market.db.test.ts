@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { seededRng } from "@/lib/boosters/rng";
@@ -498,6 +498,60 @@ describe.skipIf(!url)("hôtel des ventes atomique (base réelle)", () => {
     expect(new Set(notices.map((n) => n.userId))).toEqual(new Set([bidder, sellerId]));
     expect(notices.every((n) => (n.payload as { locked?: boolean }).locked === true)).toBe(true);
   }, 60_000);
+
+  describe("cartes Prestige actives, dormantes et libérées", () => {
+    /** Carte Prestige (niveau 2, gardée une fois) dans l'état donné, ou gravée améliorée (toujours FREE). */
+    async function special(ownerId: string, kind: "ACTIVE" | "DORMANT" | "RELEASED" | "ENGRAVED") {
+      if (kind === "ENGRAVED") {
+        await prisma.cardPrinting.upsert({ where: { cardId_printing: { cardId, printing: 1 } }, create: { cardId, printing: 1, size: 999 }, update: {} });
+        const engraved = await prisma.userCard.create({ data: { ownerId, cardId, heritage: 1, keptByOwner: 1, printing: 1, serial: randomInt(1, 1_000_000_000) } });
+        return engraved.id;
+      }
+      return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 2, keptByOwner: 1, tradeState: kind } })).id;
+    }
+    const sell = (sellerId: string, userCardId?: string) =>
+      createAuctionWith(prisma, { sellerId, cardId, userCardId, startPrice: 100, buyoutPrice: 200, durationHours: 24, now: new Date(), rules });
+    const copy = (id: string) =>
+      prisma.userCard.findUniqueOrThrow({ where: { id }, select: { ownerId: true, status: true, heritage: true, keptByOwner: true, tradeState: true } });
+
+    it("une dormante ne se met pas en vente, désignée ou non, et rien ne bouge", async () => {
+      const sellerId = await player();
+      const dormant = await special(sellerId, "DORMANT");
+      await expect(sell(sellerId, dormant)).rejects.toMatchObject({ code: "DORMANT" });
+      // Sans désignation, il ne reste que des dormantes
+      await expect(sell(sellerId)).rejects.toMatchObject({ code: "DORMANT" });
+      expect(await copy(dormant)).toEqual({ ownerId: sellerId, status: "COLLECTION", heritage: 2, keptByOwner: 1, tradeState: "DORMANT" });
+      expect(await prisma.auction.count({ where: { sellerId } })).toBe(0);
+      // Une dormante et une active : le serveur ne choisit pas, au vendeur de désigner l'active
+      await special(sellerId, "ACTIVE");
+      await expect(sell(sellerId)).rejects.toMatchObject({ code: "CHOOSE_COPY" });
+      expect((await coinsOf([sellerId])).get(sellerId)).toBe(START);
+    }, 60_000);
+
+    it("une active ou une libérée vendue arrive dormante chez l'acheteur, une gravée reste libre", async () => {
+      const sellerId = await player();
+      const [buyer] = await players(1);
+      for (const kind of ["ACTIVE", "RELEASED", "ENGRAVED"] as const) {
+        const id = await special(sellerId, kind);
+        const { auctionId } = await sell(sellerId, id);
+        // En vente, l'exemplaire garde son état (la CHECK n'admet pas de dormante en vente)
+        expect(await copy(id)).toMatchObject({ status: "AUCTION", tradeState: kind === "ENGRAVED" ? "FREE" : kind });
+        await buyNowWith(prisma, { buyerId: buyer, auctionId, expectedPrice: 200, now: new Date(), rules });
+        expect(await copy(id)).toEqual({
+          ownerId: buyer,
+          status: "COLLECTION",
+          heritage: kind === "ENGRAVED" ? 1 : 2,
+          keptByOwner: 0,
+          tradeState: kind === "ENGRAVED" ? "FREE" : "DORMANT",
+        });
+        expect(await prisma.userCardOwner.count({ where: { userCardId: id, ownerId: buyer, via: "AUCTION" } })).toBe(1);
+      }
+      // Revendre une dormante reçue : refusé
+      const received = await prisma.userCard.findFirstOrThrow({ where: { ownerId: buyer, tradeState: "DORMANT" }, select: { id: true } });
+      await expect(sell(buyer, received.id)).rejects.toMatchObject({ code: "DORMANT" });
+      for (const id of [sellerId, buyer]) expect(await balanceMatchesLedger(id)).toBe(true);
+    }, 60_000);
+  });
 
   it("bilan : Σ soldes + Σ séquestre + Σ taxes = Σ dépôts, et Σ soldes = Σ journal", async () => {
     const [coins, ledger, escrow, fees] = await Promise.all([

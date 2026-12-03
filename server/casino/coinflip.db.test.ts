@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { verifyFlip } from "@/lib/casino/fairness";
@@ -524,4 +524,63 @@ describe.skipIf(!url)("pile ou face atomique (base réelle)", () => {
     expect(staked).toBe(openTables);
     expect(openTables).toBe(0);
   }, 180_000);
+
+  describe("cartes Prestige actives, dormantes et libérées", () => {
+    /** Carte Prestige (niveau 2, gardée une fois) dans l'état donné, ou gravée améliorée (toujours FREE). */
+    async function special(ownerId: string, cardId: string, kind: "ACTIVE" | "DORMANT" | "RELEASED" | "ENGRAVED") {
+      if (kind === "ENGRAVED") {
+        await prisma.cardPrinting.upsert({ where: { cardId_printing: { cardId, printing: 1 } }, create: { cardId, printing: 1, size: 999 }, update: {} });
+        return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 1, keptByOwner: 1, printing: 1, serial: randomInt(1, 1_000_000_000) } })).id;
+      }
+      return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 2, keptByOwner: 1, tradeState: kind } })).id;
+    }
+    const copy = (id: string) => prisma.userCard.findUniqueOrThrow({ where: { id }, select: { ownerId: true, status: true, keptByOwner: true, tradeState: true } });
+
+    it("une dormante ne se mise pas, ni à la pose ni à la relève : rien ne bouge", async () => {
+      const [a, b] = [await player(), await player()];
+      const dormant = await special(a, card.EPIC, "DORMANT");
+      expect(await code(createTableWith(prisma, { userId: a, cardId: card.EPIC, userCardId: dormant, side: "OMOTE", confirmLastCopy: true }, ctx()))).toBe("DORMANT");
+      // Sans désignation, il ne reste que des dormantes
+      expect(await code(createTableWith(prisma, { userId: a, cardId: card.EPIC, side: "OMOTE", confirmLastCopy: true }, ctx()))).toBe("DORMANT");
+      expect(await prisma.coinFlip.count({ where: { creatorId: a } })).toBe(0);
+      expect(await copy(dormant)).toEqual({ ownerId: a, status: "COLLECTION", keptByOwner: 1, tradeState: "DORMANT" });
+
+      // Relève : refusée avant le lancer (l'issue ne dépend jamais de la pièce), la table reste ouverte
+      await give(a, card.EPIC2, 2);
+      const { flipId } = await createTableWith(prisma, { userId: a, cardId: card.EPIC2, side: "URA" }, ctx());
+      const joinerDormant = await special(b, card.EPIC, "DORMANT");
+      expect(await code(joinTableWith(prisma, { userId: b, flipId, cardId: card.EPIC, userCardId: joinerDormant, confirmLastCopy: true }, ctx()))).toBe("DORMANT");
+      expect(await code(joinTableWith(prisma, { userId: b, flipId, cardId: card.EPIC, confirmLastCopy: true }, ctx()))).toBe("DORMANT");
+      expect(await prisma.coinFlip.count({ where: { id: flipId, status: "OPEN" } })).toBe(1);
+      expect(await inStatus(a, "CASINO")).toBe(1);
+      expect(await copy(joinerDormant)).toEqual({ ownerId: b, status: "COLLECTION", keptByOwner: 1, tradeState: "DORMANT" });
+    }, 60_000);
+
+    it("une active et une libérée misées : la perdue arrive dormante chez le gagnant, la sienne garde son état", async () => {
+      const [a, b] = [await player(), await player()];
+      const active = await special(a, card.EPIC, "ACTIVE");
+      const released = await special(b, card.EPIC2, "RELEASED");
+      const { flipId } = await createTableWith(prisma, { userId: a, cardId: card.EPIC, userCardId: active, side: "OMOTE", confirmLastCopy: true }, ctx());
+      // Au casino, l'exemplaire garde son état (la CHECK n'admet pas de dormante misée)
+      expect(await copy(active)).toMatchObject({ status: "CASINO", tradeState: "ACTIVE" });
+      const res = await joinTableWith(prisma, { userId: b, flipId, cardId: card.EPIC2, userCardId: released, confirmLastCopy: true }, ctx());
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      const [winner, lost, kept] = res.won ? [b, active, released] : [a, released, active];
+      expect(await copy(lost)).toEqual({ ownerId: winner, status: "COLLECTION", keptByOwner: 0, tradeState: "DORMANT" });
+      expect(await copy(kept)).toEqual({ ownerId: winner, status: "COLLECTION", keptByOwner: 1, tradeState: kept === active ? "ACTIVE" : "RELEASED" });
+      expect(await prisma.userCardOwner.count({ where: { userCardId: lost, ownerId: winner, via: "CASINO" } })).toBe(1);
+    }, 60_000);
+
+    it("une gravée misée reste libre, qui que soit le gagnant", async () => {
+      const [a, b] = [await player(), await player()];
+      const engraved = await special(a, card.EPIC, "ENGRAVED");
+      await give(b, card.EPIC2, 2);
+      const { flipId } = await createTableWith(prisma, { userId: a, cardId: card.EPIC, userCardId: engraved, side: "OMOTE", confirmLastCopy: true }, ctx());
+      const res = await joinTableWith(prisma, { userId: b, flipId, cardId: card.EPIC2 }, ctx());
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      expect(await copy(engraved)).toEqual({ ownerId: res.won ? b : a, status: "COLLECTION", keptByOwner: res.won ? 0 : 1, tradeState: "FREE" });
+    }, 60_000);
+  });
 });

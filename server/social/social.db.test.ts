@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { pairKey } from "@/lib/social/relation";
@@ -25,7 +25,8 @@ describe.skipIf(!url)("amis et cadeaux atomiques (base réelle)", () => {
 
   async function player() {
     const user = await prisma.user.create({
-      data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: false, coins: START, createdAt: OLD },
+      // Inscription à la même date que le compte : l'âge des cadeaux se compte depuis elle (sinon le trigger la pose à maintenant)
+      data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: false, coins: START, createdAt: OLD, registeredAt: OLD },
     });
     await prisma.coinTransaction.create({ data: { userId: user.id, amount: START, reason: "SIGNUP" } });
     ids.push(user.id);
@@ -175,4 +176,47 @@ describe.skipIf(!url)("amis et cadeaux atomiques (base réelle)", () => {
     await expect(giftBoosterWith(prisma, { ...ctx(a, b), price: 100 })).rejects.toMatchObject({ code: "NOT_FRIENDS" });
     expect(await balanceMatchesLedger(a)).toBe(true);
   }, 60_000);
+
+  describe("cartes Prestige actives, dormantes et libérées", () => {
+    /** Carte Prestige (niveau 2, gardée une fois) dans l'état donné, ou gravée améliorée (toujours FREE). */
+    async function special(ownerId: string, kind: "ACTIVE" | "DORMANT" | "RELEASED" | "ENGRAVED") {
+      if (kind === "ENGRAVED") {
+        await prisma.cardPrinting.upsert({ where: { cardId_printing: { cardId, printing: 1 } }, create: { cardId, printing: 1, size: 999 }, update: {} });
+        return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 1, keptByOwner: 1, printing: 1, serial: randomInt(1, 1_000_000_000) } })).id;
+      }
+      return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 2, keptByOwner: 1, tradeState: kind } })).id;
+    }
+    const copy = (id: string) => prisma.userCard.findUniqueOrThrow({ where: { id }, select: { ownerId: true, status: true, keptByOwner: true, tradeState: true } });
+    const gift = (senderId: string, recipientId: string, userCardId?: string) =>
+      giftCardWith(prisma, { ...ctx(senderId, recipientId), cardId, userCardId, allowedRarities: ["COMMON"] });
+
+    it("une dormante ne s'offre pas, désignée ou non : ni carte transférée, ni cadeau compté", async () => {
+      const [a, b] = [await player(), await player()];
+      await befriend(a, b);
+      const dormant = await special(a, "DORMANT");
+      await expect(gift(a, b, dormant)).rejects.toMatchObject({ code: "DORMANT" });
+      await expect(gift(a, b)).rejects.toMatchObject({ code: "DORMANT" });
+      expect(await copy(dormant)).toEqual({ ownerId: a, status: "COLLECTION", keptByOwner: 1, tradeState: "DORMANT" });
+      expect(await prisma.gift.count({ where: { senderId: a } })).toBe(0);
+      expect(await prisma.notification.count({ where: { userId: b, type: "GIFT_RECEIVED" } })).toBe(0);
+    }, 60_000);
+
+    it("une active ou une libérée offerte arrive dormante, une gravée reste libre ; la dormante reçue ne se ré-offre pas", async () => {
+      const [a, b, c] = [await player(), await player(), await player()];
+      await befriend(a, b);
+      await befriend(b, c);
+      const given: string[] = [];
+      for (const kind of ["ACTIVE", "RELEASED", "ENGRAVED"] as const) {
+        const id = await special(a, kind);
+        await gift(a, b, id);
+        expect(await copy(id)).toEqual({ ownerId: b, status: "COLLECTION", keptByOwner: 0, tradeState: kind === "ENGRAVED" ? "FREE" : "DORMANT" });
+        expect(await prisma.userCardOwner.count({ where: { userCardId: id, ownerId: b, via: "GIFT" } })).toBe(1);
+        given.push(id);
+      }
+      await expect(gift(b, c, given[0])).rejects.toMatchObject({ code: "DORMANT" });
+      // La gravée, elle, repart librement
+      await gift(b, c, given[2]);
+      expect(await copy(given[2])).toMatchObject({ ownerId: c, tradeState: "FREE" });
+    }, 60_000);
+  });
 });

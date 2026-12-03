@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { RARITIES } from "@/lib/catalog/rarity";
@@ -207,4 +207,76 @@ describe.skipIf(!url)("échanges ouverts atomiques (base réelle)", () => {
     expect(await owned(owner, listed)).toBe(1);
     expect(await owned(bidder, wanted)).toBe(1);
   }, 60_000);
+
+  describe("cartes Prestige actives, dormantes et libérées", () => {
+    /** Carte Prestige (niveau 2, gardée une fois) dans l'état donné, ou gravée améliorée (toujours FREE). */
+    async function special(ownerId: string, cardId: string, kind: "ACTIVE" | "DORMANT" | "RELEASED" | "ENGRAVED") {
+      if (kind === "ENGRAVED") {
+        await prisma.cardPrinting.upsert({ where: { cardId_printing: { cardId, printing: 1 } }, create: { cardId, printing: 1, size: 999 }, update: {} });
+        return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 1, keptByOwner: 1, printing: 1, serial: randomInt(1, 1_000_000_000) } })).id;
+      }
+      return (await prisma.userCard.create({ data: { ownerId, cardId, heritage: 2, keptByOwner: 1, tradeState: kind } })).id;
+    }
+    const copy = (id: string) => prisma.userCard.findUniqueOrThrow({ where: { id }, select: { ownerId: true, status: true, keptByOwner: true, tradeState: true } });
+
+    it("une dormante ne s'annonce pas et ne se propose pas : rien n'est créé", async () => {
+      const [owner, bidder, other] = [await player(), await player(), await player()];
+      const [listed, wanted, extra] = cards;
+      const dormant = await special(owner, listed, "DORMANT");
+      await expect(createListingWith(prisma, { ownerId: owner, cardId: listed, userCardId: dormant, wantedCardIds: [wanted], rules })).rejects.toMatchObject({
+        code: "DORMANT",
+      });
+      // Sans désignation, il ne reste que des dormantes
+      await expect(createListingWith(prisma, { ownerId: owner, cardId: listed, wantedCardIds: [wanted], rules })).rejects.toMatchObject({ code: "DORMANT" });
+      expect(await prisma.tradeListing.count({ where: { ownerId: owner } })).toBe(0);
+
+      // Offre : la dormante désignée de l'offrant est refusée, l'annonce reste sans offre
+      await give(other, extra);
+      const { listingId } = await createListingWith(prisma, { ownerId: other, cardId: extra, wantedCardIds: [wanted], rules });
+      const bidderDormant = await special(bidder, wanted, "DORMANT");
+      await expect(makeOfferWith(prisma, { bidderId: bidder, listingId, cardId: wanted, userCardId: bidderDormant, rules })).rejects.toMatchObject({
+        code: "DORMANT",
+      });
+      await expect(makeOfferWith(prisma, { bidderId: bidder, listingId, cardId: wanted, rules })).rejects.toMatchObject({ code: "DORMANT" });
+      expect(await prisma.listingOffer.count({ where: { listingId } })).toBe(0);
+      expect(await copy(dormant)).toEqual({ ownerId: owner, status: "COLLECTION", keptByOwner: 1, tradeState: "DORMANT" });
+      expect(await copy(bidderDormant)).toEqual({ ownerId: bidder, status: "COLLECTION", keptByOwner: 1, tradeState: "DORMANT" });
+    }, 60_000);
+
+    it("une active annoncée et une libérée proposée arrivent dormantes ; une gravée reste libre", async () => {
+      const [owner, bidder] = [await player(), await player()];
+      const [listed, wanted, third] = cards;
+      const active = await special(owner, listed, "ACTIVE");
+      const released = await special(bidder, wanted, "RELEASED");
+      const { listingId } = await createListingWith(prisma, { ownerId: owner, cardId: listed, userCardId: active, wantedCardIds: [wanted], rules });
+      const { offerId } = await makeOfferWith(prisma, { bidderId: bidder, listingId, cardId: wanted, userCardId: released, rules });
+      expect(await acceptOfferWith(prisma, { userId: owner, offerId, allowedRarities: rules.allowedRarities })).toMatchObject({ ok: true });
+      expect(await copy(active)).toEqual({ ownerId: bidder, status: "COLLECTION", keptByOwner: 0, tradeState: "DORMANT" });
+      expect(await copy(released)).toEqual({ ownerId: owner, status: "COLLECTION", keptByOwner: 0, tradeState: "DORMANT" });
+
+      // Gravée contre ordinaire : la gravée reste libre des deux côtés
+      const [owner2, bidder2] = [await player(), await player()];
+      const engraved = await special(owner2, third, "ENGRAVED");
+      await give(bidder2, wanted);
+      const second = await createListingWith(prisma, { ownerId: owner2, cardId: third, userCardId: engraved, wantedCardIds: [wanted], rules });
+      expect(await copy(engraved)).toMatchObject({ tradeState: "FREE" });
+      const offer2 = await makeOfferWith(prisma, { bidderId: bidder2, listingId: second.listingId, cardId: wanted, rules });
+      expect(await acceptOfferWith(prisma, { userId: owner2, offerId: offer2.offerId, allowedRarities: rules.allowedRarities })).toMatchObject({ ok: true });
+      expect(await copy(engraved)).toEqual({ ownerId: bidder2, status: "COLLECTION", keptByOwner: 0, tradeState: "FREE" });
+    }, 60_000);
+
+    it("une active épinglée redevenue dormante : l'annonce échoue à l'acceptation, rien ne change de main", async () => {
+      const [owner, bidder] = [await player(), await player()];
+      const [listed, wanted] = cards;
+      const active = await special(owner, listed, "ACTIVE");
+      await give(bidder, wanted);
+      const { listingId } = await createListingWith(prisma, { ownerId: owner, cardId: listed, userCardId: active, wantedCardIds: [wanted], rules });
+      const { offerId } = await makeOfferWith(prisma, { bidderId: bidder, listingId, cardId: wanted, rules });
+      await prisma.userCard.update({ where: { id: active }, data: { tradeState: "DORMANT" } }); // ajustement de l'admin
+      expect(await acceptOfferWith(prisma, { userId: owner, offerId, allowedRarities: rules.allowedRarities })).toEqual({ ok: false, code: "CARD_GONE" });
+      expect((await prisma.tradeListing.findUniqueOrThrow({ where: { id: listingId }, select: { status: true } })).status).toBe("FAILED");
+      expect(await copy(active)).toEqual({ ownerId: owner, status: "COLLECTION", keptByOwner: 1, tradeState: "DORMANT" });
+      expect(await owned(bidder, wanted)).toBe(1);
+    }, 60_000);
+  });
 });

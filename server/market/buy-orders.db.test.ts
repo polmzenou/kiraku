@@ -295,4 +295,17 @@ describe.skipIf(!url)("avis de recherche atomiques (base réelle)", () => {
     expect(await alertOwnersWith(prisma, { orderId: cancelled.orderId, buyerId: other, cardId: own.id, price: 100 }, null, new Date())).toBe(0);
     expect(await prisma.notification.count({ where: { userId: late, type: "BUY_ORDER_WANTED" } })).toBe(0);
   });
+
+  it("carte Prestige : un avis ne prend ni une dormante ni une active, et rien ne bouge", async () => {
+    const buyer = await player();
+    const { orderId } = await order(buyer, 120);
+    for (const tradeState of ["DORMANT", "ACTIVE"] as const) {
+      const seller = await player();
+      const copy = await prisma.userCard.create({ data: { ownerId: seller, cardId, heritage: 2, keptByOwner: 1, tradeState }, select: { id: true } });
+      await expect(fillOrderWith(prisma, { sellerId: seller, orderId, expectedPrice: 120, now: new Date(), rules })).rejects.toMatchObject({ code: "SPECIAL_ONLY" });
+      expect(await prisma.userCard.findUniqueOrThrow({ where: { id: copy.id }, select: { ownerId: true, tradeState: true } })).toEqual({ ownerId: seller, tradeState });
+      expect(await balanceMatchesLedger(seller)).toBe(true);
+    }
+    expect((await prisma.buyOrder.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } })).status).toBe("OPEN");
+  });
 });
