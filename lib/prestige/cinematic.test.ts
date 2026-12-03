@@ -13,9 +13,10 @@ const booster: RebirthBoosterView = {
 };
 
 describe("cinematicBoxes", () => {
-  it("révèle tout, dans l'ordre : héritières, gravées, badges, Zeni, booster", () => {
-    expect(cinematicBoxes({ heirs: 20, printingsUnlocked: true, zeni: 12_000, booster }).map((b) => b.kind)).toEqual([
-      "heirs",
+  it("révèle tout, dans l'ordre : améliorations, sceaux, gravées, badges, Zeni, booster", () => {
+    expect(cinematicBoxes({ upgrades: 20, seals: 2, printingsUnlocked: true, zeni: 12_000, booster }).map((b) => b.kind)).toEqual([
+      "upgrades",
+      "seals",
       "printings",
       "cosmetics",
       "zeni",
@@ -24,17 +25,18 @@ describe("cinematicBoxes", () => {
   });
 
   it("tait les box sans objet", () => {
-    expect(cinematicBoxes({ heirs: 0, printingsUnlocked: false, zeni: 0, booster: null }).map((b) => b.kind)).toEqual(["cosmetics"]);
-    expect(cinematicBoxes({ heirs: 3, printingsUnlocked: false, zeni: 5, booster: { ...booster, count: 0 } }).map((b) => b.kind)).toEqual([
-      "heirs",
+    expect(cinematicBoxes({ upgrades: 0, seals: 0, printingsUnlocked: false, zeni: 0, booster: null }).map((b) => b.kind)).toEqual(["cosmetics"]);
+    expect(cinematicBoxes({ upgrades: 3, seals: 0, printingsUnlocked: false, zeni: 5, booster: { ...booster, count: 0 } }).map((b) => b.kind)).toEqual([
+      "upgrades",
       "cosmetics",
       "zeni",
     ]);
   });
 
-  it("porte le nombre d'héritières, les Zeni et le booster", () => {
-    const boxes = cinematicBoxes({ heirs: 7, printingsUnlocked: false, zeni: 900, booster });
-    expect(boxes).toContainEqual({ kind: "heirs", count: 7 });
+  it("porte le nombre d'améliorations, les sceaux, les Zeni et le booster", () => {
+    const boxes = cinematicBoxes({ upgrades: 7, seals: 2, printingsUnlocked: false, zeni: 900, booster });
+    expect(boxes).toContainEqual({ kind: "upgrades", count: 7 });
+    expect(boxes).toContainEqual({ kind: "seals", count: 2 });
     expect(boxes).toContainEqual({ kind: "zeni", zeni: 900 });
     expect(boxes).toContainEqual({ kind: "booster", booster });
   });

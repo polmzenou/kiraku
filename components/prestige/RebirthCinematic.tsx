@@ -11,7 +11,7 @@ import { useReducedFx } from "../motion/MotionPreference";
 import { useRitualFx } from "../opening/useRitualFx";
 import { Button } from "../ui/Button";
 import { ButtonLink } from "../ui/ButtonLink";
-import { departedByRarity, type RarityInfo } from "./RebirthFlow";
+import { departedByRarity, type RarityInfo } from "./rarities";
 // Poudre d'or (.pr-speck) et rotation des rayons (pr-spin) viennent de la feuille du profil
 import "./prestige.css";
 import "./prestige-rites.css";
@@ -36,15 +36,15 @@ const SPECKS = Array.from({ length: 18 }, (_, i) => {
 });
 
 /** Kanji des box (tous dans la police des sceaux, lib/seal-glyphs.ts). */
-const BOX_SEAL: Record<Exclude<CinematicBox["kind"], "booster">, string> = { heirs: "継", printings: "摺", cosmetics: "飾", zeni: "銭" };
+const BOX_SEAL: Record<Exclude<CinematicBox["kind"], "booster">, string> = { upgrades: "継", seals: "印", printings: "摺", cosmetics: "飾", zeni: "銭" };
 
 /**
- * Cinématique de renaissance, jouée après la transaction (tout est déjà décidé par le serveur). L'écran s'assombrit
- * jusqu'au noir ; les cartes recyclées, en silhouettes aux couleurs de leur rareté, deviennent des points de lumière
- * qui filent vers le centre et nourrissent un orbe ; il se tend puis éclate (flash, onde, éclat) ; au cœur, la plaque
- * kikkō en feuille d'or porte le nouveau chiffre romain, sur des rayons d'or qui tournent. Le titre s'écrit, le bloc
- * remonte et les box se révèlent une à une (héritières, gravées, badges, Zeni qui montent, booster offert). Un appui
- * passe la cinématique ; en mouvement réduit, l'état final s'affiche directement.
+ * Cinématique du passage, jouée après la transaction (tout est déjà décidé par le serveur). L'écran s'assombrit
+ * jusqu'au noir ; les cartes ordinaires recyclées, en silhouettes aux couleurs de leur rareté, deviennent des points
+ * de lumière qui filent vers le centre et nourrissent un orbe ; il se tend puis éclate (flash, onde, éclat) ; au cœur,
+ * la plaque kikkō en feuille d'or porte le nouveau chiffre romain, sur des rayons d'or qui tournent. Le titre s'écrit,
+ * le bloc remonte et les box se révèlent une à une (cartes améliorées, sceaux de libération, gravées, badges, Zeni qui
+ * montent, booster offert). Un appui passe la cinématique ; en mouvement réduit, l'état final s'affiche directement.
  */
 export function RebirthCinematic({
   result,
@@ -73,7 +73,7 @@ export function RebirthCinematic({
     () => lightParticles(departedByRarity(rarities, result.departed), MAX_PARTICLES, result.globalRank * 7919 + result.prestige),
     [rarities, result.departed, result.globalRank, result.prestige],
   );
-  const boxes = cinematicBoxes({ heirs: result.heirs.length, printingsUnlocked: result.printingsUnlocked, zeni: result.zeni, booster: result.booster });
+  const boxes = cinematicBoxes({ upgrades: result.upgrades.length, seals: result.seals, printingsUnlocked: result.printingsUnlocked, zeni: result.zeni, booster: result.booster });
 
   useEffect(() => {
     const el = root.current;
@@ -227,8 +227,10 @@ export function RebirthCinematic({
 
   const boxContent = (box: CinematicBox): ReactNode => {
     switch (box.kind) {
-      case "heirs":
-        return t("heirs", { count: box.count });
+      case "upgrades":
+        return t("upgrades", { count: box.count });
+      case "seals":
+        return t("seals", { count: box.count });
       case "printings":
         return t("printings");
       case "cosmetics":

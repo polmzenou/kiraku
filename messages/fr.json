@@ -5091,11 +5091,12 @@
       },
       "ritePreview": {
         "title": "Rites de renaissance",
-        "intro": "Joue la cinématique ou le rite d'encre avec un résultat factice : de vraies cartes pour les héritières, le booster du réglage. Rien n'est écrit en base.",
+        "intro": "Joue la cinématique ou le rite d'encre avec un résultat factice : de vraies cartes pour les cartes améliorées, le booster du réglage. Rien n'est écrit en base.",
         "current": "Joué aujourd'hui après une vraie renaissance : {style}. Le choix se fait dans « Rite et récompense de la renaissance », plus bas.",
         "prestige": "Prestige atteint",
         "zeni": "Zeni du recyclage",
-        "heirs": "Héritières",
+        "upgrades": "Cartes améliorées",
+        "seals": "Sceaux de libération",
         "printings": "Gravées débloquées",
         "booster": "Booster offert ({name})",
         "noBooster": "Le booster du réglage est introuvable ou scellé : aucune renaissance n'en crédite.",
@@ -9650,9 +9651,9 @@
     "metaTitle": "Prestige",
     "preview": "Aperçu de l'équipe : le prestige est coupé pour les joueurs (interrupteur dans /admin/prestige).",
     "hero": {
-      "title": "Renaître, et garder ce qui compte",
-      "subtitle": "Recycle ta collection, garde {slots} cartes héritières, et repars pour un nouveau cycle.",
-      "next": "Après la renaissance : prestige {level}."
+      "title": "Passer au prestige suivant, et garder ce qui compte",
+      "subtitle": "Recycle tes cartes ordinaires, améliore {slots} cartes Prestige et repars pour un nouveau cycle.",
+      "next": "Après le passage : prestige {level}."
     },
     "guest": {
       "title": "Le prestige est réservé aux comptes inscrits",
@@ -9664,7 +9665,7 @@
       "intro": "Possède assez de cartes de chaque rareté en exemplaire ordinaire : les cartes Prestige et les gravées ne comptent pas. Le trait marque le seuil.",
       "met": "✓",
       "missing": "−{count}",
-      "blockersTitle": "Avant de renaître",
+      "blockersTitle": "Avant ton passage",
       "see": "Voir",
       "blocker": {
         "AUCTION": "{count, plural, one {# carte est en vente : retire-la ou attends la fin de la vente.} other {# cartes sont en vente : retire-les ou attends la fin des ventes.}}",
@@ -9675,28 +9676,48 @@
         "OFFERS": "{count, plural, one {Tu as # offre en attente sur une annonce.} other {Tu as # offres en attente sur des annonces.}}",
         "TRADES": "{count, plural, one {Tu as # proposition d'échange en attente.} other {Tu as # propositions d'échange en attente.}}"
       },
-      "tooSoon": "Prochaine renaissance possible le {date}.",
+      "tooSoon": "Prochain passage possible le {date}.",
       "tooMany": "Tu as {count, number} exemplaires ordinaires : recycle d'abord tes doublons (au plus {max, number}).",
       "reached": "atteint",
       "toGo": "manque {count, number}",
       "gaugeLabel": "{name} : {owned, number} sur {required, number}"
     },
+    "cards": {
+      "title": "Tes cartes Prestige",
+      "intro": "Elles sont à toi pour toujours. Les actives se vendent et s'échangent ; les dormantes servent partout (combat, vitrine, expédition) mais ne se cèdent pas, sauf libérées par un sceau. Tu choisis tes actives à chaque passage.",
+      "active": "Actives",
+      "activeValue": "{count, number} / {slots, number}",
+      "dormant": "Dormantes",
+      "released": "Libérées",
+      "seals": "Sceaux de libération",
+      "seeDormant": "Voir mes cartes dormantes"
+    },
     "gains": {
-      "title": "Ce que l'évolution t'apporte",
+      "title": "Ce que le passage t'apporte",
       "roman": {
         "kanji": "位",
         "title": "Ton chiffre romain",
         "body": "en or sur ton avatar, partout dans le jeu."
       },
-      "heirs": {
+      "upgrades": {
         "kanji": "継",
-        "title": "Tes héritières",
-        "body": "que tu choisis, un pétale d'or de plus à chaque renaissance."
+        "title": "{slots} améliorations",
+        "body": "à chaque passage : une carte ordinaire devient carte Prestige, ou une carte Prestige monte d'un niveau, jusqu'au niveau {max}, avec un pétale d'or de plus sur sa fleur de cerisier."
+      },
+      "actives": {
+        "kanji": "活",
+        "title": "{slots} cartes Prestige actives",
+        "body": "choisies à chaque passage, à vendre et à échanger librement. Les autres dorment : utilisables partout, mais incessibles."
+      },
+      "seals": {
+        "kanji": "印",
+        "title": "{count, plural, one {# sceau de libération} other {# sceaux de libération}}",
+        "body": "à chaque passage : un sceau rend une carte dormante cessible pour de bon."
       },
       "engraved": {
         "kanji": "版",
         "title": "Les éditions gravées",
-        "body": "des Mythiques numérotées, réservées aux joueurs renés."
+        "body": "des Mythiques numérotées, réservées aux joueurs de prestige."
       },
       "cosmetics": {
         "kanji": "飾",
@@ -9706,7 +9727,7 @@
       "zeni": {
         "kanji": "銭",
         "title": "Des Zeni",
-        "body": "pour chaque carte recyclée."
+        "body": "pour chaque carte ordinaire recyclée."
       },
       "emaki": {
         "kanji": "巻",
@@ -9715,59 +9736,89 @@
       }
     },
     "leave": {
-      "title": "Ce que tu laisses",
+      "title": "Ce qui part, ce que tu gardes",
       "cards": {
         "kanji": "灰",
-        "title": "Toutes tes autres cartes",
-        "body": "sont recyclées. C'est définitif."
+        "title": "Tes cartes ordinaires",
+        "body": "non améliorées sont recyclées contre des Zeni. C'est définitif."
       },
       "keep": {
         "kanji": "守",
         "title": "Tu gardes",
-        "body": "ton solde, tes boosters, tes Encens, tes decks, ton classement, les fiches déjà découvertes du wiki, et tout ce que tu as débloqué : titres, cadres, couleurs de pseudo, badges et thèmes de vitrine."
+        "body": "toutes tes cartes Prestige et gravées, la progression de tes albums, ton solde, tes boosters, tes Encens, tes decks, ton classement, les fiches déjà découvertes du wiki, et tout ce que tu as débloqué : titres, cadres, couleurs de pseudo, badges et thèmes de vitrine."
       }
     },
     "flow": {
-      "start": "Choisir mes {slots} héritières",
+      "start": "Choisir mes {slots} améliorations",
       "locked": "Il te manque des cartes",
       "blocked": "Règle d'abord ce qui bloque",
-      "chooseTitle": "Tes héritières",
-      "chooseIntro": "Choisis jusqu'à {slots} cartes à garder. Un pétale de leur fleur de cerisier se dore, un de plus à chaque renaissance.",
       "count": "{count} / {slots}",
-      "specialTitle": "Tes exemplaires spéciaux",
-      "cardsTitle": "Tes cartes",
-      "noOrdinary": "Une carte grisée n'a chez toi que des exemplaires spéciaux : garde-les un par un plus haut.",
-      "keepDropped": "{count, plural, one {Une carte cochée n'a plus d'exemplaire ordinaire à garder : elle a été décochée.} other {# cartes cochées n'ont plus d'exemplaire ordinaire à garder : elles ont été décochées.}}",
-      "heirCopy": "Héritage {level}",
-      "engravedCopy": "Édition n° {serial}",
-      "engravedCopyOf": "<seal></seal>n° {serial} / {size}",
-      "pick": "Garder {name}",
       "cancel": "Annuler",
-      "next": "Voir le récapitulatif",
+      "back": "Retour",
       "loading": "Calcul…",
-      "recapTitle": "Récapitulatif",
-      "keptLabel": "Tu gardes",
-      "kept": "{count, plural, =0 {Aucune héritière} one {# héritière} other {# héritières}}",
-      "leavingLabel": "Recyclées",
-      "leaving": "{count, plural, one {# carte} other {# cartes}}",
-      "zeniLabel": "Tu reçois",
-      "zeni": "{zeni, number} Zeni",
-      "engravedTitle": "Gravées sacrifiées",
-      "engravedIntro": "Ces éditions numérotées partent avec le reste : leur numéro ne ressortira jamais. Coche chacune pour confirmer.",
-      "engravedConfirm": "Je sacrifie {name}, édition n° {serial}",
-      "engravedConfirmOf": "Je sacrifie {name}, édition <seal></seal>n° {serial} / {size}",
-      "heirsTitle": "Héritières non gardées",
-      "heirsIntro": "Ces exemplaires ont déjà traversé des renaissances. Tu ne les as pas choisis : ils partent avec le reste et leur héritage se perd. Coche chacun pour confirmer.",
-      "heirConfirm": "Je laisse partir {name}, héritage {level}",
-      "final": "La renaissance est définitive : les cartes recyclées ne reviennent pas.",
-      "hold": "Maintiens pour renaître",
-      "holdConfirm": "Appuie encore pour renaître",
-      "holding": "Renaissance…",
-      "holdHint": "Maintiens le bouton jusqu'à ce qu'il soit rempli : la renaissance est définitive.",
-      "previewOnly": "Aperçu : le prestige est coupé, la renaissance ne se lance pas d'ici.",
-      "back": "Modifier mes héritières",
-      "boosterLabel": "Offert",
-      "booster": "{count, plural, one {# booster {name}} other {# boosters {name}}}"
+      "dropped": "{count, plural, one {Une carte a été décochée.} other {# cartes ont été décochées.}}",
+      "level": "Niveau {level}",
+      "levelUp": "Niveau {before} → {after}",
+      "levelMax": "Niveau max",
+      "unavailable": "Indisponible",
+      "engravedCopy": "n° {serial}",
+      "engravedCopyOf": "<seal></seal>n° {serial} / {size}",
+      "state": {
+        "ACTIVE": "Active",
+        "DORMANT": "Dormante",
+        "NEW": "Nouvelle"
+      },
+      "upgrades": {
+        "title": "Tes améliorations",
+        "intro": "Choisis jusqu'à {slots} cartes. Une carte ordinaire devient carte Prestige (niveau 1) ; une carte Prestige ou gravée monte d'un niveau, jusqu'au niveau {max}. Améliorées ou non, toutes tes cartes Prestige et gravées restent à toi.",
+        "groups": {
+          "ACTIVE": "Tes cartes Prestige actives",
+          "DORMANT": "Tes cartes Prestige dormantes",
+          "RELEASED": "Tes cartes Prestige libérées",
+          "ENGRAVED": "Tes gravées"
+        },
+        "cardsTitle": "Tes cartes ordinaires",
+        "cardsIntro": "Une carte cochée devient carte Prestige avec son plus ancien exemplaire ordinaire. Une carte grisée n'en a pas.",
+        "pick": "Améliorer {name}",
+        "next": "Choisir mes actives"
+      },
+      "actives": {
+        "title": "Tes cartes actives",
+        "intro": "Choisis jusqu'à {slots} cartes Prestige actives : elles se vendent et s'échangent librement. Les autres dorment jusqu'au prochain passage : utilisables partout (combat, vitrine, expédition), mais incessibles. Ce choix ne change plus d'ici là.",
+        "newTitle": "Tes nouvelles cartes Prestige",
+        "currentTitle": "Tes cartes Prestige",
+        "released": "{count, plural, one {Ta carte libérée reste cessible sans prendre de place.} other {Tes # cartes libérées restent cessibles sans prendre de place.}}",
+        "empty": "Tu n'as aucune carte Prestige à rendre active : améliore d'abord une carte ordinaire.",
+        "pick": "Rendre {name} active",
+        "next": "Voir le récapitulatif"
+      },
+      "recap": {
+        "title": "Récapitulatif",
+        "upgradedLabel": "Améliorées",
+        "upgraded": "{count, plural, =0 {Aucune} one {# carte} other {# cartes}}",
+        "activesLabel": "Actives",
+        "actives": "{count} / {slots}",
+        "dormantLabel": "Dormantes",
+        "releasedLabel": "Libérées",
+        "leavingLabel": "Recyclées",
+        "cardsCount": "{count, plural, =0 {Aucune} one {# carte} other {{count, number} cartes}}",
+        "sealsLabel": "Sceaux de libération",
+        "seals": "+{count, number}",
+        "zeniLabel": "Tu reçois",
+        "zeni": "{zeni, number} Zeni",
+        "boosterLabel": "Offert",
+        "booster": "{count, plural, one {# booster {name}} other {# boosters {name}}}",
+        "upgradesList": "Le détail des améliorations",
+        "activesList": "Tes actives après le passage",
+        "engraved": "gravée",
+        "final": "Le passage est définitif : les cartes ordinaires recyclées ne reviennent pas. Toutes tes cartes Prestige et gravées restent à toi.",
+        "hold": "Maintiens pour lancer le passage",
+        "holdConfirm": "Appuie encore pour lancer le passage",
+        "holding": "Passage en cours…",
+        "holdHint": "Maintiens le bouton jusqu'à ce qu'il soit rempli : le passage est définitif.",
+        "previewOnly": "Aperçu : le prestige est coupé, le passage ne se lance pas d'ici.",
+        "back": "Modifier mes choix"
+      }
     },
     "errors": {
       "NO_SESSION": "Ta session a expiré : reconnecte-toi.",
@@ -9778,26 +9829,28 @@
       "GUEST": "Le prestige est réservé aux comptes inscrits.",
       "BANNED": "Ton compte est suspendu.",
       "FROZEN": "Ton compte est en cours de suppression.",
-      "STALE": "Ta collection a changé : vérifie le récapitulatif avant de confirmer.",
-      "TOO_SOON": "Ta prochaine renaissance n'est pas encore possible.",
+      "STALE": "Ta collection a changé : vérifie ton choix avant de confirmer.",
+      "TOO_SOON": "Ton prochain passage n'est pas encore possible.",
       "BUSY": "Une carte est encore en jeu ailleurs (vente, combat, expédition, casino ou échange).",
-      "TOO_MANY": "Recycle d'abord tes doublons : ta collection est trop grande pour renaître d'un coup.",
+      "TOO_MANY": "Recycle d'abord tes doublons : tu as trop de cartes ordinaires pour passer d'un coup.",
       "NOT_ELIGIBLE": "Il te manque encore des cartes dans au moins une rareté.",
-      "KEEP_INVALID": "Une héritière choisie n'est plus disponible : choisis-les à nouveau.",
+      "UPGRADE_INVALID": "Une amélioration n'est plus possible (carte cédée, plus d'exemplaire ordinaire ou niveau maximum atteint) : vérifie ton choix.",
+      "ACTIVE_INVALID": "Une carte choisie active ne peut pas l'être (libérée, gravée ou pas améliorée) : vérifie ton choix.",
       "UNAVAILABLE": "Action impossible pour le moment. Réessaie."
     },
     "rite": {
-      "label": "Rite de renaissance",
+      "label": "Rite du passage",
       "skip": "Passer",
       "firstCycle": "Premier cycle",
       "level": "Prestige {level}",
-      "heirs": "{count, plural, =0 {Aucune héritière} one {Ton héritière} other {Tes # héritières}}",
-      "gone": "{count, plural, one {Recyclée : # carte} other {Recyclées : {count, number} cartes}}",
+      "upgrades": "{count, plural, =0 {Aucune carte améliorée} one {Ta carte améliorée} other {Tes # cartes améliorées}}",
+      "gone": "{count, plural, one {Recyclée : # carte ordinaire} other {Recyclées : {count, number} cartes ordinaires}}",
       "zeni": "Zeni",
       "cycle": "Cycle {roman}",
-      "rank": "{rank, select, 1 {1re} other {{rank}ᵉ}} renaissance de Kiraku",
+      "rank": "{rank, select, 1 {1er} other {{rank}ᵉ}} passage de prestige sur Kiraku",
       "done": "Te voilà au prestige {roman}",
-      "doneText": "Un nouveau cycle commence, avec tes héritières.",
+      "doneText": "Un nouveau cycle commence, avec toutes tes cartes Prestige.",
+      "seals": "{count, plural, one {+# sceau de libération} other {+# sceaux de libération}}",
       "profile": "Voir mon profil",
       "booster": "{count, plural, one {Un booster {name} t'attend} other {# boosters {name} t'attendent}}",
       "openBooster": "Ouvrir mon booster",
@@ -9812,11 +9865,11 @@
     "emakis": {
       "title": "Rouleaux des cycles",
       "cycle": "Cycle {roman}",
-      "rankLabel": "Rang de la renaissance",
-      "rank": "{rank, select, 1 {1re} other {{rank}ᵉ}} renaissance de Kiraku",
+      "rankLabel": "Rang du passage",
+      "rank": "{rank, select, 1 {1er} other {{rank}ᵉ}} passage de prestige sur Kiraku",
       "zeni": "Zeni reçus",
       "cards": "Cartes distinctes",
-      "heirs": "{count, plural, one {# héritière} other {# héritières}}"
+      "upgrades": "{count, plural, one {# carte améliorée} other {# cartes améliorées}}"
     },
     "sanctuary": {
       "title": "Sanctuaire",
@@ -9859,11 +9912,12 @@
       }
     },
     "cinematic": {
-      "label": "Cinématique de renaissance",
+      "label": "Cinématique du passage",
       "skip": "Passer",
       "title": "{agreement, select, FEM {Tu es passée} other {Tu es passé}} Prestige {roman} !",
-      "rank": "{rank, select, 1 {1re} other {{rank}ᵉ}} renaissance de Kiraku",
-      "heirs": "{count, plural, one {Retrouve ta carte prestige !} other {Retrouve tes # cartes prestige !}}",
+      "rank": "{rank, select, 1 {1er} other {{rank}ᵉ}} passage de prestige sur Kiraku",
+      "upgrades": "{count, plural, one {Ta carte améliorée t'attend !} other {Tes # cartes améliorées t'attendent !}}",
+      "seals": "{count, plural, one {+# sceau de libération pour réveiller une carte dormante} other {+# sceaux de libération pour réveiller tes cartes dormantes}}",
       "printings": "Découvre les cartes gravées !",
       "cosmetics": "De nouveaux badges et titres pour ton profil !",
       "zeni": "+<num>{zeni}</num> Zeni récupérés grâce au recyclage",

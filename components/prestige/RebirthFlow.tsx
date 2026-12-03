@@ -3,70 +3,68 @@
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
+import type { CardView } from "@/lib/boosters/view";
 import type { CollectionItem } from "@/lib/collection/view";
+import { activePreselection } from "@/lib/prestige/passage";
 import type { FrameStyle } from "@/lib/profile/frames";
 import { previewRebirthAction, rebirthAction, type PrestigeActionError, type RebirthPreviewView, type RebirthResultView } from "@/server/actions/prestige";
-import type { SpecialCopyView } from "@/server/prestige/queries";
-import { CardPickGrid } from "../collection/CardPickGrid";
-import { Fuda } from "../fuda/Fuda";
+import type { PrestigeCopyView } from "@/server/prestige/queries";
 import { useReducedFx } from "../motion/MotionPreference";
 import { useRefreshOnReturn } from "../realtime/refresh-on-return";
 import { Button } from "../ui/Button";
-import { HoldButton } from "../ui/HoldButton";
+import { PassageActives } from "./PassageActives";
+import { PassageRecap } from "./PassageRecap";
+import { PassageUpgrades } from "./PassageUpgrades";
+import type { RarityInfo } from "./rarities";
 import { RiteDialog } from "./RiteDialog";
 
-// Rites chargés à la demande : ils ne pèsent rien tant que le joueur ne renaît pas
+export { departedByRarity, type RarityInfo } from "./rarities";
+
+// Rites chargés à la demande : ils ne pèsent rien tant que le joueur ne passe pas
 const RebirthRite = dynamic(() => import("./RebirthRite").then((m) => m.RebirthRite), { ssr: false });
 const RebirthCinematic = dynamic(() => import("./RebirthCinematic").then((m) => m.RebirthCinematic), { ssr: false });
 
-/** Rite joué après la renaissance (prestige.riteStyle) : bain d'encre ou cinématique de lumière. */
+/** Rite joué après le passage (prestige.riteStyle) : bain d'encre ou cinématique de lumière. */
 export type RiteStyle = "INK" | "CINEMATIC";
 
-/** Rareté telle que l'affichent les jauges et le rite. */
-export type RarityInfo = { key: string; seal: string; name: string; color: string };
+type Step = "intro" | "upgrades" | "actives" | "recap" | "rite";
 
-/** Cartes parties, par rareté et dans l'ordre du registre (récapitulatif et piles du rite) ; les raretés vides ne comptent pas. */
-export function departedByRarity(rarities: readonly RarityInfo[], departed: readonly { rarity: string; count: number }[]) {
-  return rarities
-    .map((r) => ({ ...r, count: departed.filter((d) => d.rarity === r.key).reduce((sum, d) => sum + d.count, 0) }))
-    .filter((r) => r.count > 0);
+type Refusal = Extract<Awaited<ReturnType<typeof previewRebirthAction>>, { ok: false }>;
+
+/** Coche ou décoche un id, dans la limite des places (`room`). */
+function toggled(prev: ReadonlySet<string>, id: string, room: boolean): Set<string> {
+  const next = new Set(prev);
+  if (next.has(id)) next.delete(id);
+  else if (room) next.add(id);
+  return next;
 }
 
-type Step = "intro" | "choose" | "recap" | "rite";
-
-/** Sceau du tirage d'une gravée, à côté de son numéro (un deuxième tirage redonne les mêmes numéros). */
-function sealTag(seal: string | null | undefined) {
-  return function SealTag() {
-    return seal ? (
-      <span lang="ja" className="font-seal">
-        {seal}{" "}
-      </span>
-    ) : null;
-  };
-}
+const without = (prev: ReadonlySet<string>, gone: ReadonlySet<string>) => new Set([...prev].filter((id) => !gone.has(id)));
 
 /**
- * Parcours de la renaissance : choix des héritières (exemplaires spéciaux d'abord, puis n'importe quelles cartes),
- * récapitulatif calculé par le serveur (ce qui part, les Zeni, les gravées et les héritières non gardées à confirmer
- * une à une), confirmation maintenue, puis le rite 転生. Le serveur relit tout sous verrou : ce que voit le joueur
- * n'est qu'une proposition.
+ * Parcours du passage : les améliorations (cartes Prestige et gravées d'abord, puis n'importe quelle carte ordinaire),
+ * les cartes Prestige actives (actuelles et nouvelles), le récapitulatif calculé par le serveur, la confirmation
+ * maintenue, puis le rite 転生. Le serveur relit tout sous verrou : ce que voit le joueur n'est qu'une proposition, et
+ * un choix refusé décoche ce qui n'est plus possible et ramène à son étape.
  */
 export function RebirthFlow({
   reason,
   prestige,
-  slots,
-  special,
+  rules,
+  copies,
   rarities,
   player,
   riteStyle,
   live,
 }: {
-  /** Pourquoi le joueur ne peut pas encore renaître (seuils ou blocages) ; null : il peut. */
+  /** Pourquoi le joueur ne peut pas encore passer (seuils ou blocages) ; null : il peut. */
   reason: "locked" | "blocked" | null;
   prestige: number;
-  slots: number;
-  special: SpecialCopyView[];
+  /** Places du passage et niveau maximum (prestige.upgradeSlots, prestige.activeSlots, prestige.heritageMax). */
+  rules: { upgradeSlots: number; activeSlots: number; heritageMax: number };
+  /** Cartes Prestige et gravées du joueur (vide tant qu'il ne peut pas passer). */
+  copies: PrestigeCopyView[];
   rarities: RarityInfo[];
   player: { username: string; image: string | null; frame: FrameStyle | null; agreement: "MASC" | "FEM" };
   riteStyle: RiteStyle;
@@ -80,13 +78,17 @@ export function RebirthFlow({
   const router = useRouter();
   const reduced = useReducedFx();
   const [step, setStep] = useState<Step>("intro");
-  const [copyIds, setCopyIds] = useState<Set<string>>(() => new Set());
-  const [cards, setCards] = useState<Set<string>>(() => new Set());
+  const [upgradeCopies, setUpgradeCopies] = useState<Set<string>>(() => new Set());
+  // Cartes cochées à l'amélioration, avec leur vue : l'étape des actives les montre en nouvelles cartes Prestige
+  const [upgradeCards, setUpgradeCards] = useState<Map<string, CardView>>(() => new Map());
+  const [activeCopies, setActiveCopies] = useState<Set<string>>(() => new Set());
+  const [activeCards, setActiveCards] = useState<Set<string>>(() => new Set());
+  // Actives retouchées par le joueur : elles ne sont plus reproposées d'office en revenant sur leur étape
+  const [activesTouched, setActivesTouched] = useState(false);
   const [preview, setPreview] = useState<RebirthPreviewView | null>(null);
-  const [sacrificed, setSacrificed] = useState<Set<string>>(() => new Set());
   const [result, setResult] = useState<RebirthResultView | null>(null);
   const [error, setError] = useState<PrestigeActionError | "UNAVAILABLE" | null>(null);
-  // Cartes décochées par le serveur (plus d'exemplaire ordinaire à garder)
+  // Cartes et exemplaires décochés par le serveur (plus possibles)
   const [dropped, setDropped] = useState(0);
   const [pending, startTransition] = useTransition();
   // Page laissée ouverte (onglet oublié, téléphone en veille) : seuils et blocages relus au retour du joueur, tant
@@ -94,39 +96,75 @@ export function RebirthFlow({
   useRefreshOnReturn(step === "intro");
 
   const ready = reason === null;
-  const kept = copyIds.size + cards.size;
-  const full = kept >= slots;
-  const keep = { keepCopyIds: [...copyIds], keepCardIds: [...cards] };
+  const upgradesFull = upgradeCopies.size + upgradeCards.size >= rules.upgradeSlots;
+  const activesFull = activeCopies.size + activeCards.size >= rules.activeSlots;
+  const withActives = rules.activeSlots > 0;
+  const selection = { upgradeCopyIds: [...upgradeCopies], upgradeCardIds: [...upgradeCards.keys()], activeCopyIds: [...activeCopies], activeCardIds: [...activeCards] };
+  // Cartes Prestige qui peuvent être actives : actives ou dormantes aujourd'hui, en collection (libérées et gravées non)
+  const candidates = copies.filter((c) => c.printing === null && c.status === "COLLECTION" && (c.tradeState === "ACTIVE" || c.tradeState === "DORMANT"));
 
-  // Coche ou décoche une héritière (exemplaire désigné ou carte), dans la limite des places
-  const toggle = (set: typeof setCards, id: string) =>
-    set((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else if (!full) next.add(id);
+  const go = (next: Step) => {
+    setError(null);
+    setDropped(0);
+    setStep(next);
+  };
+
+  const toggleUpgradeCard = (card: CollectionItem) =>
+    setUpgradeCards((prev) => {
+      const next = new Map(prev);
+      if (next.has(card.cardId)) next.delete(card.cardId);
+      else if (!upgradesFull) next.set(card.cardId, card);
       return next;
     });
-  const toggleCopy = (id: string) => toggle(setCopyIds, id);
-  const toggleCard = (card: CollectionItem) => toggle(setCards, card.cardId);
+  const toggleActive = (set: typeof setActiveCopies, id: string) => {
+    setActivesTouched(true);
+    set((prev) => toggled(prev, id, !activesFull));
+  };
+
+  // Arrivée sur les actives : proposées d'office (actives actuelles, puis nouvelles cartes Prestige) tant que le joueur
+  // n'y a pas touché ; sinon, seules les cartes décochées à l'amélioration en sortent
+  const openActives = () => {
+    if (activesTouched) setActiveCards((prev) => new Set([...prev].filter((id) => upgradeCards.has(id))));
+    else {
+      const pre = activePreselection(
+        candidates.filter((c) => c.tradeState === "ACTIVE").map((c) => c.userCardId),
+        [...upgradeCards.keys()],
+        rules.activeSlots,
+      );
+      setActiveCopies(new Set(pre.copyIds));
+      setActiveCards(new Set(pre.cardIds));
+    }
+    go("actives");
+  };
+
+  // Choix refusé par le serveur : ce qui n'est plus possible est décoché, et le joueur revient à l'étape concernée
+  const refused = (res: Refusal) => {
+    setError(res.error);
+    const cards = new Set(res.cardIds ?? []);
+    const copyIds = new Set(res.copyIds ?? []);
+    setDropped(cards.size + copyIds.size);
+    if (res.error === "UPGRADE_INVALID") {
+      setUpgradeCopies((prev) => without(prev, copyIds));
+      setUpgradeCards((prev) => new Map([...prev].filter(([id]) => !cards.has(id))));
+      // Une carte qui ne devient plus Prestige ne peut plus être active par sa carte
+      setActiveCards((prev) => without(prev, cards));
+      setStep("upgrades");
+    } else if (res.error === "ACTIVE_INVALID") {
+      setActiveCopies((prev) => without(prev, copyIds));
+      setActiveCards((prev) => without(prev, cards));
+      setActivesTouched(true);
+      setStep(withActives ? "actives" : "upgrades");
+    }
+  };
 
   const openRecap = () =>
     startTransition(async () => {
       setError(null);
       setDropped(0);
       try {
-        const res = await previewRebirthAction(keep);
-        if (!res.ok) {
-          // Cartes cochées sans exemplaire ordinaire : décochées, le joueur voit lesquelles manquent à sa sélection
-          if (res.error === "KEEP_INVALID" && res.cardIds?.length) {
-            const gone = new Set(res.cardIds);
-            setCards((prev) => new Set([...prev].filter((id) => !gone.has(id))));
-            setDropped(gone.size);
-            return;
-          }
-          return setError(res.error);
-        }
+        const res = await previewRebirthAction(selection);
+        if (!res.ok) return refused(res);
         setPreview(res.preview);
-        setSacrificed(new Set());
         setStep("recap");
       } catch {
         // Coupure réseau ou erreur du serveur : rien n'a été écrit, on peut réessayer
@@ -138,23 +176,19 @@ export function RebirthFlow({
     startTransition(async () => {
       if (!preview) return;
       setError(null);
+      setDropped(0);
       try {
-        const res = await rebirthAction({
-          ...keep,
-          expectedPrestige: prestige,
-          expectedZeni: preview.zeni,
-          sacrificedEngraved: preview.engraved.map((e) => e.id),
-          sacrificedHeirs: preview.heirs.map((h) => h.id),
-        });
+        const res = await rebirthAction({ ...selection, expectedPrestige: prestige, expectedZeni: preview.zeni, expectedLeaving: preview.leaving });
         if (!res.ok) {
-          setError(res.error);
-          if (res.error === "STALE") setStep("choose");
+          refused(res);
+          // Collection changée depuis le récapitulatif : le joueur revoit son choix
+          if (res.error === "STALE") setStep("upgrades");
           return;
         }
         setResult(res.result);
         setStep("rite");
       } catch {
-        // La renaissance a pu passer avant la coupure : la page est relue (prestige, collection), retour au début
+        // Le passage a pu se faire avant la coupure : la page est relue (prestige, collection), retour au début
         setError("UNAVAILABLE");
         setStep("intro");
         router.refresh();
@@ -179,206 +213,83 @@ export function RebirthFlow({
     );
   }
 
-  const errorLine = error && (
-    <p role="alert" className="text-sm font-bold text-shu">
-      {tErr.has(error) ? tErr(error) : tErr("UNAVAILABLE")}
-    </p>
+  const feedback = (
+    <>
+      {dropped > 0 && (
+        <p role="status" className="text-sm font-bold text-shu">
+          {t("dropped", { count: dropped })}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-bold text-shu">
+          {tErr.has(error) ? tErr(error) : tErr("UNAVAILABLE")}
+        </p>
+      )}
+    </>
   );
 
   if (step === "intro") {
     return (
       <section className="sticky bottom-[calc(var(--mobile-nav-height)+0.5rem)] z-10 flex flex-col gap-2">
-        {errorLine}
-        <Button type="button" variant="primary" className="min-h-14 w-full" disabled={!ready} onClick={() => setStep("choose")}>
-          {ready ? t("start", { slots }) : reason === "blocked" ? t("blocked") : t("locked")}
+        {feedback}
+        <Button type="button" variant="primary" className="min-h-14 w-full" disabled={!ready} onClick={() => go("upgrades")}>
+          {ready ? t("start", { slots: rules.upgradeSlots }) : reason === "blocked" ? t("blocked") : t("locked")}
         </Button>
       </section>
     );
   }
 
-  if (step === "choose") {
+  if (step === "upgrades") {
     return (
-      <section className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-title text-lg font-extrabold">{t("chooseTitle")}</h2>
-          <output aria-live="polite" className={`font-bold tabular-nums ${full ? "text-kin" : "text-text-muted"}`}>
-            {t("count", { count: kept, slots })}
-          </output>
-        </div>
-        <p className="text-sm text-text-muted">{t("chooseIntro", { slots })}</p>
-        {special.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <h3 className="font-bold">{t("specialTitle")}</h3>
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-              {special.map((s) => {
-                const on = copyIds.has(s.userCardId);
-                return (
-                  <li key={s.userCardId}>
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      disabled={!on && full}
-                      onClick={() => toggleCopy(s.userCardId)}
-                      className="flex w-full flex-col gap-1 rounded-card p-1 text-left text-xs aria-pressed:ring-2 aria-pressed:ring-kin disabled:opacity-40"
-                    >
-                      <Fuda card={{ ...s.card, copy: s.copy ?? { heritage: s.heritage } }} size="sm" still describeImage />
-                      <span className="truncate font-bold">{s.card.name}</span>
-                      <span className="text-kin">
-                        {s.printing === null
-                          ? t("heirCopy", { level: s.heritage })
-                          : s.copy?.size != null
-                            ? t.rich("engravedCopyOf", { serial: s.serial ?? 0, size: s.copy.size, seal: sealTag(s.copy.seal) })
-                            : t("engravedCopy", { serial: s.serial ?? 0 })}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-        <div className="flex flex-col gap-2">
-          <h3 className="font-bold">{t("cardsTitle")}</h3>
-          {/* Une carte cochée garde son plus ancien exemplaire ordinaire : sans ordinaire, on garde le spécial ci-dessus */}
-          {special.length > 0 && <p className="text-xs text-text-muted">{t("noOrdinary")}</p>}
-          <CardPickGrid
-            selected={cards}
-            onPick={toggleCard}
-            pickLabel={(name) => t("pick", { name })}
-            unavailable={(card) => (full && !cards.has(card.cardId)) || (card.ordinary === 0 && !cards.has(card.cardId))}
-          />
-        </div>
-        {dropped > 0 && (
-          <p role="alert" className="text-sm font-bold text-shu">
-            {t("keepDropped", { count: dropped })}
-          </p>
-        )}
-        {errorLine}
-        <div className="sticky bottom-[calc(var(--mobile-nav-height)+0.5rem)] z-10 grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setDropped(0);
-              setStep("intro");
-            }}
-            disabled={pending}
-          >
-            {t("cancel")}
-          </Button>
-          <Button type="button" variant="primary" onClick={openRecap} disabled={pending}>
-            {pending ? t("loading") : t("next")}
-          </Button>
-        </div>
-      </section>
+      <PassageUpgrades
+        copies={copies}
+        slots={rules.upgradeSlots}
+        heritageMax={rules.heritageMax}
+        selectedCopies={upgradeCopies}
+        selectedCards={new Set(upgradeCards.keys())}
+        onToggleCopy={(id) => setUpgradeCopies((prev) => toggled(prev, id, !upgradesFull))}
+        onToggleCard={toggleUpgradeCard}
+        feedback={feedback}
+        pending={pending}
+        // Aucune place d'active réglée : tout dort, l'étape des actives n'a rien à proposer
+        nextLabel={withActives ? t("upgrades.next") : t("actives.next")}
+        onCancel={() => go("intro")}
+        onNext={withActives ? openActives : openRecap}
+      />
     );
   }
 
-  // Récapitulatif
-  const p = preview!;
-  const byRarity = departedByRarity(rarities, p.departed);
-  const confirmed = p.engraved.every((e) => sacrificed.has(e.id)) && p.heirs.every((h) => sacrificed.has(h.id));
-  // Case à cocher d'un exemplaire sacrifié (gravée ou héritière non gardée)
-  const sacrifice = (copyId: string, label: ReactNode) => (
-    <li key={copyId}>
-      <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input
-          type="checkbox"
-          className="size-5 accent-shu-btn"
-          checked={sacrificed.has(copyId)}
-          onChange={(ev) =>
-            setSacrificed((prev) => {
-              const next = new Set(prev);
-              if (ev.target.checked) next.add(copyId);
-              else next.delete(copyId);
-              return next;
-            })
-          }
-        />
-        <span>{label}</span>
-      </label>
-    </li>
-  );
+  if (step === "actives") {
+    return (
+      <PassageActives
+        current={candidates}
+        promoted={[...upgradeCards.values()]}
+        upgradedCopies={upgradeCopies}
+        released={copies.filter((c) => c.printing === null && c.tradeState === "RELEASED").length}
+        slots={rules.activeSlots}
+        selectedCopies={activeCopies}
+        selectedCards={activeCards}
+        onToggleCopy={(id) => toggleActive(setActiveCopies, id)}
+        onToggleCard={(id) => toggleActive(setActiveCards, id)}
+        feedback={feedback}
+        pending={pending}
+        onBack={() => go("upgrades")}
+        onNext={openRecap}
+      />
+    );
+  }
+
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-title text-lg font-extrabold">{t("recapTitle")}</h2>
-      <dl className="grid grid-cols-2 gap-2">
-        <div className="flex flex-col gap-0.5 lacquer rounded-card p-3">
-          <dt className="text-xs text-text-muted">{t("keptLabel")}</dt>
-          <dd className="text-lg font-bold tabular-nums">{t("kept", { count: kept })}</dd>
-        </div>
-        <div className="flex flex-col gap-0.5 lacquer rounded-card p-3">
-          <dt className="text-xs text-text-muted">{t("leavingLabel")}</dt>
-          <dd className="text-lg font-bold tabular-nums">{t("leaving", { count: p.leaving })}</dd>
-        </div>
-        <div className="col-span-2 flex flex-col gap-0.5 lacquer rounded-card border-kin/45 p-3">
-          <dt className="text-xs text-text-muted">{t("zeniLabel")}</dt>
-          <dd className="text-lg font-bold tabular-nums text-kin">{t("zeni", { zeni: p.zeni })}</dd>
-        </div>
-        {p.booster && (
-          <div className="col-span-2 flex flex-col gap-0.5 lacquer rounded-card border-kin/45 p-3">
-            <dt className="text-xs text-text-muted">{t("boosterLabel")}</dt>
-            <dd className="text-lg font-bold text-kin">{t("booster", { count: p.booster.count, name: p.booster.name })}</dd>
-          </div>
-        )}
-      </dl>
-      {byRarity.length > 0 && (
-        <ul className="flex flex-wrap gap-2 text-xs">
-          {byRarity.map((r) => (
-            <li key={r.key} className="inline-flex items-center gap-1.5 rounded-pill border border-border px-2.5 py-1 tabular-nums">
-              <span aria-hidden="true" lang="ja" className="font-seal" style={{ color: r.color }}>
-                {r.seal}
-              </span>
-              {r.name} · {r.count}
-            </li>
-          ))}
-        </ul>
-      )}
-      {p.engraved.length > 0 && (
-        <div className="flex flex-col gap-2 lacquer rounded-card border-shu/50 p-4">
-          <h3 className="font-bold text-shu">{t("engravedTitle")}</h3>
-          <p className="text-sm text-text-muted">{t("engravedIntro")}</p>
-          <ul className="flex flex-col gap-1">
-            {p.engraved.map((e) =>
-              sacrifice(
-                e.id,
-                e.size !== null
-                  ? t.rich("engravedConfirmOf", { name: e.card.name, serial: e.serial, size: e.size, seal: sealTag(e.seal) })
-                  : t("engravedConfirm", { name: e.card.name, serial: e.serial }),
-              ),
-            )}
-          </ul>
-        </div>
-      )}
-      {p.heirs.length > 0 && (
-        <div className="flex flex-col gap-2 lacquer rounded-card border-kin/50 p-4">
-          <h3 className="font-bold text-kin">{t("heirsTitle")}</h3>
-          <p className="text-sm text-text-muted">{t("heirsIntro")}</p>
-          <ul className="flex flex-col gap-1">{p.heirs.map((h) => sacrifice(h.id, t("heirConfirm", { name: h.card.name, level: h.heritage })))}</ul>
-        </div>
-      )}
-      <p className="text-sm text-text-muted">{t("final")}</p>
-      {errorLine}
-      <div className="sticky bottom-[calc(var(--mobile-nav-height)+0.5rem)] z-10 flex flex-col gap-2">
-        {live ? (
-          <HoldButton
-            label={t("hold")}
-            kanji="転生"
-            pendingLabel={t("holding")}
-            confirmLabel={t("holdConfirm")}
-            hint={t("holdHint")}
-            disabled={!confirmed}
-            pending={pending}
-            reduced={reduced}
-            onHold={rebirth}
-          />
-        ) : (
-          <p className="lacquer rounded-card border-ai/50 p-3 text-sm text-ai">{t("previewOnly")}</p>
-        )}
-        <Button type="button" onClick={() => setStep("choose")} disabled={pending}>
-          {t("back")}
-        </Button>
-      </div>
-    </section>
+    <PassageRecap
+      preview={preview!}
+      activeSlots={rules.activeSlots}
+      rarities={rarities}
+      live={live}
+      pending={pending}
+      reduced={reduced}
+      feedback={feedback}
+      onHold={rebirth}
+      onBack={() => go(withActives ? "actives" : "upgrades")}
+    />
   );
 }

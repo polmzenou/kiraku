@@ -8,10 +8,10 @@ import { HeirProcession } from "./HeirProcession";
 import "./prestige.css";
 
 /**
- * Rouleaux des cycles sur le profil : un emaki par renaissance, couvert de brocart (une couleur par cycle, à tour de
- * rôle) et posé sur une étagère, son titre 巻之三 sur l'étiquette. Il se déroule au toucher (élément details natif) : la
- * baguette glisse et découvre le papier, avec la date, le rang global, les Zeni, les cartes, puis les héritières en
- * procession qui défile seule et se fait glisser, comme « Gros tirages ».
+ * Rouleaux des cycles sur le profil : un emaki par passage, couvert de brocart (une couleur par cycle, à tour de rôle)
+ * et posé sur une étagère, son titre 巻之三 sur l'étiquette. Il se déroule au toucher (élément details natif) : la
+ * baguette glisse et découvre le papier, avec la date, le rang global, les Zeni, les cartes, puis les cartes améliorées
+ * à ce passage en procession qui défile seule et se fait glisser, comme « Gros tirages ».
  */
 export async function PrestigeEmakis({ userId, locale }: { userId: string; locale: string }) {
   const emakis = await getEmakis(userId, locale);
@@ -63,8 +63,8 @@ export async function PrestigeEmakis({ userId, locale }: { userId: string; local
                   </div>
                   {e.heirs.length > 0 && (
                     <>
-                      <p className="text-xs font-bold tracking-widest text-[#5b544a] uppercase">{t("heirs", { count: e.heirs.length })}</p>
-                      <HeirProcession heirs={e.heirs} label={t("heirs", { count: e.heirs.length })} />
+                      <p className="text-xs font-bold tracking-widest text-[#5b544a] uppercase">{t("upgrades", { count: e.heirs.length })}</p>
+                      <HeirProcession heirs={e.heirs} label={t("upgrades", { count: e.heirs.length })} />
                     </>
                   )}
                 </div>

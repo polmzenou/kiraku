@@ -1,9 +1,9 @@
 import type { BoosterShape, BoosterTheme } from "../boosters/types";
 
-// Cinématique de renaissance (components/prestige/RebirthCinematic.tsx) : ce qu'elle révèle et ses particules de
+// Cinématique du passage (components/prestige/RebirthCinematic.tsx) : ce qu'elle révèle et ses particules de
 // lumière. Logique pure, sans DOM : le composant ne fait que placer et animer.
 
-/** Booster offert par la renaissance, tel que l'affichent le récapitulatif, les rites et le banc de l'admin. */
+/** Booster offert par le passage, tel que l'affichent le récapitulatif, les rites et le banc de l'admin. */
 export type RebirthBoosterView = {
   slug: string;
   name: string;
@@ -16,20 +16,22 @@ export type RebirthBoosterView = {
 };
 
 export type CinematicBox =
-  | { kind: "heirs"; count: number }
+  | { kind: "upgrades"; count: number }
+  | { kind: "seals"; count: number }
   | { kind: "printings" }
   | { kind: "cosmetics" }
   | { kind: "zeni"; zeni: number }
   | { kind: "booster"; booster: RebirthBoosterView };
 
 /**
- * Box révélées sous le logo, dans l'ordre : héritières retrouvées, gravées, badges et titres, Zeni du recyclage,
- * booster offert. Une box sans objet (aucune héritière, aucun Zeni, pas de booster, gravées pas encore ouvertes)
- * n'apparaît pas.
+ * Box révélées sous le logo, dans l'ordre : cartes améliorées, sceaux de libération, gravées, badges et titres, Zeni
+ * du recyclage, booster offert. Une box sans objet (aucune amélioration, aucun sceau, aucun Zeni, pas de booster,
+ * gravées pas encore ouvertes) n'apparaît pas.
  */
-export function cinematicBoxes(r: { heirs: number; printingsUnlocked: boolean; zeni: number; booster: RebirthBoosterView | null }): CinematicBox[] {
+export function cinematicBoxes(r: { upgrades: number; seals: number; printingsUnlocked: boolean; zeni: number; booster: RebirthBoosterView | null }): CinematicBox[] {
   const boxes: CinematicBox[] = [];
-  if (r.heirs > 0) boxes.push({ kind: "heirs", count: r.heirs });
+  if (r.upgrades > 0) boxes.push({ kind: "upgrades", count: r.upgrades });
+  if (r.seals > 0) boxes.push({ kind: "seals", count: r.seals });
   if (r.printingsUnlocked) boxes.push({ kind: "printings" });
   boxes.push({ kind: "cosmetics" });
   if (r.zeni > 0) boxes.push({ kind: "zeni", zeni: r.zeni });
@@ -50,7 +52,7 @@ export type LightParticle = {
   curve: number;
 };
 
-/** Générateur pseudo-aléatoire déterministe (mulberry32) : la même renaissance donne la même nuée. */
+/** Générateur pseudo-aléatoire déterministe (mulberry32) : le même passage donne la même nuée. */
 function prng(seed: number) {
   let a = seed >>> 0;
   return () => {

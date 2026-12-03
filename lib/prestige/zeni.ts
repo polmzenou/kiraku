@@ -1,7 +1,8 @@
-import { engravedFactor, recycleValue } from "../collection/recycle";
+import { recycleValue } from "../collection/recycle";
 
-// Zeni d'une renaissance : valeur de recyclage des exemplaires partis (une gravée vaut un multiple de sa rareté),
-// puis barème dégressif par tranches (prestige.zeniTiers : au-delà de la dernière tranche, rien) et plafond.
+// Zeni d'un passage : valeur de recyclage des exemplaires ordinaires partis (les cartes Prestige et les gravées ne
+// partent jamais), puis barème dégressif par tranches (prestige.zeniTiers : au-delà de la dernière tranche, rien) et
+// plafond.
 
 export type ZeniTier = { upTo: number; pct: number };
 
@@ -18,11 +19,7 @@ export function rebirthZeni(raw: number, tiers: readonly ZeniTier[], cap: number
   return Math.max(0, Math.min(cap, Math.floor(paid)));
 }
 
-/** Valeur brute des exemplaires partis, par rareté : `ordinary` et `engraved` en nombre d'exemplaires. */
-export function rebirthRawValue(
-  departed: readonly { rarity: string; engraved: boolean; count: number }[],
-  values: Readonly<Record<string, number>>,
-  engravedMultiplier: number,
-): number {
-  return departed.reduce((sum, d) => sum + recycleValue(d.rarity, d.count, values) * engravedFactor(d.engraved, engravedMultiplier), 0);
+/** Valeur brute des exemplaires ordinaires partis, comptés par rareté. */
+export function rebirthRawValue(departed: readonly { rarity: string; count: number }[], values: Readonly<Record<string, number>>): number {
+  return departed.reduce((sum, d) => sum + recycleValue(d.rarity, d.count, values), 0);
 }

@@ -13,15 +13,15 @@ import { useRitualFx } from "../opening/useRitualFx";
 import { PlayerAvatar } from "../social/PlayerAvatar";
 import { Button } from "../ui/Button";
 import { ButtonLink } from "../ui/ButtonLink";
-import { departedByRarity, type RarityInfo } from "./RebirthFlow";
+import { departedByRarity, type RarityInfo } from "./rarities";
 import "./prestige-rites.css";
 
 /**
- * Rite de renaissance (転生) en bain d'encre, joué après la transaction (tout est déjà décidé par le serveur). Les
- * piles de cartes, une par rareté, se replient et s'enfoncent dans la pierre à encre, des ondes s'élargissent ; les
- * Zeni montent ; un pétale de plus se dore sur la fleur de cerisier de chaque héritière ; le chiffre romain est frappé
- * sur l'avatar ; le rouleau du cycle se déroule. Un appui passe le rite ; en mouvement réduit, l'état final
- * s'affiche directement.
+ * Rite du passage (転生) en bain d'encre, joué après la transaction (tout est déjà décidé par le serveur). Les piles
+ * de cartes ordinaires recyclées, une par rareté, se replient et s'enfoncent dans la pierre à encre, des ondes
+ * s'élargissent ; les Zeni montent ; un pétale de plus se dore sur la fleur de cerisier de chaque carte améliorée ; le
+ * chiffre romain est frappé sur l'avatar ; le rouleau du cycle se déroule. Un appui passe le rite ; en mouvement
+ * réduit, l'état final s'affiche directement.
  */
 export function RebirthRite({
   result,
@@ -46,8 +46,8 @@ export function RebirthRite({
 
   const piles = departedByRarity(rarities, result.departed);
   const gone = piles.reduce((sum, p) => sum + p.count, 0);
-  // Vingt fuda au plus à l'écran ; le libellé compte toutes les héritières (jusqu'à prestige.keepSlots)
-  const heirs = result.heirs.slice(0, 20);
+  // Vingt fuda au plus à l'écran ; le libellé compte toutes les cartes améliorées (prestige.upgradeSlots)
+  const upgrades = result.upgrades.slice(0, 20);
 
   useEffect(() => {
     const el = root.current;
@@ -131,7 +131,7 @@ export function RebirthRite({
       }
       if (zeniNum) zeniNum.textContent = format.number(result.zeni);
 
-      // Un pétale de plus se dore sur la fleur de cerisier de chaque héritière
+      // Un pétale de plus se dore sur la fleur de cerisier de chaque carte améliorée
       sound("chime");
       await Promise.all(
         qa("[data-heir]").map(async (card, i) => {
@@ -202,9 +202,9 @@ export function RebirthRite({
           </div>
         </div>
 
-        <p className="text-xs font-bold tracking-widest text-[#a89f92] uppercase">{t("heirs", { count: result.heirs.length })}</p>
+        <p className="text-xs font-bold tracking-widest text-[#a89f92] uppercase">{t("upgrades", { count: result.upgrades.length })}</p>
         <div className="pr-heirs">
-          {heirs.map((h) => (
+          {upgrades.map((h) => (
             <div key={h.userCardId} data-heir className="relative">
               <Fuda
                 // Marque complète de l'exemplaire (sceau, numéro et taille d'une gravée), héritage d'avant le rite
@@ -260,6 +260,7 @@ export function RebirthRite({
         <div data-done className="mt-auto flex flex-col items-center gap-2 pb-2 text-center opacity-0">
           <b className="font-heading text-2xl">{t("done", { roman: toRoman(result.prestige) })}</b>
           <span className="text-sm text-[#a89f92]">{t("doneText")}</span>
+          {result.seals > 0 && <span className="text-sm font-bold text-kin">{t("seals", { count: result.seals })}</span>}
           {result.booster && <span className="text-sm font-bold text-kin">{t("booster", { count: result.booster.count, name: result.booster.name })}</span>}
           {onClose ? (
             <Button

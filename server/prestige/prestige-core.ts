@@ -1,18 +1,25 @@
-// Renaissance (prestige, étape 16), atomique. Le client Prisma est injecté (serveur ou test de concurrence) :
-// pas de server/db.ts ici. Le serveur décide de tout : exemplaires qui partent, héritières, Zeni versés.
+// Passage de prestige (étape 16, refonte du prestige), atomique. Le client Prisma est injecté (serveur ou test de
+// concurrence) : pas de server/db.ts ici. Le serveur décide de tout : améliorations, actives, exemplaires qui
+// partent, Zeni et sceaux versés.
+//
+// Seuls partent les exemplaires ordinaires non améliorés. Les cartes Prestige (niveau > 0, non gravées) et les
+// gravées restent toutes, à vie : chaque passage en améliore quelques-unes (un niveau de plus, ou une ordinaire qui
+// devient Prestige), puis chaque carte Prestige ressort ACTIVE si le joueur l'a désignée, DORMANT sinon ; une libérée
+// reste libérée, une gravée reste libre (FREE).
 //
 // Une seule transaction sous le verrou du joueur (SELECT … FOR UPDATE sur sa ligne User). Toute carte qui arrive
-// chez lui prend un verrou de clé étrangère sur cette ligne, incompatible avec FOR UPDATE : rien n'entre pendant la
-// renaissance, même par un chemin qui ne verrouille pas le joueur lui-même (clôture d'une enchère côté acheteur).
+// chez lui prend un verrou de clé étrangère sur cette ligne, incompatible avec FOR UPDATE : rien n'entre pendant le
+// passage, même par un chemin qui ne verrouille pas le joueur lui-même (clôture d'une enchère côté acheteur).
 // Les retours en collection (fin de vente, table échue, fin de combat) sont couverts par les blocages et par le
-// contrôle final : s'il reste au joueur autre chose que ses héritières, tout est annulé.
+// contrôle final : s'il reste au joueur un exemplaire ordinaire, ou pas exactement ses actives, tout est annulé.
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { isFrozen } from "@/lib/account/deletion";
-import { ORDINARY_COPY } from "@/lib/collection/copies";
+import { ORDINARY_COPY, type TradeState } from "@/lib/collection/copies";
 import type { RecycleValues } from "@/lib/collection/recycle";
 import { eligibilityOf, type Eligibility } from "@/lib/prestige/eligibility";
 import { heritageCap } from "@/lib/prestige/heritage";
+import { canUpgrade, selectionProblem, type PassageSelection } from "@/lib/prestige/passage";
 import type { PeakStats } from "@/lib/prestige/peak";
 import { nextRebirthAt, type PrestigeRules } from "@/lib/prestige/rules";
 import { rebirthRawValue, rebirthZeni } from "@/lib/prestige/zeni";
@@ -32,13 +39,18 @@ export type RebirthErrorCode =
   | "BUSY"
   | "TOO_MANY"
   | "NOT_ELIGIBLE"
-  | "KEEP_INVALID";
+  | "UPGRADE_INVALID"
+  | "ACTIVE_INVALID";
 
 export class RebirthError extends Error {
-  /** KEEP_INVALID : cartes cochées dont le joueur n'a plus d'exemplaire ordinaire en collection (à décocher). */
+  /**
+   * UPGRADE_INVALID et ACTIVE_INVALID : cartes cochées et exemplaires désignés que le parcours décoche (vides quand
+   * c'est le nombre ou un doublon qui pèche).
+   */
   constructor(
     readonly code: RebirthErrorCode,
-    readonly cardIds?: readonly string[],
+    readonly cardIds: readonly string[] = [],
+    readonly copyIds: readonly string[] = [],
   ) {
     super(code);
   }
@@ -51,22 +63,23 @@ export type RebirthCtx = {
   values: RecycleValues;
   /** Ordre du registre des raretés (affichage des seuils). */
   rarityOrder: readonly string[];
-  /** Boosters offerts à chaque renaissance (prestige.rebirthBoosterSlug et prestige.rebirthBoosters ; 0 = aucun). */
+  /** Boosters offerts à chaque passage (prestige.rebirthBoosterSlug et prestige.rebirthBoosters ; 0 = aucun). */
   booster: RebirthBooster;
 };
 
 export type RebirthBooster = { slug: string; count: number };
 
-/** Héritières demandées : des exemplaires désignés (pièces spéciales), et des cartes dont on garde le plus ancien ordinaire. */
-export type KeepRequest = { copyIds: readonly string[]; cardIds: readonly string[] };
+/** Exemplaires ordinaires partis (ou qui partiraient), par rareté. */
+export type Departed = { rarity: string; count: number };
 
-export type Departed = { rarity: string; engraved: boolean; count: number };
-export type LeavingEngraved = { id: string; cardId: string; printing: number; serial: number };
-/** Héritière d'un cycle passé (non gravée) qui partirait : à confirmer une à une, comme les gravées. */
-export type LeavingHeir = { id: string; cardId: string; heritage: number };
+/** Une amélioration : l'exemplaire, son niveau avant et après le passage, son édition s'il est gravé. */
+export type PassageUpgrade = { userCardId: string; cardId: string; before: number; after: number; printing: number | null; serial: number | null };
+
+/** Cartes Prestige à états d'un joueur (niveau > 0, non gravées), par état. */
+export type PrestigeCardStates = { active: number; dormant: number; released: number };
 
 const TX = { maxWait: 10_000, timeout: 30_000 };
-/** Verrou consultatif du rang global : deux renaissances simultanées ne prennent jamais le même. */
+/** Verrou consultatif du rang global : deux passages simultanés ne prennent jamais le même. */
 const RANK_LOCK = 740_216_001;
 
 type LockedPlayer = {
@@ -85,7 +98,7 @@ export async function lockPlayer(tx: Tx, userId: string): Promise<LockedPlayer |
   return row ?? null;
 }
 
-/** Compte qui ne peut ni renaître ni consacrer : invité, banni, gelé ou anonymisé. */
+/** Compte qui ne peut ni passer ni consacrer : invité, banni, gelé ou anonymisé. */
 export function accountRefusal(player: Pick<LockedPlayer, "isGuest" | "bannedAt" | "deletionRequestedAt" | "anonymizedAt">): "GUEST" | "BANNED" | "FROZEN" | null {
   if (player.isGuest) return "GUEST";
   if (player.bannedAt) return "BANNED";
@@ -93,7 +106,7 @@ export function accountRefusal(player: Pick<LockedPlayer, "isGuest" | "bannedAt"
   return null;
 }
 
-/** Ce qui interdit de renaître à ce joueur maintenant (hors blocages et seuils). */
+/** Ce qui interdit le passage à ce joueur maintenant (hors blocages et seuils). */
 export function playerRefusal(player: Omit<LockedPlayer, "prestige">, rules: Pick<PrestigeRules, "minDaysBetween">, now: Date): RebirthErrorCode | null {
   return accountRefusal(player) ?? (nextRebirthAt(player.prestigedAt, rules.minDaysBetween, now) ? "TOO_SOON" : null);
 }
@@ -110,8 +123,8 @@ export type Busy = {
 const isBusy = (b: Busy) => b.copies.length > 0 || b.listings > 0 || b.offers > 0 || b.trades > 0;
 
 /**
- * Ce qui empêche de renaître. Les propositions reçues ne bloquent pas : elles échouent d'elles-mêmes à
- * l'acceptation, comme aujourd'hui (et personne ne peut ainsi bloquer la renaissance d'un autre).
+ * Ce qui empêche le passage. Les propositions reçues ne bloquent pas : elles échouent d'elles-mêmes à
+ * l'acceptation, comme aujourd'hui (et personne ne peut ainsi bloquer le passage d'un autre).
  */
 export async function busyWith(db: Pick<Tx, "userCard" | "tradeListing" | "listingOffer" | "trade">, userId: string, now: Date): Promise<Busy> {
   const [copies, listings, offers, trades] = await Promise.all([
@@ -126,7 +139,7 @@ export async function busyWith(db: Pick<Tx, "userCard" | "tradeListing" | "listi
 /**
  * Cartes distinctes publiées possédées en exemplaire ordinaire, par rareté, contre les seuils réglés. Les cartes
  * Prestige et les gravées restent en collection mais ne comptent pas : elles ne partent jamais au passage. `published` :
- * décompte du catalogue déjà en cache (page /prestige) ; sans lui, relu en base (transaction de la renaissance).
+ * décompte du catalogue déjà en cache (page /prestige) ; sans lui, relu en base (transaction du passage).
  */
 export async function eligibilityWith(
   db: Pick<Tx, "$queryRaw">,
@@ -160,16 +173,27 @@ export function ordinaryCopiesWith(db: Pick<Tx, "userCard">, userId: string): Pr
   return db.userCard.count({ where: { ownerId: userId, ...ORDINARY_COPY } });
 }
 
-/** Héritières désignées : les exemplaires choisis, et pour chaque carte cochée son plus ancien exemplaire ordinaire. */
-async function resolveKeep(tx: Tx, userId: string, keep: KeepRequest, slots: number): Promise<string[]> {
-  const copyIds = [...new Set(keep.copyIds)];
-  const cardIds = [...new Set(keep.cardIds)];
-  if (copyIds.length !== keep.copyIds.length || cardIds.length !== keep.cardIds.length) throw new RebirthError("KEEP_INVALID");
-  if (copyIds.length + cardIds.length > slots) throw new RebirthError("KEEP_INVALID");
+/** Cartes Prestige du joueur par état (une gravée, même avec un niveau, reste libre et n'en fait pas partie). */
+export async function prestigeCardStatesWith(db: Pick<Tx, "userCard">, userId: string): Promise<PrestigeCardStates> {
+  const rows = await db.userCard.groupBy({ by: ["tradeState"], where: { ownerId: userId, heritage: { gt: 0 }, printing: null }, _count: { _all: true } });
+  const of = (state: TradeState) => rows.find((r) => r.tradeState === state)?._count._all ?? 0;
+  return { active: of("ACTIVE"), dormant: of("DORMANT"), released: of("RELEASED") };
+}
+
+/** Une amélioration désignée, telle qu'elle est avant le passage. `byCard` : plus ancien ordinaire d'une carte cochée. */
+type ResolvedUpgrade = { id: string; cardId: string; heritage: number; printing: number | null; serial: number | null; tradeState: TradeState; byCard: boolean };
+type ResolvedActive = { id: string; cardId: string };
+
+/**
+ * Améliorations désignées : les exemplaires choisis (au joueur, en collection, sous le niveau maximum), et pour
+ * chaque carte cochée son plus ancien exemplaire ordinaire en collection. Ce qui ne va pas est nommé pour être décoché.
+ */
+async function resolveUpgrades(tx: Tx, userId: string, sel: PassageSelection, rules: Pick<PrestigeRules, "heritageMax">): Promise<ResolvedUpgrade[]> {
+  const copyIds = [...sel.upgradeCopyIds];
+  const cardIds = [...sel.upgradeCardIds];
   const designated = copyIds.length
-    ? await tx.userCard.count({ where: { id: { in: copyIds }, ownerId: userId, status: "COLLECTION" } })
-    : 0;
-  if (designated !== copyIds.length) throw new RebirthError("KEEP_INVALID");
+    ? await tx.userCard.findMany({ where: { id: { in: copyIds }, ownerId: userId, status: "COLLECTION" }, select: { id: true, cardId: true, heritage: true, printing: true, serial: true, tradeState: true } })
+    : [];
   const picked = cardIds.length
     ? await tx.$queryRaw<{ id: string; cardId: string }[]>`
         SELECT DISTINCT ON ("cardId") id, "cardId" FROM "UserCard"
@@ -177,37 +201,67 @@ async function resolveKeep(tx: Tx, userId: string, keep: KeepRequest, slots: num
           AND "cardId" = ANY(${cardIds}::text[]) AND id <> ALL(${copyIds}::text[])
         ORDER BY "cardId", "obtainedAt", id`
     : [];
-  if (picked.length !== cardIds.length) {
-    // Carte cochée sans exemplaire ordinaire (seulement des spéciaux, à choisir un par un) : le client la décoche
-    const found = new Set(picked.map((p) => p.cardId));
-    throw new RebirthError("KEEP_INVALID", cardIds.filter((c) => !found.has(c)));
-  }
-  return [...copyIds, ...picked.map((p) => p.id)];
-}
-
-/** Gravées qui partiraient avec le reste (elles doivent être confirmées une à une). */
-async function engravedLeaving(db: Pick<Tx, "$queryRaw">, userId: string, keepIds: readonly string[]): Promise<LeavingEngraved[]> {
-  return db.$queryRaw<LeavingEngraved[]>`
-    SELECT id, "cardId", printing, serial FROM "UserCard"
-    WHERE "ownerId" = ${userId} AND status = 'COLLECTION' AND printing IS NOT NULL AND id <> ALL(${[...keepIds]}::text[])
-    ORDER BY "cardId", printing, serial`;
+  // Exemplaire absent, cédé, hors de la collection ou déjà au niveau maximum
+  const upgradable = new Map(designated.filter((c) => canUpgrade(c, rules)).map((c) => [c.id, c]));
+  const badCopies = copyIds.filter((id) => !upgradable.has(id));
+  // Carte cochée sans exemplaire ordinaire en collection (seulement des cartes Prestige ou des gravées, à désigner une à une)
+  const found = new Set(picked.map((p) => p.cardId));
+  const badCards = cardIds.filter((id) => !found.has(id));
+  if (badCopies.length > 0 || badCards.length > 0) throw new RebirthError("UPGRADE_INVALID", badCards, badCopies);
+  return [
+    ...copyIds.map((id) => ({ ...upgradable.get(id)!, byCard: false })),
+    ...picked.map((p) => ({ id: p.id, cardId: p.cardId, heritage: 0, printing: null, serial: null, tradeState: "FREE" as const, byCard: true })),
+  ];
 }
 
 /**
- * Héritières non gravées qui partiraient (les gravées sont déjà dans la liste précédente) : la pièce la plus longue à
- * reconstituer ne part jamais sans avoir été nommée et confirmée.
+ * Actives désignées : des cartes Prestige du joueur aujourd'hui actives ou dormantes, et des ordinaires que ce
+ * passage fait devenir Prestige (par leur id, ou par leur carte cochée). Une libérée, une gravée ou une ordinaire non
+ * améliorée est refusée (ACTIVE_INVALID), nommée pour être décochée.
  */
-async function heirsLeaving(db: Pick<Tx, "$queryRaw">, userId: string, keepIds: readonly string[]): Promise<LeavingHeir[]> {
-  return db.$queryRaw<LeavingHeir[]>`
-    SELECT id, "cardId", heritage FROM "UserCard"
-    WHERE "ownerId" = ${userId} AND status = 'COLLECTION' AND heritage > 0 AND printing IS NULL AND id <> ALL(${[...keepIds]}::text[])
-    ORDER BY heritage DESC, "cardId", id`;
+async function resolveActives(tx: Tx, userId: string, sel: PassageSelection, upgrades: readonly ResolvedUpgrade[]): Promise<ResolvedActive[]> {
+  const copyIds = [...sel.activeCopyIds];
+  // Carte cochée active : l'exemplaire que son amélioration fait passer Prestige (selectionProblem : elle est cochée)
+  const promotedOf = new Map(upgrades.filter((u) => u.byCard).map((u) => [u.cardId, u.id]));
+  const promoted = new Set(upgrades.filter((u) => u.heritage === 0 && u.printing === null).map((u) => u.id));
+  const rows = copyIds.length
+    ? await tx.userCard.findMany({ where: { id: { in: copyIds }, ownerId: userId, status: "COLLECTION" }, select: { id: true, cardId: true, heritage: true, printing: true, tradeState: true } })
+    : [];
+  const eligible = new Map(
+    rows
+      .filter((r) => promoted.has(r.id) || (r.heritage > 0 && r.printing === null && (r.tradeState === "ACTIVE" || r.tradeState === "DORMANT")))
+      .map((r) => [r.id, r]),
+  );
+  const bad = copyIds.filter((id) => !eligible.has(id));
+  if (bad.length > 0) throw new RebirthError("ACTIVE_INVALID", [], bad);
+  // Le même exemplaire désigné deux fois, par son id et par sa carte : la carte est décochée
+  const twice = sel.activeCardIds.filter((cardId) => eligible.has(promotedOf.get(cardId)!));
+  if (twice.length > 0) throw new RebirthError("ACTIVE_INVALID", twice);
+  return [
+    ...copyIds.map((id) => ({ id, cardId: eligible.get(id)!.cardId })),
+    ...sel.activeCardIds.map((cardId) => ({ id: promotedOf.get(cardId)!, cardId })),
+  ];
 }
+
+/** Le choix du joueur, relu en base : améliorations puis actives, chacune refusée avec ce qu'il faut décocher. */
+async function resolveSelection(tx: Tx, userId: string, sel: PassageSelection, rules: PrestigeRules): Promise<{ upgrades: ResolvedUpgrade[]; actives: ResolvedActive[] }> {
+  const problem = selectionProblem(sel, rules);
+  if (problem) throw new RebirthError(problem.code, problem.cardIds, problem.copyIds);
+  const upgrades = await resolveUpgrades(tx, userId, sel, rules);
+  return { upgrades, actives: await resolveActives(tx, userId, sel, upgrades) };
+}
+
+/** Zeni d'un passage : valeur de recyclage des ordinaires partis, puis barème dégressif et plafond. */
+function passageZeni(departed: readonly Departed[], ctx: Pick<RebirthCtx, "values" | "rules">): number {
+  return rebirthZeni(rebirthRawValue(departed, ctx.values), ctx.rules.zeniTiers, ctx.rules.zeniCap);
+}
+
+const leavingOf = (departed: readonly Departed[]) => departed.reduce((sum, d) => sum + d.count, 0);
 
 /**
  * Collection telle que la retiennent les cosmétiques : cartes distinctes par rareté (chaque carte a une seule rareté,
  * leur somme donne les cartes distinctes ; le `distinct` de Prisma 7 s'appliquerait en mémoire, sur tous les
- * exemplaires) et séries publiées complètes. Le profil et la photo de la renaissance la
+ * exemplaires) et séries publiées complètes. Le profil et la photo du passage la
  * lisent de la même façon : bestOfCycles compare des chiffres comparables.
  */
 export async function collectionStatsWith(tx: Pick<Tx, "$queryRaw">, userId: string): Promise<Omit<PeakStats, "printingsOwned">> {
@@ -236,7 +290,7 @@ export async function collectionStatsWith(tx: Pick<Tx, "$queryRaw">, userId: str
 async function peakStatsWith(tx: Tx, userId: string): Promise<PeakStats> {
   const [collection, engraved, consecratedEngraved] = await Promise.all([
     collectionStatsWith(tx, userId),
-    // Éditions gravées, sanctuaire compris : celles recyclées par cette renaissance restent acquises
+    // Éditions gravées, sanctuaire compris
     tx.userCard.count({ where: { ownerId: userId, printing: { not: null } } }),
     tx.consecratedCard.count({ where: { userId, printing: { not: null } } }),
   ]);
@@ -244,32 +298,53 @@ async function peakStatsWith(tx: Tx, userId: string): Promise<PeakStats> {
 }
 
 export type RebirthPreview = {
-  /** Exemplaires gardés, une fois les cartes cochées résolues. */
-  keepIds: string[];
+  /** Améliorations résolues, niveau avant et après, avec l'état de cession de l'exemplaire avant le passage. */
+  upgrades: (PassageUpgrade & { tradeState: TradeState })[];
+  /** Cartes Prestige actives après le passage. */
+  actives: { userCardId: string; cardId: string }[];
+  /** Cartes Prestige dormantes après le passage, et libérées (inchangées). */
+  dormant: number;
+  released: number;
   departed: Departed[];
-  /** Exemplaires qui partent. */
+  /** Exemplaires ordinaires qui partent. */
   leaving: number;
   zeni: number;
-  engraved: LeavingEngraved[];
-  /** Héritières non gravées qui partent, à confirmer comme les gravées. */
-  heirs: LeavingHeir[];
+  /** Sceaux de libération donnés par le passage. */
+  seals: number;
 };
 
-/** Récapitulatif d'une renaissance, sans rien écrire : ce qui part, les Zeni, les gravées et héritières à confirmer. */
-export async function previewRebirthWith(db: PrismaClient, userId: string, keep: KeepRequest, ctx: RebirthCtx): Promise<RebirthPreview> {
+/** Récapitulatif d'un passage, sans rien écrire : améliorations, actives, dormantes, ce qui part, Zeni et sceaux. */
+export async function previewRebirthWith(db: PrismaClient, userId: string, sel: PassageSelection, ctx: RebirthCtx): Promise<RebirthPreview> {
   return db.$transaction(async (tx) => {
-    const keepIds = await resolveKeep(tx, userId, keep, ctx.rules.upgradeSlots);
-    const [departed, engraved, heirs] = await Promise.all([
-      tx.$queryRaw<Departed[]>`
-        SELECT c."rarityKey" AS rarity, (uc.printing IS NOT NULL) AS engraved, count(*)::int AS count
-        FROM "UserCard" uc JOIN "Card" c ON c.id = uc."cardId"
-        WHERE uc."ownerId" = ${userId} AND uc.status = 'COLLECTION' AND uc.id <> ALL(${keepIds}::text[])
-        GROUP BY 1, 2`,
-      engravedLeaving(tx, userId, keepIds),
-      heirsLeaving(tx, userId, keepIds),
-    ]);
-    const zeni = rebirthZeni(rebirthRawValue(departed, ctx.values, ctx.rules.recycleMultiplier), ctx.rules.zeniTiers, ctx.rules.zeniCap);
-    return { keepIds, departed, leaving: departed.reduce((sum, d) => sum + d.count, 0), zeni, engraved, heirs };
+    const { upgrades, actives } = await resolveSelection(tx, userId, sel, ctx.rules);
+    const ids = upgrades.map((u) => u.id);
+    const departed = await tx.$queryRaw<Departed[]>`
+      SELECT c."rarityKey" AS rarity, count(*)::int AS count
+      FROM "UserCard" uc JOIN "Card" c ON c.id = uc."cardId"
+      WHERE uc."ownerId" = ${userId} AND uc.status = 'COLLECTION' AND uc.heritage = 0 AND uc.printing IS NULL
+        AND uc.id <> ALL(${ids}::text[])
+      GROUP BY 1`;
+    const states = await prestigeCardStatesWith(tx, userId);
+    // Après le passage, toute carte Prestige non libérée et non désignée dort : les ordinaires améliorées en font partie
+    const promoted = upgrades.filter((u) => u.heritage === 0 && u.printing === null).length;
+    return {
+      upgrades: upgrades.map((u) => ({
+        userCardId: u.id,
+        cardId: u.cardId,
+        before: u.heritage,
+        after: u.heritage + 1,
+        printing: u.printing,
+        serial: u.serial,
+        tradeState: u.tradeState,
+      })),
+      actives: actives.map((a) => ({ userCardId: a.id, cardId: a.cardId })),
+      dormant: states.active + states.dormant + promoted - actives.length,
+      released: states.released,
+      departed,
+      leaving: leavingOf(departed),
+      zeni: passageZeni(departed, ctx),
+      seals: ctx.rules.releaseSealsPerPass,
+    };
   }, TX);
 }
 
@@ -277,16 +352,12 @@ export type RebirthInput = {
   userId: string;
   /** Prestige que voit le joueur : un deuxième envoi trouve un autre nombre et échoue (STALE). */
   expectedPrestige: number;
-  keep: KeepRequest;
+  selection: PassageSelection;
   /** Zeni annoncés dans le récapitulatif. */
   expectedZeni: number;
-  /** Gravées sacrifiées, confirmées une à une : le serveur compare à la sienne. */
-  sacrificedEngraved: readonly string[];
-  /** Héritières non gravées sacrifiées, confirmées de même (absent = aucune). */
-  sacrificedHeirs?: readonly string[];
+  /** Exemplaires ordinaires annoncés au départ dans le récapitulatif. */
+  expectedLeaving: number;
 };
-
-export type RebirthHeir = { userCardId: string; cardId: string; before: number; after: number; printing: number | null; serial: number | null };
 
 export type RebirthOutcome = {
   cycleId: string;
@@ -295,33 +366,37 @@ export type RebirthOutcome = {
   zeni: number;
   coins: number;
   departed: Departed[];
-  heirs: RebirthHeir[];
-  /** Boosters crédités par cette renaissance ; null si le réglage n'en offre pas ou vise un type introuvable. */
+  /** Améliorations, dans l'ordre du choix (exemplaires désignés, puis cartes cochées). */
+  upgrades: PassageUpgrade[];
+  /** Cartes Prestige actives après le passage. */
+  actives: number;
+  /** Sceaux de libération donnés. */
+  seals: number;
+  /** Boosters crédités par ce passage ; null si le réglage n'en offre pas ou vise un type introuvable. */
   boosters: RebirthBooster | null;
 };
 
 /**
- * Boosters offerts par la renaissance, crédités dans sa transaction. Un type introuvable ou scellé (DROP) ne crédite
- * rien : une récompense mal réglée ne doit jamais faire échouer la renaissance.
+ * Boosters offerts par le passage, crédités dans sa transaction. Un type introuvable ou scellé (DROP) ne crédite
+ * rien : une récompense mal réglée ne doit jamais faire échouer le passage.
  */
 async function grantRebirthBoosters(tx: Tx, userId: string, booster: RebirthBooster): Promise<RebirthBooster | null> {
   if (booster.count < 1) return null;
   const type = await tx.boosterType.findUnique({ where: { slug: booster.slug }, select: { id: true, kind: true } });
   if (!type || !isRewardableKind(type.kind)) {
-    console.warn(`[prestige] booster de renaissance introuvable ou scellé : ${booster.slug}`);
+    console.warn(`[prestige] booster du passage introuvable ou scellé : ${booster.slug}`);
     return null;
   }
   await grantBoosters(tx, userId, type.id, booster.count);
   return booster;
 }
 
-const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && new Set(b).size === b.length && a.every((x) => b.includes(x));
-
-/** La renaissance : une transaction, idempotente par `expectedPrestige`. */
+/** Le passage : une transaction, idempotente par `expectedPrestige`. */
 export async function rebirthWith(db: PrismaClient, input: RebirthInput, ctx: RebirthCtx): Promise<RebirthOutcome> {
   const { userId } = input;
   const now = ctx.now;
   return db.$transaction(async (tx) => {
+    // 1. Verrou et refus : tout doit être en collection (BUSY), dans la taille permise, aux seuils, et le choix valide
     const player = await lockPlayer(tx, userId);
     if (!player) throw new RebirthError("NO_USER");
     if (player.prestige !== input.expectedPrestige) throw new RebirthError("STALE");
@@ -330,62 +405,77 @@ export async function rebirthWith(db: PrismaClient, input: RebirthInput, ctx: Re
     if (isBusy(await busyWith(tx, userId, now))) throw new RebirthError("BUSY");
     if ((await ordinaryCopiesWith(tx, userId)) > ctx.rules.maxCopies) throw new RebirthError("TOO_MANY");
     if (!(await eligibilityWith(tx, userId, ctx)).eligible) throw new RebirthError("NOT_ELIGIBLE");
+    const { upgrades, actives } = await resolveSelection(tx, userId, input.selection, ctx.rules);
 
-    const keepIds = await resolveKeep(tx, userId, input.keep, ctx.rules.upgradeSlots);
-    // Les gravées qui partent sont celles que le joueur a confirmées, ni plus ni moins
-    const engraved = await engravedLeaving(tx, userId, keepIds);
-    if (!sameSet(engraved.map((e) => e.id), input.sacrificedEngraved)) throw new RebirthError("STALE");
-    // Les héritières d'un cycle passé qui partent aussi : nommées dans le récapitulatif, confirmées une à une
-    const lostHeirs = await heirsLeaving(tx, userId, keepIds);
-    if (!sameSet(lostHeirs.map((h) => h.id), input.sacrificedHeirs ?? [])) throw new RebirthError("STALE");
+    // 2. Albums : chaque carte possédée au moment du passage y reste, même quand son exemplaire part
+    await tx.$executeRaw`
+      UPDATE "Discovery" d SET "albumAt" = ${now}
+      WHERE d."userId" = ${userId} AND d."albumAt" IS NULL
+        AND EXISTS (SELECT 1 FROM "UserCard" uc WHERE uc."ownerId" = ${userId} AND uc."cardId" = d."cardId")`;
+
+    // 3. Meilleur score du cycle qui se termine, avant tout départ
     const peak = await peakStatsWith(tx, userId);
 
-    // Suppression et décompte en une seule requête : les Zeni correspondent exactement aux exemplaires partis
-    const departed = await tx.$queryRaw<Departed[]>`
-      WITH gone AS (
-        DELETE FROM "UserCard" uc
-        WHERE uc."ownerId" = ${userId} AND uc.status = 'COLLECTION' AND uc.id <> ALL(${keepIds}::text[])
-        RETURNING uc."cardId", uc.printing
-      )
-      SELECT c."rarityKey" AS rarity, (g.printing IS NOT NULL) AS engraved, count(*)::int AS count
-      FROM gone g JOIN "Card" c ON c.id = g."cardId"
-      GROUP BY 1, 2`;
-    const zeni = rebirthZeni(rebirthRawValue(departed, ctx.values, ctx.rules.recycleMultiplier), ctx.rules.zeniTiers, ctx.rules.zeniCap);
-    // Le récapitulatif n'est plus à jour : tout est annulé, le joueur doit revoir ce qu'il confirme
-    if (zeni !== input.expectedZeni) throw new RebirthError("STALE");
-
-    // Héritières : un niveau de plus (plafonné), un prestige de plus traversé chez leur propriétaire
-    const heirs = keepIds.length
-      ? await tx.$queryRaw<RebirthHeir[]>`
+    // 4. Améliorations : un niveau de plus, jamais au-delà du maximum (le déclencheur usercard_copy_state fait dormir
+    // une ordinaire qui devient Prestige ; son état final est posé plus bas)
+    const ids = upgrades.map((u) => u.id);
+    const raised = ids.length
+      ? await tx.$queryRaw<PassageUpgrade[]>`
           WITH old AS (
             SELECT id, heritage FROM "UserCard"
-            WHERE id = ANY(${keepIds}::text[]) AND "ownerId" = ${userId} AND status = 'COLLECTION'
+            WHERE id = ANY(${ids}::text[]) AND "ownerId" = ${userId} AND status = 'COLLECTION' AND heritage < ${heritageCap(ctx.rules)}::int
           )
-          UPDATE "UserCard" uc
-          -- Jamais de baisse : un plafond abaissé dans l'admin arrête la progression, il ne retire pas l'héritage acquis
-          SET heritage = GREATEST(uc.heritage, LEAST(uc.heritage + 1, ${heritageCap(ctx.rules)}::int)), "keptByOwner" = uc."keptByOwner" + 1
+          UPDATE "UserCard" uc SET heritage = uc.heritage + 1
           FROM old WHERE uc.id = old.id
           RETURNING uc.id AS "userCardId", uc."cardId", old.heritage AS before, uc.heritage AS after, uc.printing, uc.serial`
       : [];
-    if (heirs.length !== keepIds.length) throw new RebirthError("STALE");
-    // Provenance : un exemplaire devenu spécial ici ouvre son histoire (les gravées ont la leur depuis leur tirage)
-    const fresh = heirs.filter((h) => h.before === 0 && h.printing === null);
+    if (raised.length !== ids.length) throw new RebirthError("STALE");
+    const order = new Map(ids.map((id, i) => [id, i]));
+    raised.sort((a, b) => order.get(a.userCardId)! - order.get(b.userCardId)!);
+    // Provenance : une ordinaire devenue carte Prestige ouvre son histoire (les gravées ont la leur depuis leur tirage)
+    const fresh = raised.filter((u) => u.before === 0 && u.printing === null);
     if (fresh.length > 0) {
-      await tx.userCardOwner.createMany({ data: fresh.map((h) => ({ userCardId: h.userCardId, ownerId: userId, via: "REBIRTH" as const, at: now })) });
+      await tx.userCardOwner.createMany({ data: fresh.map((u) => ({ userCardId: u.userCardId, ownerId: userId, via: "REBIRTH" as const, at: now })) });
     }
 
-    // Retrouvailles : le nouveau cycle repart de zéro, les cartes des héritières y sont déjà
+    // 5. Départ des seuls ordinaires non améliorés, supprimés et comptés en une requête : les Zeni portent sur eux seuls
+    const departed = await tx.$queryRaw<Departed[]>`
+      WITH gone AS (
+        DELETE FROM "UserCard" uc
+        WHERE uc."ownerId" = ${userId} AND uc.status = 'COLLECTION' AND uc.heritage = 0 AND uc.printing IS NULL
+        RETURNING uc."cardId"
+      )
+      SELECT c."rarityKey" AS rarity, count(*)::int AS count
+      FROM gone g JOIN "Card" c ON c.id = g."cardId"
+      GROUP BY 1`;
+    const zeni = passageZeni(departed, ctx);
+    // 6. Le récapitulatif n'est plus à jour : tout est annulé, le joueur doit revoir ce qu'il confirme
+    if (zeni !== input.expectedZeni || leavingOf(departed) !== input.expectedLeaving) throw new RebirthError("STALE");
+
+    // 7. Un passage de plus traversé chez leur propriétaire pour tout exemplaire qui a un niveau (consécration), puis
+    // les états : les désignées actives, toute autre carte Prestige dormante ; libérées et gravées inchangées
+    await tx.userCard.updateMany({ where: { ownerId: userId, heritage: { gt: 0 } }, data: { keptByOwner: { increment: 1 } } });
+    const activeIds = actives.map((a) => a.id);
+    await tx.userCard.updateMany({ where: { ownerId: userId, tradeState: "ACTIVE", id: { notIn: activeIds } }, data: { tradeState: "DORMANT" } });
+    if (activeIds.length > 0) {
+      const activated = await tx.userCard.updateMany({
+        where: { id: { in: activeIds }, ownerId: userId, heritage: { gt: 0 }, printing: null, tradeState: { in: ["ACTIVE", "DORMANT"] } },
+        data: { tradeState: "ACTIVE" },
+      });
+      if (activated.count !== activeIds.length) throw new RebirthError("STALE");
+    }
+
+    // 8. Retrouvailles : le nouveau cycle repart de zéro. Rien n'est reposé : une carte re-tirée alors qu'on la garde en
+    // carte Prestige ou en gravée est « Retrouvée » et compte pour la mission des découvertes
     await tx.discovery.updateMany({ where: { userId, regainedAt: { not: null } }, data: { regainedAt: null } });
-    if (heirs.length > 0) {
-      await tx.discovery.updateMany({ where: { userId, cardId: { in: [...new Set(heirs.map((h) => h.cardId))] } }, data: { regainedAt: now } });
-    }
 
-    // Rang global : n-ième renaissance de Kiraku, sous verrou consultatif (index unique en filet)
+    // 9. Rang global : n-ième passage de Kiraku, sous verrou consultatif (index unique en filet)
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${RANK_LOCK}::bigint)`;
     const [{ rank }] = await tx.$queryRaw<{ rank: number }[]>`SELECT (COALESCE(MAX("globalRank"), 0) + 1)::int AS rank FROM "PrestigeCycle"`;
     const cycleId = randomUUID();
     // Le nouveau cycle commence avec des boosters à ouvrir (un Mythique par défaut), gardés dans la photo du cycle
     const boosters = await grantRebirthBoosters(tx, userId, ctx.booster);
+    const seals = ctx.rules.releaseSealsPerPass;
     await tx.prestigeCycle.create({
       data: {
         id: cycleId,
@@ -394,24 +484,30 @@ export async function rebirthWith(db: PrismaClient, input: RebirthInput, ctx: Re
         globalRank: rank,
         uniqueCards: peak.uniqueCards,
         zeni,
-        heirs: heirs.map((h) => ({ userCardId: h.userCardId, cardId: h.cardId, heritage: h.after, printing: h.printing, serial: h.serial })),
+        // Photo des améliorations, à leur nouveau niveau (rouleau du cycle, parcours d'une carte consacrée)
+        heirs: raised.map((u) => ({ userCardId: u.userCardId, cardId: u.cardId, heritage: u.after, printing: u.printing, serial: u.serial })),
         stats: peak,
-        // Ce que la renaissance a crédité, tel quel : le réglage peut changer ensuite, la trace reste
+        // Ce que le passage a crédité, tel quel : le réglage peut changer ensuite, la trace reste
         ...(boosters && { boosters }),
-        // Provisoire (refonte du prestige, lot 1) : les sceaux du passage arrivent au lot 4
-        seals: 0,
+        seals,
         createdAt: now,
       },
     });
+
+    // 10. Zeni, prestige et sceaux de libération
     const coins =
       zeni > 0
         ? await credit(tx, { userId, amount: zeni, reason: "REBIRTH", refId: cycleId, now })
         : (await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { coins: true } })).coins;
-    const bumped = await tx.user.updateMany({ where: { id: userId, prestige: player.prestige }, data: { prestige: { increment: 1 }, prestigedAt: now } });
+    const bumped = await tx.user.updateMany({
+      where: { id: userId, prestige: player.prestige },
+      data: { prestige: { increment: 1 }, prestigedAt: now, releaseSeals: { increment: seals } },
+    });
     if (bumped.count !== 1) throw new RebirthError("STALE");
 
-    // Contrôle final : il ne reste au joueur que ses héritières
-    if ((await tx.userCard.count({ where: { ownerId: userId } })) !== keepIds.length) throw new RebirthError("STALE");
-    return { cycleId, prestige: player.prestige + 1, globalRank: rank, zeni, coins, departed, heirs, boosters };
+    // 11. Contrôle final : plus aucun exemplaire ordinaire, exactement les actives désignées
+    const [ordinaries, activeNow] = await Promise.all([ordinaryCopiesWith(tx, userId), tx.userCard.count({ where: { ownerId: userId, tradeState: "ACTIVE" } })]);
+    if (ordinaries !== 0 || activeNow !== activeIds.length) throw new RebirthError("STALE");
+    return { cycleId, prestige: player.prestige + 1, globalRank: rank, zeni, coins, departed, upgrades: raised, actives: activeIds.length, seals, boosters };
   }, TX);
 }

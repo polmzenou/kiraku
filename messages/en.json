@@ -5091,11 +5091,12 @@
       },
       "ritePreview": {
         "title": "Rebirth rites",
-        "intro": "Plays the cinematic or the ink rite with a fake result: real cards for the heirlooms, the configured booster. Nothing is written to the database.",
+        "intro": "Plays the cinematic or the ink rite with a fake result: real cards for the upgraded cards, the configured booster. Nothing is written to the database.",
         "current": "Currently played after a real rebirth: {style}. Pick it in “Rebirth rite and reward”, below.",
         "prestige": "Prestige reached",
         "zeni": "Recycling Zeni",
-        "heirs": "Heirlooms",
+        "upgrades": "Upgraded cards",
+        "seals": "Release seals",
         "printings": "Engraved editions unlocked",
         "booster": "Booster given ({name})",
         "noBooster": "The configured booster is missing or sealed: no rebirth credits it.",
@@ -9650,9 +9651,9 @@
     "metaTitle": "Prestige",
     "preview": "Team preview: prestige is off for players (switch in /admin/prestige).",
     "hero": {
-      "title": "Be reborn, and keep what matters",
-      "subtitle": "Recycle your collection, keep {slots} heirloom cards, and start a new cycle.",
-      "next": "After the rebirth: prestige {level}."
+      "title": "Reach the next prestige, and keep what matters",
+      "subtitle": "Recycle your ordinary cards, upgrade {slots} Prestige cards and start a new cycle.",
+      "next": "After the Prestige pass: prestige {level}."
     },
     "guest": {
       "title": "Prestige is for registered accounts",
@@ -9664,7 +9665,7 @@
       "intro": "Own enough cards of every rarity as ordinary copies: Prestige cards and engraved copies don't count. The mark shows the threshold.",
       "met": "✓",
       "missing": "−{count}",
-      "blockersTitle": "Before your rebirth",
+      "blockersTitle": "Before your Prestige pass",
       "see": "See",
       "blocker": {
         "AUCTION": "{count, plural, one {# card is up for sale: withdraw it or wait for the sale to end.} other {# cards are up for sale: withdraw them or wait for the sales to end.}}",
@@ -9675,28 +9676,48 @@
         "OFFERS": "{count, plural, one {You have # pending offer on a listing.} other {You have # pending offers on listings.}}",
         "TRADES": "{count, plural, one {You have # pending trade proposal.} other {You have # pending trade proposals.}}"
       },
-      "tooSoon": "Your next rebirth is possible on {date}.",
+      "tooSoon": "Your next Prestige pass is possible on {date}.",
       "tooMany": "You have {count, number} ordinary copies: recycle your duplicates first (at most {max, number}).",
       "reached": "reached",
       "toGo": "{count, number} to go",
       "gaugeLabel": "{name}: {owned, number} of {required, number}"
     },
+    "cards": {
+      "title": "Your Prestige cards",
+      "intro": "They are yours forever. Active ones can be sold and traded; dormant ones work everywhere (battles, showcase, expeditions) but can't change hands, unless released with a seal. You choose your active cards at every Prestige pass.",
+      "active": "Active",
+      "activeValue": "{count, number} / {slots, number}",
+      "dormant": "Dormant",
+      "released": "Released",
+      "seals": "Release seals",
+      "seeDormant": "See my dormant cards"
+    },
     "gains": {
-      "title": "What evolving gives you",
+      "title": "What the Prestige pass gives you",
       "roman": {
         "kanji": "位",
         "title": "Your roman numeral",
         "body": "in gold on your avatar, everywhere in the game."
       },
-      "heirs": {
+      "upgrades": {
         "kanji": "継",
-        "title": "Your heirlooms",
-        "body": "chosen by you, with one more golden petal at every rebirth."
+        "title": "{slots} upgrades",
+        "body": "at every Prestige pass: an ordinary card becomes a Prestige card, or a Prestige card gains one level, up to level {max}, with one more golden petal on its cherry blossom."
+      },
+      "actives": {
+        "kanji": "活",
+        "title": "{slots} active Prestige cards",
+        "body": "chosen at every Prestige pass, free to sell and trade. The others are dormant: usable everywhere, but they can't change hands."
+      },
+      "seals": {
+        "kanji": "印",
+        "title": "{count, plural, one {# release seal} other {# release seals}}",
+        "body": "at every Prestige pass: a seal makes a dormant card tradable for good."
       },
       "engraved": {
         "kanji": "版",
         "title": "Engraved editions",
-        "body": "numbered Mythics, only for reborn players."
+        "body": "numbered Mythics, only for prestige players."
       },
       "cosmetics": {
         "kanji": "飾",
@@ -9706,7 +9727,7 @@
       "zeni": {
         "kanji": "銭",
         "title": "Zeni",
-        "body": "for every recycled card."
+        "body": "for every recycled ordinary card."
       },
       "emaki": {
         "kanji": "巻",
@@ -9715,59 +9736,89 @@
       }
     },
     "leave": {
-      "title": "What you leave behind",
+      "title": "What leaves, what you keep",
       "cards": {
         "kanji": "灰",
-        "title": "All your other cards",
-        "body": "are recycled. This is final."
+        "title": "Your ordinary cards",
+        "body": "that you don't upgrade are recycled for Zeni. This is final."
       },
       "keep": {
         "kanji": "守",
         "title": "You keep",
-        "body": "your balance, boosters, Incense, decks, ranking, the wiki entries you have already discovered, and everything you have unlocked: titles, frames, name colors, badges and showcase themes."
+        "body": "all your Prestige and engraved cards, your album progress, your balance, boosters, Incense, decks, ranking, the wiki entries you have already discovered, and everything you have unlocked: titles, frames, name colors, badges and showcase themes."
       }
     },
     "flow": {
-      "start": "Choose my {slots} heirlooms",
+      "start": "Choose my {slots} upgrades",
       "locked": "You're still missing cards",
       "blocked": "Clear what's blocking first",
-      "chooseTitle": "Your heirlooms",
-      "chooseIntro": "Choose up to {slots} cards to keep. One petal of their cherry blossom turns gold, one more at every rebirth.",
       "count": "{count} / {slots}",
-      "specialTitle": "Your special copies",
-      "cardsTitle": "Your cards",
-      "noOrdinary": "A greyed-out card only has special copies in your collection: keep them one by one above.",
-      "keepDropped": "{count, plural, one {A ticked card no longer has an ordinary copy to keep: it has been unticked.} other {# ticked cards no longer have an ordinary copy to keep: they have been unticked.}}",
-      "heirCopy": "Heritage {level}",
-      "engravedCopy": "Edition no. {serial}",
-      "engravedCopyOf": "<seal></seal>no. {serial} / {size}",
-      "pick": "Keep {name}",
       "cancel": "Cancel",
-      "next": "See the summary",
+      "back": "Back",
       "loading": "Working it out…",
-      "recapTitle": "Summary",
-      "keptLabel": "You keep",
-      "kept": "{count, plural, =0 {No heirloom} one {# heirloom} other {# heirlooms}}",
-      "leavingLabel": "Recycled",
-      "leaving": "{count, plural, one {# card} other {# cards}}",
-      "zeniLabel": "You receive",
-      "zeni": "{zeni, number} Zeni",
-      "engravedTitle": "Engraved copies you give up",
-      "engravedIntro": "These numbered editions go with the rest: their number will never come back. Tick each one to confirm.",
-      "engravedConfirm": "I give up {name}, edition no. {serial}",
-      "engravedConfirmOf": "I give up {name}, edition <seal></seal>no. {serial} / {size}",
-      "heirsTitle": "Heirs left behind",
-      "heirsIntro": "These copies have already been through rebirths. You did not pick them: they leave with the rest and their heritage is lost. Tick each one to confirm.",
-      "heirConfirm": "I let {name} go, heritage {level}",
-      "final": "The rebirth is final: recycled cards don't come back.",
-      "hold": "Hold to be reborn",
-      "holdConfirm": "Tap again to be reborn",
-      "holding": "Rebirth…",
-      "holdHint": "Hold the button until it fills: the rebirth is final.",
-      "previewOnly": "Preview: prestige is switched off, the rebirth cannot be started from here.",
-      "back": "Change my heirlooms",
-      "boosterLabel": "Gift",
-      "booster": "{count, plural, one {# {name} booster} other {# {name} boosters}}"
+      "dropped": "{count, plural, one {A card has been unticked.} other {# cards have been unticked.}}",
+      "level": "Level {level}",
+      "levelUp": "Level {before} → {after}",
+      "levelMax": "Max level",
+      "unavailable": "Unavailable",
+      "engravedCopy": "no. {serial}",
+      "engravedCopyOf": "<seal></seal>no. {serial} / {size}",
+      "state": {
+        "ACTIVE": "Active",
+        "DORMANT": "Dormant",
+        "NEW": "New"
+      },
+      "upgrades": {
+        "title": "Your upgrades",
+        "intro": "Choose up to {slots} cards. An ordinary card becomes a Prestige card (level 1); a Prestige or engraved card gains one level, up to level {max}. Upgraded or not, all your Prestige and engraved cards stay yours.",
+        "groups": {
+          "ACTIVE": "Your active Prestige cards",
+          "DORMANT": "Your dormant Prestige cards",
+          "RELEASED": "Your released Prestige cards",
+          "ENGRAVED": "Your engraved cards"
+        },
+        "cardsTitle": "Your ordinary cards",
+        "cardsIntro": "A ticked card becomes a Prestige card with its oldest ordinary copy. A greyed-out card has none.",
+        "pick": "Upgrade {name}",
+        "next": "Choose my active cards"
+      },
+      "actives": {
+        "title": "Your active cards",
+        "intro": "Choose up to {slots} active Prestige cards: they can be sold and traded freely. The others are dormant until your next Prestige pass: usable everywhere (battles, showcase, expeditions), but they can't change hands. This choice stays until then.",
+        "newTitle": "Your new Prestige cards",
+        "currentTitle": "Your Prestige cards",
+        "released": "{count, plural, one {Your released card stays tradable without taking a slot.} other {Your # released cards stay tradable without taking a slot.}}",
+        "empty": "You have no Prestige card to make active: upgrade an ordinary card first.",
+        "pick": "Make {name} active",
+        "next": "See the summary"
+      },
+      "recap": {
+        "title": "Summary",
+        "upgradedLabel": "Upgraded",
+        "upgraded": "{count, plural, =0 {None} one {# card} other {# cards}}",
+        "activesLabel": "Active",
+        "actives": "{count} / {slots}",
+        "dormantLabel": "Dormant",
+        "releasedLabel": "Released",
+        "leavingLabel": "Recycled",
+        "cardsCount": "{count, plural, =0 {None} one {# card} other {{count, number} cards}}",
+        "sealsLabel": "Release seals",
+        "seals": "+{count, number}",
+        "zeniLabel": "You receive",
+        "zeni": "{zeni, number} Zeni",
+        "boosterLabel": "Gift",
+        "booster": "{count, plural, one {# {name} booster} other {# {name} boosters}}",
+        "upgradesList": "Upgrade details",
+        "activesList": "Your active cards after the pass",
+        "engraved": "engraved",
+        "final": "The Prestige pass is final: recycled ordinary cards don't come back. All your Prestige and engraved cards stay yours.",
+        "hold": "Hold to start the Prestige pass",
+        "holdConfirm": "Tap again to start the Prestige pass",
+        "holding": "Prestige pass…",
+        "holdHint": "Hold the button until it fills: the Prestige pass is final.",
+        "previewOnly": "Preview: prestige is switched off, the Prestige pass cannot be started from here.",
+        "back": "Change my choices"
+      }
     },
     "errors": {
       "NO_SESSION": "Your session expired: sign in again.",
@@ -9778,26 +9829,28 @@
       "GUEST": "Prestige is for registered accounts.",
       "BANNED": "Your account is suspended.",
       "FROZEN": "Your account is being deleted.",
-      "STALE": "Your collection changed: check the summary before confirming.",
-      "TOO_SOON": "Your next rebirth isn't possible yet.",
+      "STALE": "Your collection changed: check your choice before confirming.",
+      "TOO_SOON": "Your next Prestige pass isn't possible yet.",
       "BUSY": "A card is still in play elsewhere (sale, battle, expedition, casino or trade).",
-      "TOO_MANY": "Recycle your duplicates first: your collection is too large to be reborn in one go.",
+      "TOO_MANY": "Recycle your duplicates first: you have too many ordinary cards to pass in one go.",
       "NOT_ELIGIBLE": "You're still missing cards in at least one rarity.",
-      "KEEP_INVALID": "An heirloom you chose is no longer available: choose them again.",
+      "UPGRADE_INVALID": "An upgrade is no longer possible (card gone, no ordinary copy left or max level reached): check your choice.",
+      "ACTIVE_INVALID": "A card chosen as active can't be (released, engraved or not upgraded): check your choice.",
       "UNAVAILABLE": "Not possible right now. Try again."
     },
     "rite": {
-      "label": "Rebirth rite",
+      "label": "Prestige pass rite",
       "skip": "Skip",
       "firstCycle": "First cycle",
       "level": "Prestige {level}",
-      "heirs": "{count, plural, =0 {No heirloom} one {Your heirloom} other {Your # heirlooms}}",
-      "gone": "{count, plural, one {Recycled: # card} other {Recycled: {count, number} cards}}",
+      "upgrades": "{count, plural, =0 {No upgraded card} one {Your upgraded card} other {Your # upgraded cards}}",
+      "gone": "{count, plural, one {Recycled: # ordinary card} other {Recycled: {count, number} ordinary cards}}",
       "zeni": "Zeni",
       "cycle": "Cycle {roman}",
-      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} rebirth",
+      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} Prestige pass",
       "done": "You've reached prestige {roman}",
-      "doneText": "A new cycle begins, with your heirlooms.",
+      "doneText": "A new cycle begins, with all your Prestige cards.",
+      "seals": "{count, plural, one {+# release seal} other {+# release seals}}",
       "profile": "See my profile",
       "booster": "{count, plural, one {A {name} booster awaits you} other {# {name} boosters await you}}",
       "openBooster": "Open my booster",
@@ -9812,11 +9865,11 @@
     "emakis": {
       "title": "Cycle scrolls",
       "cycle": "Cycle {roman}",
-      "rankLabel": "Rebirth rank",
-      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} rebirth",
+      "rankLabel": "Prestige pass rank",
+      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} Prestige pass",
       "zeni": "Zeni received",
       "cards": "Distinct cards",
-      "heirs": "{count, plural, one {# heirloom} other {# heirlooms}}"
+      "upgrades": "{count, plural, one {# upgraded card} other {# upgraded cards}}"
     },
     "sanctuary": {
       "title": "Sanctuary",
@@ -9859,11 +9912,12 @@
       }
     },
     "cinematic": {
-      "label": "Rebirth cinematic",
+      "label": "Prestige pass cinematic",
       "skip": "Skip",
       "title": "You reached Prestige {roman}!",
-      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} rebirth",
-      "heirs": "{count, plural, one {Find your prestige card again!} other {Find your # prestige cards again!}}",
+      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} Prestige pass",
+      "upgrades": "{count, plural, one {Your upgraded card awaits!} other {Your # upgraded cards await!}}",
+      "seals": "{count, plural, one {+# release seal to wake a dormant card} other {+# release seals to wake your dormant cards}}",
       "printings": "Discover engraved cards!",
       "cosmetics": "New badges and titles for your profile!",
       "zeni": "+<num>{zeni}</num> Zeni recovered from recycling",

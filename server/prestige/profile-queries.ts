@@ -18,7 +18,7 @@ export type EmakiView = {
   zeni: number;
   uniqueCards: number;
   createdAt: Date;
-  /** Les héritières de ce cycle, dans l'état où elles ont été gardées. */
+  /** Les cartes améliorées à ce passage, au niveau qu'il leur a donné. */
   heirs: CardView[];
 };
 

@@ -38,7 +38,7 @@ export function recycleValue(rarity: Rarity, count: number, values: RecycleValue
   return (values[rarity] ?? 0) * count;
 }
 
-/** Une gravée vaut `engravedMultiplier` fois sa rareté (prestige.printing.recycleMultiplier), au recyclage comme à la renaissance. */
+/** Une gravée recyclée seule vaut `engravedMultiplier` fois sa rareté (prestige.printing.recycleMultiplier) ; elle ne part jamais au passage. */
 export function engravedFactor(engraved: boolean, engravedMultiplier: number): number {
   return engraved ? engravedMultiplier : 1;
 }

@@ -89,14 +89,14 @@ describe("Zeni d'une renaissance", () => {
     expect(rebirthZeni(2_000_000, tiers, 100_000)).toBe(100_000);
   });
 
-  it("une gravée vaut un multiple de sa rareté", () => {
+  it("chaque ordinaire parti vaut sa rareté ; une rareté sans valeur ne rapporte rien", () => {
     const values = { COMMON: 1, MYTHIC: 150 };
     const departed = [
-      { rarity: "COMMON", engraved: false, count: 100 },
-      { rarity: "MYTHIC", engraved: false, count: 2 },
-      { rarity: "MYTHIC", engraved: true, count: 1 },
+      { rarity: "COMMON", count: 100 },
+      { rarity: "MYTHIC", count: 2 },
+      { rarity: "NOEL", count: 4 },
     ];
-    expect(rebirthRawValue(departed, values, 5)).toBe(100 + 300 + 750);
+    expect(rebirthRawValue(departed, values)).toBe(100 + 300);
   });
 });
 
