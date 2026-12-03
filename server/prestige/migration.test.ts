@@ -108,13 +108,19 @@ describe("migration prestige_copies", () => {
   });
 
   it("remet « gardée par son propriétaire » à zéro quand le propriétaire change", async () => {
-    await copy("h", `, heritage, "keptByOwner"`, `, 3, 2`);
+    // Active : une dormante ne se met pas en vente et ne change pas de main (dormant-migration.test.ts)
+    await copy("h", `, heritage, "keptByOwner", "tradeState"`, `, 3, 2, 'ACTIVE'`);
     // Un changement de statut seul ne touche à rien
     await pg.exec(`UPDATE "UserCard" SET status = 'AUCTION' WHERE id = 'h'`);
     expect(await one(`SELECT "keptByOwner" FROM "UserCard" WHERE id = 'h'`)).toEqual({ keptByOwner: 2 });
-    // Même si l'écriture tente de garder le compteur, le déclencheur l'efface
-    await pg.exec(`UPDATE "UserCard" SET "ownerId" = 'b', "keptByOwner" = 2 WHERE id = 'h'`);
-    expect(await one(`SELECT heritage, "keptByOwner", "ownerId" FROM "UserCard" WHERE id = 'h'`)).toEqual({ heritage: 3, keptByOwner: 0, ownerId: "b" });
+    // Même si l'écriture tente de garder le compteur, le déclencheur l'efface (et la carte arrive dormante)
+    await pg.exec(`UPDATE "UserCard" SET "ownerId" = 'b', "keptByOwner" = 2, status = 'COLLECTION' WHERE id = 'h'`);
+    expect(await one(`SELECT heritage, "keptByOwner", "ownerId", "tradeState"::text AS "tradeState" FROM "UserCard" WHERE id = 'h'`)).toEqual({
+      heritage: 3,
+      keptByOwner: 0,
+      ownerId: "b",
+      tradeState: "DORMANT",
+    });
   });
 
   it("la provenance suit l'exemplaire et survit au compte", async () => {
@@ -159,7 +165,7 @@ describe("migration prestige_cycles", () => {
 
   it("une renaissance par prestige, un rang global par renaissance, effacées avec le compte", async () => {
     const cycle = (id: string, user: string, n: number, rank: number) =>
-      pg.exec(`INSERT INTO "PrestigeCycle" (id, "userId", number, "globalRank", "uniqueCards", zeni, heirs, stats) VALUES ('${id}', '${user}', ${n}, ${rank}, 10, 5, '[]', '{}')`);
+      pg.exec(`INSERT INTO "PrestigeCycle" (id, "userId", number, "globalRank", "uniqueCards", zeni, heirs, stats, seals) VALUES ('${id}', '${user}', ${n}, ${rank}, 10, 5, '[]', '{}', 2)`);
     await cycle("c1", "a", 1, 1);
     await expect(cycle("c2", "a", 1, 2)).rejects.toThrow(/PrestigeCycle_userId_number_key/);
     await expect(cycle("c3", "b", 1, 1)).rejects.toThrow(/PrestigeCycle_globalRank_key/);
@@ -286,10 +292,10 @@ describe("migration prestige_sanctuary et consécration", () => {
       INSERT INTO "UserCard" (id, "ownerId", "cardId", heritage, "keptByOwner") VALUES ('relic', 'a', 'k1', 5, 1);
       INSERT INTO "UserCardOwner" (id, "userCardId", "ownerId", via, at) VALUES
         ('o1', 'relic', 'b', 'DRAW', '2026-11-01 10:00'), ('o2', 'relic', 'a', 'TRADE', '2026-11-02 10:00');
-      INSERT INTO "PrestigeCycle" (id, "userId", number, "globalRank", "uniqueCards", zeni, heirs, stats) VALUES
-        ('cy4', 'a', 4, 40, 10, 5, '[{"userCardId": "relic", "cardId": "k1", "heritage": 4}]', '{}'),
-        ('cy5', 'a', 5, 50, 10, 5, '[{"userCardId": "relic", "cardId": "k1", "heritage": 5}]', '{}'),
-        ('cy3', 'a', 3, 30, 10, 5, '[{"userCardId": "autre", "cardId": "k2", "heritage": 1}]', '{}');
+      INSERT INTO "PrestigeCycle" (id, "userId", number, "globalRank", "uniqueCards", zeni, heirs, stats, seals) VALUES
+        ('cy4', 'a', 4, 40, 10, 5, '[{"userCardId": "relic", "cardId": "k1", "heritage": 4}]', '{}', 2),
+        ('cy5', 'a', 5, 50, 10, 5, '[{"userCardId": "relic", "cardId": "k1", "heritage": 5}]', '{}', 2),
+        ('cy3', 'a', 3, 30, 10, 5, '[{"userCardId": "autre", "cardId": "k2", "heritage": 1}]', '{}', 2);
     `);
   });
 
@@ -312,9 +318,11 @@ describe("migration prestige_sanctuary et consécration", () => {
   });
 
   it("refuse sans rien toucher : pas au plafond, pas gardée par le joueur, en jeu ailleurs ou à un autre", async () => {
+    // En vente : active (une dormante ne se vend pas) ; les autres dorment, ce qui n'empêche pas la consécration
     await pg.exec(`
-      INSERT INTO "UserCard" (id, "ownerId", "cardId", heritage, "keptByOwner", status) VALUES
-        ('h4', 'a', 'k1', 4, 1, 'COLLECTION'), ('bought', 'a', 'k1', 5, 0, 'COLLECTION'), ('sold', 'a', 'k1', 5, 1, 'AUCTION'), ('theirs', 'b', 'k1', 5, 1, 'COLLECTION');
+      INSERT INTO "UserCard" (id, "ownerId", "cardId", heritage, "keptByOwner", status, "tradeState") VALUES
+        ('h4', 'a', 'k1', 4, 1, 'COLLECTION', 'DORMANT'), ('bought', 'a', 'k1', 5, 0, 'COLLECTION', 'DORMANT'),
+        ('sold', 'a', 'k1', 5, 1, 'AUCTION', 'ACTIVE'), ('theirs', 'b', 'k1', 5, 1, 'COLLECTION', 'DORMANT');
     `);
     for (const id of ["h4", "bought", "sold", "theirs", "absent"]) expect(await refused(consecrate(id)), id).toBe("NOT_ELIGIBLE");
     expect(await one(`SELECT count(*)::int AS n FROM "ConsecratedCard"`)).toEqual({ n: 0 });
@@ -357,7 +365,7 @@ describe("moveCopy (server/collection/transfer.ts)", () => {
     await pg.exec(`
       DELETE FROM "UserCard";
       INSERT INTO "UserCard" (id, "ownerId", "cardId", status) VALUES ('plain', 'a', 'k1', 'COLLECTION'), ('sold', 'a', 'k1', 'AUCTION');
-      INSERT INTO "UserCard" (id, "ownerId", "cardId", heritage, "keptByOwner") VALUES ('heir', 'a', 'k1', 2, 1);
+      INSERT INTO "UserCard" (id, "ownerId", "cardId", heritage, "keptByOwner", "tradeState") VALUES ('heir', 'a', 'k1', 2, 1, 'ACTIVE');
       INSERT INTO "UserCard" (id, "ownerId", "cardId", printing, serial, status) VALUES ('engraved', 'a', 'k1', 1, 7, 'CASINO');
     `);
   });
@@ -370,9 +378,10 @@ describe("moveCopy (server/collection/transfer.ts)", () => {
     expect(await provenance()).toEqual([]);
   });
 
-  it("une héritière garde son héritage, repart de zéro chez son nouveau propriétaire, et sa provenance est écrite", async () => {
+  it("une héritière active garde son héritage, repart de zéro (dormante) chez son nouveau propriétaire, et sa provenance est écrite", async () => {
     expect(await moveCopy(tx, { userCardId: "heir", fromId: "a", fromStatus: "COLLECTION", toId: "b", via: "TRADE", now: NOW })).toBe(true);
     expect(await row("heir")).toMatchObject({ ownerId: "b", keptByOwner: 0 });
+    expect((await pg.query(`SELECT "tradeState"::text AS s FROM "UserCard" WHERE id = 'heir'`)).rows[0]).toEqual({ s: "DORMANT" });
     expect((await pg.query(`SELECT heritage FROM "UserCard" WHERE id = 'heir'`)).rows[0]).toEqual({ heritage: 2 });
     expect(await provenance()).toEqual([{ userCardId: "heir", ownerId: "b", via: "TRADE" }]);
   });

@@ -143,6 +143,9 @@ model User {
   // Prestige (étape 16) : renaissances faites (0 = jamais), date de la dernière (CHECK : nulle exactement à 0)
   prestige            Int               @default(0)
   prestigedAt         DateTime?
+  // Sceaux de libération disponibles (CHECK >= 0) : un sceau rend une carte Prestige dormante cessible pour de bon.
+  // Compteur, comme les Encens ; chaque passage en donne prestige.releaseSealsPerPass.
+  releaseSeals        Int               @default(0)
   // Retiré du classement des collectionneurs par l'admin (null = classé), sans toucher à son profil
   leaderboardHiddenAt DateTime?
   // Cartes uniques retirées de son total dans ce classement par l'admin (0 = aucun malus)
@@ -662,6 +665,18 @@ enum CardStatus {
   CASINO // misée sur une table de pile ou face ouverte (séquestre) : ni vendue, ni échangée, ni recyclée
 }
 
+/// Cession d'un exemplaire (refonte du prestige). Une carte Prestige (heritage > 0 et printing nul) est ACTIVE, DORMANT
+/// ou RELEASED ; les ordinaires et les gravées (même avec un niveau) sont FREE. « Cessible » = tout sauf DORMANT.
+/// La base tient la règle : CHECK UserCard_trade_state_check (FREE exactement pour les ordinaires et les gravées, jamais
+/// DORMANT en vente ni misée) et déclencheur usercard_copy_state (une carte Prestige qui change de main arrive DORMANT,
+/// une DORMANT ne change jamais de main ; migration 20261203120000_prestige_dormantes).
+enum CopyTradeState {
+  FREE // ordinaire ou gravée : toujours cessible
+  ACTIVE // choisie au passage (prestige.activeSlots au plus) : cessible
+  DORMANT // ni vente, ni annonce, ni échange, ni cadeau, ni casino ; combat, vitrine, expédition, recyclage, consécration
+  RELEASED // libérée par un sceau : cessible tant qu'on la garde, redevient DORMANT chez le receveur
+}
+
 // Exemplaire possédé d'une carte : c'est lui qui se vend, se met en vitrine et combat
 model UserCard {
   id         String        @id @default(cuid())
@@ -677,6 +692,7 @@ model UserCard {
   keptByOwner Int          @default(0) // prestiges traversés chez le propriétaire actuel (remis à 0 au transfert, déclencheur)
   printing    Int? // tirage de l'édition gravée (null = exemplaire ordinaire)
   serial      Int? // numéro dans ce tirage ; renseigné avec printing (CHECK)
+  tradeState  CopyTradeState @default(FREE) // NOT NULL : un filtre « pas DORMANT » ne doit pas écarter de lignes nulles
   edition     CardPrinting? @relation(fields: [cardId, printing], references: [cardId, printing], onDelete: Restrict) // compteur du tirage (taille)
   showcase   ShowcaseSlot? // ancienne vitrine unique, plus lue
   showcaseItems ShowcaseItem[]
@@ -716,6 +732,9 @@ model PrestigeCycle {
   heirs       Json // [{ userCardId, cardId, heritage, printing, serial }] : photo, comme Expedition.snapshot
   stats       Json // PeakStats (lib/prestige/peak.ts)
   boosters    Json? // { slug, count } crédités par cette renaissance ; null = aucun (ou cycle d'avant ce champ)
+  // Sceaux de libération donnés par ce passage (CHECK >= 0). Sans défaut : un code de passage qui l'ignore échoue
+  // proprement au lieu de donner 0 sceau.
+  seals       Int
   createdAt   DateTime @default(now())
 
   @@unique([userId, number])
@@ -801,6 +820,7 @@ model Discovery {
   createdAt DateTime @default(now())
   regainedAt DateTime? // première obtention dans le cycle en cours (prestige ≥ 1), remis à zéro à chaque renaissance
   imported   Boolean  @default(false) // découverte venue de l'import Kyara : ne compte ni pour les missions ni pour le Wrapped
+  albumAt    DateTime? // carte possédée lors d'un passage (prestige) : elle reste dans les albums
 
   @@id([userId, cardId])
   @@index([userId, regainedAt]) // missions « découvrir des cartes » d'un joueur au prestige 1 ou plus

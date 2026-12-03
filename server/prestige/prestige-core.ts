@@ -388,6 +388,8 @@ export async function rebirthWith(db: PrismaClient, input: RebirthInput, ctx: Re
         stats: peak,
         // Ce que la renaissance a crédité, tel quel : le réglage peut changer ensuite, la trace reste
         ...(boosters && { boosters }),
+        // Provisoire (refonte du prestige, lot 1) : les sceaux du passage arrivent au lot 4
+        seals: 0,
         createdAt: now,
       },
     });
