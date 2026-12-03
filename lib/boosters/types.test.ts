@@ -71,13 +71,13 @@ describe("contenu admin", () => {
   });
 });
 
-describe("les 48 boosters de départ", () => {
-  it("35 boosters permanents, 3 sachets de fête, l'Impérial exclusif boutique, 2 sachets scellés et 7 boosters garantis, en 8 familles, slugs uniques", () => {
-    expect(BOOSTER_SEEDS).toHaveLength(48);
+describe("les 49 boosters de départ", () => {
+  it("35 boosters permanents, 3 sachets de fête, l'Impérial exclusif boutique, 2 sachets scellés et 8 boosters garantis, en 8 familles, slugs uniques", () => {
+    expect(BOOSTER_SEEDS).toHaveLength(49);
     expect(BOOSTER_SEEDS.filter((s) => s.kind === "PRESTIGE").map((s) => s.slug)).toEqual(["imperial"]);
     expect(BOOSTER_SEEDS.filter((s) => s.kind === "DROP").map((s) => s.slug)).toEqual(["divin", "apocalypse"]);
     expect(new Set(BOOSTER_SEEDS.map((s) => s.family))).toEqual(new Set(BOOSTER_FAMILIES));
-    expect(new Set(BOOSTER_SEEDS.map((s) => s.slug)).size).toBe(48);
+    expect(new Set(BOOSTER_SEEDS.map((s) => s.slug)).size).toBe(49);
   });
 
   it("un booster garanti par rareté de variante : 3 Épiques ou mieux puis la carte garantie, ni vente, ni pitié, ni bonus", () => {

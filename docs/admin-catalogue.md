@@ -199,6 +199,47 @@ don est refusé, ou l'ouverture échoue (`SERIAL_UNAVAILABLE`) et le booster res
 reçoit un cadeau de l'équipe avec la promesse et ouvre ce booster depuis son inventaire
 (`/ouvrir/garanti-<rareté>?special=<id>`). Un booster pas encore ouvert se retire depuis la même page.
 
+## Kinema (KR 映) : la carte en vidéo
+
+Sixième rareté visuelle (migration `20261203150000_rarete_kinema`), une variante comme les autres : carte de base,
+image propre. **Rang 775 : Esprit < Kinema < XR**, seule à son rang, donc un palier à elle seule (expéditions, pile ou
+face). Un tirage XR sans carte publiée redescend sur la Kinema, puis sur l'Esprit.
+
+Réglages posés par la migration sans écraser l'existant :
+- poids de tirage : la moyenne arrondie au-dessus des poids d'Esprit et XR (0 avec les défauts : aucune Kinema ne sort
+  tant qu'on ne règle rien) ;
+- recyclage : la moyenne d'Esprit et XR (1 950 Zeni par défaut) ;
+- passifs et plafond de prix : ceux de l'Esprit ;
+- prestige : 10 exemplaires, tirage numéroté comme XR (2 %, 25 exemplaires).
+
+Elle rejoint aussi les listes autorisées (cadeaux, échanges, ventes, pile ou face), l'anti-doublons s'il protège les
+Mythiques, et les ultis si l'Esprit en a.
+
+**Carte pellicule** (`appearance.kinema`, préréglage `{ fullArt: true, kinema: true }`) : full art bordé de
+perforations 35 mm, nom en intertitre de film muet, sceau 映 rond cerclé d'or. Grain, poussières et fuite de lumière
+ne s'animent que sur une grande carte vivante (`components/fuda/FudaKinema.css`).
+
+**La vidéo.** Dans l'éditeur de carte, le bloc « Vidéo Kinema » (visible quand l'apparence résolue a `kinema`) accepte
+un **GIF** ou un **MP4** (40 Mo au plus à la source). Le navigateur de l'admin le convertit avant l'envoi
+(`components/admin/catalog/kinema-convert.ts`, bibliothèque mediabunny chargée à la demande) :
+- GIF : chaque image est redessinée sur fond noir, 540 px de large au plus, 24 i/s au plus, 6 s au plus, puis encodée
+  en H.264 (~1,2 Mbit/s, soit ~1 Mo) ;
+- MP4 : gardé tel quel s'il est déjà léger (≤ 540 × 960, ≤ 2 Mio, ≤ 6 s, sans son), sinon réduit, coupé et réencodé.
+
+Seul le MP4 part au serveur, à l'enregistrement (`POST /api/admin/catalogue/video` : staff, même origine, limite de
+débit, signature MP4, 8 Mio au plus, journal `CARD_VIDEO_UPLOAD`). Il est rangé dans le stockage Blob sous `cards/` et
+son adresse va dans `appearance.videoUrl`. Le GIF demande Chrome, Edge ou un Firefox récent (WebCodecs) ; sous Safari,
+seul un MP4 déjà prêt est accepté. Le bouton « Prendre la première image » en fait l'illustration fixe de la carte.
+
+L'**image fixe** reste indispensable : grilles, petites tailles, cartes figées, mouvement réduit, économie de données,
+spoiler masqué et lecture refusée l'affichent seule. La vidéo (`components/fuda/KinemaVideo.tsx`) n'est créée qu'à
+l'approche de l'écran, joue muette en boucle seulement visible, apparaît en fondu, et 3 vidéos au plus jouent en même
+temps (`lib/fx/video-budget.ts`). La CSP autorise `media-src` sur l'hôte Blob.
+
+**Révélation.** La salle s'éteint, le faisceau du projecteur descend sur la carte et l'amorce du film compte 3, 2, 1
+(trotteuse, pellicule qui défile sur les bords de l'écran, grain). Un éclair doux, la carte se retourne, puis viennent
+le sceau 映 en or et le nom. Le banc `/admin/test-ouverture` a un scénario « Kinema ».
+
 ## Liste, actions groupées et suppression
 
 La liste se trie (modification, nom, rareté, puissance, numéro), se filtre par type (bases ou

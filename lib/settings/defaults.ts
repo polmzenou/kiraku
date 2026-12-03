@@ -822,7 +822,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   // reste à 0,025 %, et sans carte AR/Gold publiée le tirage retombe sur Mythique.
   // Raretés d'événement (Noël, Halloween, Pâques) toujours à 0 ici : elles ne sortent que des sachets qui leur donnent un
   // poids (BoosterType.rateOverrides), jamais du Standard, des sachets scellés ni de la pitié
-  "booster.rates": { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 15, BR: 0, AR: 8, VR: 0, GOLD: 2, MR: 0, SR: 0, XR: 0 },
+  "booster.rates": { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 15, BR: 0, AR: 8, VR: 0, GOLD: 2, MR: 0, SR: 0, KR: 0, XR: 0 },
   "booster.slotFloors": ["COMMON", "COMMON", "UNCOMMON", "RARE"],
   "booster.pityThreshold": 250,
   "booster.goldenEvery": 10,
@@ -835,7 +835,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "booster.apocalypseKarma": 2,
   "booster.apocalypseRuinFloors": ["COMMON", "COMMON", "COMMON", "UNCOMMON"],
   "booster.apocalypseRuinCeiling": "UNCOMMON",
-  "booster.duplicateGuardRarities": ["HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"], // liste vide = règle coupée
+  "booster.duplicateGuardRarities": ["HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "KR", "XR"], // liste vide = règle coupée
   "booster.duplicateGuardDivisor": 10_000, // déjà possédée : 1 chance sur 10 000
   "booster.duplicateGuardBlockAt": 2, // en double : plus aucune chance
   "booster.minPool": 100,
@@ -854,7 +854,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "game.timeZone": "Europe/Paris",
   "decor.christmasHat": "auto",
   // Valeurs de Kyara : 1 · 1 · 3 · 10 · 40 · 150 Zeni
-  "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, HALLOWEEN: 95, NOEL: 95, PAQUES: 95, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, XR: 2250 },
+  "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, HALLOWEEN: 95, NOEL: 95, PAQUES: 95, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, KR: 1950, XR: 2250 },
   "showcase.maxPerPlayer": 6,
   "showcase.themes": THEMES_DEFAULT,
   "showcase.free.enabled": false, // cachée tant que l'admin ne l'allume pas (quand : deploy/README.md, « Vitrine libre »)
@@ -1033,6 +1033,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
     GOLD: { min: 9_000, max: 9_000 },
     MR: { min: 8_000, max: 10_000 },
     SR: { min: 15_000, max: 15_000 },
+    KR: { min: 16_000, max: 16_000 },
     XR: { min: 17_000, max: null },
   },
   "market.pollSeconds": 15, // rafraîchissement du prix d'une vente ouverte
@@ -1059,7 +1060,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "battle.damage": { critPermille: 100, critPct: 150, varianceMinPct: 90, varianceMaxPct: 110 },
   "battle.orbs": { start: 1, perTurn: 1, max: 5, secondBonus: 1 },
   "battle.firstTurnActions": 2, // ~53 % de victoires pour le premier joueur en simulation (65 % sans limite)
-  "battle.keywordsByRarity": { COMMON: 0, UNCOMMON: 0, RARE: 1, EPIC: 1, LEGENDARY: 2, HALLOWEEN: 2, NOEL: 2, PAQUES: 2, MYTHIC: 2, BR: 2, AR: 2, VR: 2, GOLD: 3, MR: 3, SR: 3, XR: 4 },
+  "battle.keywordsByRarity": { COMMON: 0, UNCOMMON: 0, RARE: 1, EPIC: 1, LEGENDARY: 2, HALLOWEEN: 2, NOEL: 2, PAQUES: 2, MYTHIC: 2, BR: 2, AR: 2, VR: 2, GOLD: 3, MR: 3, SR: 3, KR: 3, XR: 4 },
   "battle.keywordValues": {
     poisonPct: 8,
     poisonTurns: 2,
@@ -1139,7 +1140,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
       MEISO: 450, // 44,9 %
     },
   },
-  "battle.ultimateRarities": ["GOLD", "MR", "SR", "XR"],
+  "battle.ultimateRarities": ["GOLD", "MR", "SR", "KR", "XR"],
   // +50 par action, et la jauge entière pour la moitié des PV perdue : prête au 3e tour de la carte au plus
   // tard, plus tôt si elle encaisse. À +25 et +25, une partie (4 tours par camp) finissait avant : 0 à 14 % d'ultis lancés.
   "battle.ultimateCharge": { perAction: 50, damagePct: 200 },
@@ -1203,10 +1204,10 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "prestige.enabled": false, // caché tant que l'admin ne l'allume pas
   "prestige.staffLiveWhenDisabled": true, // comme avant : les essais de l'équipe sont réels (choix à trancher)
   // Nombres de cartes distinctes, proches des anciens 85 % / 80 % / 70 % d'un catalogue de 6 736 cartes ; variantes
-  // basses : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR, SR et XR jamais).
+  // basses : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR, SR, KR et XR jamais).
   // La migration 20261130120000_prestige_seuil_en_cartes a converti le réglage de la prod au déploiement.
   // Éditions des fêtes à 0 : elles ne s'obtiennent que le temps d'un événement
-  "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, XR: 10 },
+  "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, KR: 10, XR: 10 },
   "prestige.keepSlots": 20,
   "prestige.minDaysBetween": 0,
   "prestige.maxCopies": 100_000, // au-delà, le joueur recycle d'abord ses doublons
@@ -1216,8 +1217,8 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "prestige.zeniCap": 500_000,
   "prestige.printing.minPrestige": 1,
   // Gravées : Mythique et au-dessus seulement, 2 % par carte tirée, tirages de 25
-  "prestige.printing.chanceBp": { MYTHIC: 200, BR: 200, AR: 200, VR: 200, GOLD: 200, MR: 200, XR: 200 },
-  "prestige.printing.sizes": { MYTHIC: 25, BR: 25, AR: 25, VR: 25, GOLD: 25, MR: 25, XR: 25 },
+  "prestige.printing.chanceBp": { MYTHIC: 200, BR: 200, AR: 200, VR: 200, GOLD: 200, MR: 200, KR: 200, XR: 200 },
+  "prestige.printing.sizes": { MYTHIC: 25, BR: 25, AR: 25, VR: 25, GOLD: 25, MR: 25, KR: 25, XR: 25 },
   "prestige.printing.current": 1,
   "prestige.printing.seals": { "1": "初摺" },
   "prestige.printing.recycleMultiplier": 5,

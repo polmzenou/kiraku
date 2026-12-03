@@ -76,3 +76,35 @@ describe("préréglages des raretés visuelles", () => {
     expect(locked).not.toContain("data-full-art");
   });
 });
+
+describe("Kinema : pleine carte en pellicule", () => {
+  const video = "https://test.public.blob.vercel-storage.com/cards/loop.mp4";
+  it("pose la pellicule, le sceau 映 et garde l'image fixe dans la page", () => {
+    const html = render("KR", { videoUrl: video });
+    expect(html).toContain('data-kinema="true"');
+    expect(html).toContain('data-full-art="true"');
+    expect(html).toContain("kn-perf-l");
+    expect(html).toContain(">映</span>");
+    expect(html).not.toContain("fuda-effect");
+    expect(html).not.toContain("fuda-sheen");
+    // L'image fixe reste (texte alternatif, poster) ; la vidéo ne se crée qu'après l'hydratation, côté client
+    expect(html.match(/<img/g)).toHaveLength(1);
+    expect(html).toContain("kn-video-holder");
+    expect(html).not.toContain("<video");
+    expect(html).toContain("kn-leak");
+  });
+  it("ni vidéo ni effets animés en grille, en petite taille, en gris ou sans vidéo", () => {
+    for (const props of [{ still: true }, { size: "sm" }, { monochrome: true }]) {
+      const html = render("KR", { videoUrl: video }, props);
+      expect(html).toContain("kn-perf-l");
+      expect(html).not.toContain("kn-video-holder");
+      expect(html).not.toContain("kn-leak");
+    }
+    expect(render("KR")).not.toContain("kn-video-holder");
+  });
+  it("une silhouette verrouillée ne montre ni pellicule ni vidéo", () => {
+    const html = render("KR", { videoUrl: video }, { locked: true });
+    expect(html).not.toContain("data-kinema");
+    expect(html).not.toContain("loop.mp4");
+  });
+});

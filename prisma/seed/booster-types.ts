@@ -312,6 +312,7 @@ export const BOOSTER_SEEDS: BoosterSeed[] = [
   guaranteed("GOLD", "煌", ["Gold", "Gold"], theme("#D9B556", "#6B4E12", "kinpaku", "dark"), "POCHIBUKURO"),
   guaranteed("MR", "漫", ["Manga Rare", "Manga Rare"], theme("#F4F0E6", "#1F1B17", "shuchusen", "dark")),
   guaranteed("SR", "霊", ["Esprit", "Spirit"], theme("#123A44", "#04141A", "hitodama")),
+  guaranteed("KR", "映", ["Kinema", "Kinema"], theme("#3A2618", "#0E0907", "firumu")),
   guaranteed("XR", "極", ["Xtreme Rare", "Xtreme Rare"], theme("#2E2152", "#0B0817", "prisme")),
 
   // 祭 Sachets des fêtes, éditions limitées : ouverts le temps de la fête (dates réglables dans l'admin), cachés tant

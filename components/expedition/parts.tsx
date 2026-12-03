@@ -22,6 +22,7 @@ const WAGARA: Record<string, string> = {
   GOLD: "wagara-kin",
   MR: "wagara-kin",
   SR: "wagara-kumo",
+  KR: "wagara-kin",
   XR: "wagara-raden",
   NOEL: "wagara-yukiwa",
   HALLOWEEN: "wagara-kumonosu",

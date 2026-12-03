@@ -16,6 +16,8 @@ const HALO_BY_RARITY: Record<string, Halo> = {
   MR: "tone",
   VR: "vitrail",
   SR: "mist",
+  // Kinema : poussières dans le faisceau du projecteur
+  KR: "motes",
   XR: "prism",
 };
 

@@ -9,7 +9,7 @@ import type { FrescoDropView } from "@/lib/fresco/view";
 
 // Banc de test de l'ouverture (admin) : tirages factices, jamais envoyés au serveur ni enregistrés.
 
-export const OPENING_TEST_SCENARIOS = ["all", "mythic", "ar", "gold", "visual", "br", "vr", "mr", "sr", "xr", "event", "none", "dropDivin", "dropSpared", "dropRuined"] as const;
+export const OPENING_TEST_SCENARIOS = ["all", "mythic", "ar", "gold", "visual", "br", "vr", "mr", "sr", "kr", "xr", "event", "none", "dropDivin", "dropSpared", "dropRuined"] as const;
 export type OpeningTestScenario = (typeof OPENING_TEST_SCENARIOS)[number];
 
 /** Grosses cartes de chaque scénario ; « none » finit sur une Légendaire, qui n'allume pas l'aurore. */
@@ -18,11 +18,12 @@ const FINALE: Record<OpeningTestScenario, Rarity[]> = {
   mythic: ["MYTHIC"],
   ar: ["AR"],
   gold: ["GOLD"],
-  visual: ["BR", "VR", "MR", "SR", "XR"],
+  visual: ["BR", "VR", "MR", "SR", "KR", "XR"],
   br: ["BR"],
   vr: ["VR"],
   mr: ["MR"],
   sr: ["SR"],
+  kr: ["KR"],
   xr: ["XR"],
   event: ["NOEL", "HALLOWEEN", "PAQUES"],
   none: ["LEGENDARY"],
@@ -79,7 +80,8 @@ function pick(pool: OpeningTestPool, rarity: Rarity, n: number): CardView | null
 
 /**
  * `count` boosters de `cardsPerBooster` cartes : les grosses cartes du scénario sont réparties en
- * partant du dernier booster, le reste est du remplissage. Ids uniques par essai (`run`).
+ * partant du dernier booster, le reste est du remplissage ; si elles ne tiennent pas toutes, les plus rares restent.
+ * Ids uniques par essai (`run`).
  */
 export function testBoosters({ pool, scenario, count, cardsPerBooster, run }: {
   pool: OpeningTestPool;
@@ -89,7 +91,7 @@ export function testBoosters({ pool, scenario, count, cardsPerBooster, run }: {
   run: number;
 }): OpenedBoosterView[] {
   const size = Math.max(1, cardsPerBooster);
-  const finale = FINALE[scenario];
+  const finale = FINALE[scenario].slice(-count * size);
   const slots: Rarity[][] = Array.from({ length: count }, () => []);
   finale.forEach((rarity, i) => {
     const booster = slots[count - 1 - (i % count)];
