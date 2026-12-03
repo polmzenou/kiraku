@@ -21,7 +21,7 @@ import {
   type ListingRules,
   type TradeListingRefusal,
 } from "@/lib/market/listings";
-import { copyRefusalCode } from "@/lib/collection/copies";
+import { copyRefusalCode, ORDINARY_COPY } from "@/lib/collection/copies";
 import type { LockRefusal } from "@/lib/referral/locks";
 import { chooseCopy, moveCopy, pinOf } from "../collection/transfer";
 import { recordDiscoveries } from "../collection/discovery";
@@ -135,7 +135,8 @@ export async function createListingWith(db: PrismaClient, input: CreateListingIn
       // La carte offerte peut être archivée (sortie du top à l'import) : elle reste vendable et échangeable ailleurs.
       // Les cartes demandées, elles, doivent être publiées (une carte archivée ne se choisit plus).
       tx.card.findMany({ where: { id: { in: [input.cardId, ...wants] }, status: { not: "DRAFT" } }, select: { id: true, rarity: true, status: true } }),
-      tx.userCard.count({ where: { ownerId: input.ownerId, cardId: { in: wants } } }),
+      // Carte déjà possédée en exemplaire ordinaire : une carte qu'on n'a qu'en carte Prestige ou en gravée reste demandable
+      tx.userCard.count({ where: { ownerId: input.ownerId, cardId: { in: wants }, ...ORDINARY_COPY } }),
       tx.tradeListing.count({ where: { ownerId: input.ownerId, cardId: input.cardId, status: "OPEN", expiresAt: { gt: now } } }),
       tx.tradeListing.count({ where: { ownerId: input.ownerId, status: "OPEN", expiresAt: { gt: now } } }),
       tx.tradeListing.count({ where: { ownerId: input.ownerId, createdAt: { gt: new Date(now.getTime() - DAY_MS) } } }),

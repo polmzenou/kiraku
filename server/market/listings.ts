@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { CardView, OpenedCardView } from "@/lib/boosters/view";
 import { normalizeSearch, SEARCH_MAX_LENGTH } from "@/lib/catalog/search";
-import { TRADABLE_COPY } from "@/lib/collection/copies";
+import { ORDINARY_COPY, TRADABLE_COPY } from "@/lib/collection/copies";
 import type { ListingFilter } from "@/lib/market/listings";
 import type { Possession } from "@/lib/market/possession";
 import { cardViews } from "../boosters/display";
@@ -391,13 +391,14 @@ export function countIncomingOffers(userId: string, now = new Date()) {
 }
 
 /**
- * Cartes du catalogue que le joueur ne possède pas, pour choisir les cartes demandées d'une annonce.
- * Les plus populaires d'abord (rang AniList), recherche sur le nom et la série.
+ * Cartes du catalogue que le joueur ne possède pas en exemplaire ordinaire, pour choisir les cartes demandées d'une
+ * annonce (même règle que le refus ALREADY_OWNED : une carte qu'il n'a qu'en carte Prestige ou en gravée reste
+ * demandable). Les plus populaires d'abord (rang AniList), recherche sur le nom et la série.
  */
 export async function searchWantableCards(input: { userId: string; q: string; offset: number; locale: string }) {
   const q = normalizeSearch(input.q.slice(0, SEARCH_MAX_LENGTH));
   const rows = await prisma.card.findMany({
-    where: { status: "PUBLISHED", copies: { none: { ownerId: input.userId } }, ...(q ? { searchText: { contains: q } } : {}) },
+    where: { status: "PUBLISHED", copies: { none: { ownerId: input.userId, ...ORDINARY_COPY } }, ...(q ? { searchText: { contains: q } } : {}) },
     orderBy: [{ rank: { sort: "asc", nulls: "last" } }, { id: "asc" }],
     skip: input.offset,
     take: WANTABLE_PAGE_SIZE + 1,
