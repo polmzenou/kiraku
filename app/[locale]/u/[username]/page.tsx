@@ -171,7 +171,8 @@ export default async function ProfilePage({ params }: PageProps<"/[locale]/u/[us
   let evolveReady: boolean | null = null;
   if (customize && prestigeOn) {
     const [order, catalog, required] = await Promise.all([getRarities(), getCatalogStats(), getSetting("prestige.requiredCount")]);
-    const owned = Object.fromEntries(Object.entries(summary.byRarity).map(([rarity, totals]) => [rarity, totals.inCatalog]));
+    // Quotas du passage : cartes publiées possédées en exemplaire ordinaire (ni Prestige ni gravée), comme le serveur
+    const owned = Object.fromEntries(Object.entries(summary.byRarity).map(([rarity, totals]) => [rarity, totals.quota]));
     evolveReady = eligibilityOf({ order, published: catalog.byRarity, owned, required }).eligible;
   }
 

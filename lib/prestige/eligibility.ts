@@ -1,13 +1,13 @@
-// Accès à la renaissance : dans chaque rareté, posséder au moins le nombre de cartes distinctes publiées réglé pour
-// cette rareté (prestige.requiredCount). Le nombre est plafonné au nombre de cartes publiées (le catalogue peut
-// rétrécir) ; une rareté sans carte publiée, réglée à 0 ou absente du réglage ne compte pas. Fonctions pures : les
-// décomptes viennent du serveur.
+// Accès à la renaissance : dans chaque rareté, posséder en exemplaire ordinaire au moins le nombre de cartes distinctes
+// publiées réglé pour cette rareté (prestige.requiredCount ; les cartes Prestige et les gravées ne comptent pas). Le
+// nombre est plafonné au nombre de cartes publiées (le catalogue peut rétrécir) ; une rareté sans carte publiée, réglée
+// à 0 ou absente du réglage ne compte pas. Fonctions pures : les décomptes viennent du serveur.
 
 export type RarityRequirement = {
   rarity: string;
   /** Cartes publiées de la rareté. */
   published: number;
-  /** Cartes distinctes publiées que le joueur possède. */
+  /** Cartes distinctes publiées que le joueur possède en exemplaire ordinaire (ni Prestige ni gravée). */
   owned: number;
   /** Cartes exigées (réglage plafonné aux cartes publiées). */
   required: number;

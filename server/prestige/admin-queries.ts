@@ -26,7 +26,11 @@ export async function ritePreviewSample(locale: string): Promise<{ cards: CardVi
 // Admin du prestige : aperçu d'équilibrage (cartes exigées par rareté, joueurs éligibles et presque éligibles) et
 // dernières renaissances. L'aperçu parcourt toute la table UserCard : il est mis en cache quelques minutes.
 
-/** Cartes distinctes publiées possédées, par joueur inscrit actif et par rareté. */
+/**
+ * Cartes distinctes publiées possédées en exemplaire ordinaire, par joueur inscrit actif et par rareté : comme les
+ * quotas du passage (eligibilityWith), les cartes Prestige et les gravées ne comptent pas. Clé v2 : le cache de
+ * l'ancienne règle (toutes les cartes) n'est jamais relu.
+ */
 const loadOwnership = unstable_cache(
   async (): Promise<{ userId: string; rarity: string; n: number }[]> =>
     prisma.$queryRaw<{ userId: string; rarity: string; n: number }[]>`
@@ -34,9 +38,10 @@ const loadOwnership = unstable_cache(
       FROM "UserCard" uc
       JOIN "Card" c ON c.id = uc."cardId"
       JOIN "User" u ON u.id = uc."ownerId"
-      WHERE c.status = 'PUBLISHED' AND u."isGuest" = false AND u."bannedAt" IS NULL AND u."anonymizedAt" IS NULL
+      WHERE uc.heritage = 0 AND uc.printing IS NULL
+        AND c.status = 'PUBLISHED' AND u."isGuest" = false AND u."bannedAt" IS NULL AND u."anonymizedAt" IS NULL
       GROUP BY 1, 2`,
-  ["prestige-ownership-v1"],
+  ["prestige-ownership-v2"],
   { revalidate: 600 },
 );
 

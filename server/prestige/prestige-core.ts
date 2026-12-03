@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { isFrozen } from "@/lib/account/deletion";
+import { ORDINARY_COPY } from "@/lib/collection/copies";
 import type { RecycleValues } from "@/lib/collection/recycle";
 import { eligibilityOf, type Eligibility } from "@/lib/prestige/eligibility";
 import { heritageCap } from "@/lib/prestige/heritage";
@@ -123,8 +124,9 @@ export async function busyWith(db: Pick<Tx, "userCard" | "tradeListing" | "listi
 }
 
 /**
- * Cartes distinctes publiées possédées, par rareté, contre les seuils réglés. `published` : décompte du catalogue déjà
- * en cache (page /prestige) ; sans lui, relu en base (transaction de la renaissance).
+ * Cartes distinctes publiées possédées en exemplaire ordinaire, par rareté, contre les seuils réglés. Les cartes
+ * Prestige et les gravées restent en collection mais ne comptent pas : elles ne partent jamais au passage. `published` :
+ * décompte du catalogue déjà en cache (page /prestige) ; sans lui, relu en base (transaction de la renaissance).
  */
 export async function eligibilityWith(
   db: Pick<Tx, "$queryRaw">,
@@ -139,7 +141,7 @@ export async function eligibilityWith(
     db.$queryRaw<{ rarity: string; n: number }[]>`
       SELECT c."rarityKey" AS rarity, COUNT(DISTINCT uc."cardId")::int AS n
       FROM "UserCard" uc JOIN "Card" c ON c.id = uc."cardId"
-      WHERE uc."ownerId" = ${userId} AND c.status = 'PUBLISHED'
+      WHERE uc."ownerId" = ${userId} AND uc.heritage = 0 AND uc.printing IS NULL AND c.status = 'PUBLISHED'
       GROUP BY 1`,
   ]);
   return eligibilityOf({
@@ -148,6 +150,14 @@ export async function eligibilityWith(
     owned: Object.fromEntries(owned.map((r) => [r.rarity, r.n])),
     required: ctx.rules.requiredCount,
   });
+}
+
+/**
+ * Exemplaires ordinaires du joueur, tous statuts confondus : la garde de taille `prestige.maxCopies` (TOO_MANY). Seuls
+ * eux partent au passage ; les cartes Prestige et les gravées restent, elles ne comptent donc pas.
+ */
+export function ordinaryCopiesWith(db: Pick<Tx, "userCard">, userId: string): Promise<number> {
+  return db.userCard.count({ where: { ownerId: userId, ...ORDINARY_COPY } });
 }
 
 /** Héritières désignées : les exemplaires choisis, et pour chaque carte cochée son plus ancien exemplaire ordinaire. */
@@ -318,7 +328,7 @@ export async function rebirthWith(db: PrismaClient, input: RebirthInput, ctx: Re
     const refusal = playerRefusal(player, ctx.rules, now);
     if (refusal) throw new RebirthError(refusal);
     if (isBusy(await busyWith(tx, userId, now))) throw new RebirthError("BUSY");
-    if ((await tx.userCard.count({ where: { ownerId: userId } })) > ctx.rules.maxCopies) throw new RebirthError("TOO_MANY");
+    if ((await ordinaryCopiesWith(tx, userId)) > ctx.rules.maxCopies) throw new RebirthError("TOO_MANY");
     if (!(await eligibilityWith(tx, userId, ctx)).eligible) throw new RebirthError("NOT_ELIGIBLE");
 
     const keepIds = await resolveKeep(tx, userId, input.keep, ctx.rules.keepSlots);

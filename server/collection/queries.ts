@@ -154,7 +154,7 @@ export async function getCollectionPage(
   return { items, nextOffset: hasMore ? start + COLLECTION_PAGE_SIZE : null };
 }
 
-type SummaryRow = { rarity: Rarity; unique: number; copies: number; recyclable: number; inCatalog: number };
+type SummaryRow = { rarity: Rarity; unique: number; copies: number; recyclable: number; inCatalog: number; quota: number };
 
 /** Totaux de la collection : cartes uniques, exemplaires, doublons recyclables et leur valeur. */
 export async function getCollectionSummary(ownerId: string, values: RecycleValues): Promise<CollectionSummary> {
@@ -164,11 +164,14 @@ export async function getCollectionSummary(ownerId: string, values: RecycleValue
              COUNT(*)::int AS "unique",
              SUM(g.copies)::int AS copies,
              SUM(GREATEST(g.free - 1, 0))::int AS recyclable,
-             (COUNT(*) FILTER (WHERE g.listed))::int AS "inCatalog"
+             (COUNT(*) FILTER (WHERE g.listed))::int AS "inCatalog",
+             (COUNT(*) FILTER (WHERE g.listed AND g.ordinary > 0))::int AS quota
       FROM (
         SELECT c."rarityKey" AS rarity, c.status = 'PUBLISHED' AS listed, COUNT(*) AS copies,
                -- Doublons recyclables : exemplaires ordinaires en collection (une pièce spéciale ne part jamais en lot)
-               COUNT(*) FILTER (WHERE uc.status = 'COLLECTION' AND uc.heritage = 0 AND uc.printing IS NULL) AS free
+               COUNT(*) FILTER (WHERE uc.status = 'COLLECTION' AND uc.heritage = 0 AND uc.printing IS NULL) AS free,
+               -- Quotas du passage : exemplaires ordinaires, tous statuts (comme eligibilityWith)
+               COUNT(*) FILTER (WHERE uc.heritage = 0 AND uc.printing IS NULL) AS ordinary
         FROM "UserCard" uc
         JOIN "Card" c ON c.id = uc."cardId"
         WHERE uc."ownerId" = ${ownerId}
@@ -180,7 +183,7 @@ export async function getCollectionSummary(ownerId: string, values: RecycleValue
 
   const RARITIES = await getRarities();
   const byRarity = Object.fromEntries(
-    RARITIES.map((r) => [r, { unique: 0, copies: 0, recyclable: 0, zeni: 0, inCatalog: 0 }]),
+    RARITIES.map((r) => [r, { unique: 0, copies: 0, recyclable: 0, zeni: 0, inCatalog: 0, quota: 0 }]),
   ) as Record<Rarity, RarityTotals>;
   const summary: CollectionSummary = {
     unique: 0,
@@ -193,7 +196,7 @@ export async function getCollectionSummary(ownerId: string, values: RecycleValue
   };
   for (const row of rows) {
     const zeni = recycleValue(row.rarity, row.recyclable, values);
-    byRarity[row.rarity] = { unique: row.unique, copies: row.copies, recyclable: row.recyclable, zeni, inCatalog: row.inCatalog };
+    byRarity[row.rarity] = { unique: row.unique, copies: row.copies, recyclable: row.recyclable, zeni, inCatalog: row.inCatalog, quota: row.quota };
     summary.unique += row.unique;
     summary.copies += row.copies;
     summary.inCatalog += row.inCatalog;

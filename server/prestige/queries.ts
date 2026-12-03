@@ -15,7 +15,7 @@ import { getCatalogStats } from "../catalog/queries";
 import { getRarities } from "../catalog/rarities";
 import { prisma } from "../db";
 import { getSetting } from "../settings";
-import { busyWith, eligibilityWith, type RebirthBooster, type RebirthCtx } from "./prestige-core";
+import { busyWith, eligibilityWith, ordinaryCopiesWith, type RebirthBooster, type RebirthCtx } from "./prestige-core";
 import { getPrestigeRules, getPrintingRules, getPrintingSeals } from "./rules";
 
 // Lectures du prestige : page /prestige (accès, blocages, héritières possibles), cycles d'un joueur.
@@ -69,7 +69,7 @@ export type PrestigeOverview = {
   prestige: number;
   eligibility: Eligibility;
   blockers: Blocker[];
-  /** Exemplaires dans la collection (garde de taille prestige.maxCopies). */
+  /** Exemplaires ordinaires (garde de taille prestige.maxCopies : les cartes Prestige et les gravées ne comptent pas). */
   copies: number;
   /** Fin du délai entre deux renaissances, ou null. */
   nextAt: Date | null;
@@ -88,7 +88,7 @@ export async function getPrestigeOverview(userId: string, ctx: RebirthCtx): Prom
     // Décompte du catalogue en cache : la transaction de la renaissance, elle, le relit en base
     getCatalogStats().then((catalog) => eligibilityWith(prisma, userId, ctx, catalog.byRarity)),
     busyWith(prisma, userId, ctx.now),
-    prisma.userCard.count({ where: { ownerId: userId } }),
+    ordinaryCopiesWith(prisma, userId),
   ]);
   if (!user) return null;
   const blockers: Blocker[] = busy.copies.flatMap((c) => (STATUS_HREF[c.status] ? [{ ...STATUS_HREF[c.status], count: c.count }] : []));

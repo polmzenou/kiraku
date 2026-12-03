@@ -27,8 +27,13 @@ export type RarityTotals = {
   copies: number;
   recyclable: number;
   zeni: number;
-  /** Cartes distinctes publiées possédées (accès à la renaissance, prestige). */
+  /** Cartes distinctes publiées possédées (part du catalogue complétée). */
   inCatalog: number;
+  /**
+   * Cartes distinctes publiées possédées en exemplaire ordinaire : les quotas du passage (bouton « Évoluer » du
+   * profil). Les cartes Prestige et les gravées n'y comptent pas.
+   */
+  quota: number;
 };
 
 export type CollectionSummary = {
