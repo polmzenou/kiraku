@@ -29,6 +29,7 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
       deletionRequestedAt: true,
       prestige: true,
       prestigedAt: true,
+      releaseSeals: true,
       featuredAchievement: true,
       bio: true,
       titleAgreement: true,
@@ -101,13 +102,14 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
         keptByOwner: true,
         printing: true,
         serial: true,
+        tradeState: true,
         card: { select: { name: true, rarity: true } },
       },
     }),
     db.discovery.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
-      select: { cardId: true, createdAt: true, regainedAt: true, imported: true, card: { select: { name: true } } },
+      select: { cardId: true, createdAt: true, regainedAt: true, albumAt: true, imported: true, card: { select: { name: true } } },
     }),
     db.wishlistEntry.findMany({ where: { userId }, orderBy: { position: "asc" }, select: { cardId: true, position: true, createdAt: true } }),
     db.deck.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, cardIds: true, createdAt: true, updatedAt: true } }),
@@ -307,7 +309,7 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
     db.prestigeCycle.findMany({
       where: { userId },
       orderBy: { number: "asc" },
-      select: { number: true, globalRank: true, uniqueCards: true, zeni: true, heirs: true, createdAt: true },
+      select: { number: true, globalRank: true, uniqueCards: true, zeni: true, heirs: true, seals: true, createdAt: true },
     }),
     db.consecratedCard.findMany({
       where: { userId },
@@ -418,11 +420,16 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
       keptByOwner: c.keptByOwner,
       printing: c.printing,
       serial: c.serial,
+      tradeState: c.tradeState,
     })),
-    discoveries: discoveries.map((d) => ({ cardId: d.cardId, cardName: d.card.name, createdAt: d.createdAt, regainedAt: d.regainedAt, imported: d.imported })),
+    discoveries: discoveries.map((d) => ({ cardId: d.cardId, cardName: d.card.name, createdAt: d.createdAt, regainedAt: d.regainedAt, albumAt: d.albumAt, imported: d.imported })),
     prestigeCycles,
-    // Le parcours d'une carte consacrée cite d'autres joueurs : seuls les cycles du joueur sont exportés
-    consecrated: consecrated.map(({ journey, card, ...c }) => ({ ...c, cardName: card.name, cycles: readJourney(journey).cycles })),
+    // Le parcours d'une carte consacrée cite d'autres joueurs : seuls les passages du joueur sont exportés (ceux qui
+    // l'ont améliorée, et le nombre traversés chez lui)
+    consecrated: consecrated.map(({ journey, card, ...c }) => {
+      const read = readJourney(journey);
+      return { ...c, cardName: card.name, cycles: read.cycles, kept: read.kept };
+    }),
     provenance,
     kyaraImports,
     wishlist,

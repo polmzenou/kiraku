@@ -96,6 +96,28 @@ describe("export des données", () => {
     expect(out.showcaseEventEntries).toEqual([{ ...entry, createdAt: now.toISOString() }]);
   });
 
+  it("exporte le prestige : état des cartes Prestige, sceaux, albums gardés, sceaux des passages et parcours consacrés", () => {
+    const out = buildDataExport(
+      input({
+        profile: { id: "u1", username: "Kaito", prestige: 2, releaseSeals: 3, createdAt: now },
+        cards: [
+          { id: "uc1", cardId: "c1", cardName: "Gojo", rarity: "MYTHIC", status: "COLLECTION", obtainedAt: now, heritage: 2, keptByOwner: 2, printing: null, serial: null, tradeState: "DORMANT" },
+        ],
+        discoveries: [{ cardId: "c2", cardName: "Luffy", createdAt: now, regainedAt: null, albumAt: now, imported: false }],
+        prestigeCycles: [{ number: 1, globalRank: 4, uniqueCards: 900, zeni: 50_000, heirs: [], seals: 2, createdAt: now, userId: "u1" }],
+        consecrated: [{ id: "uc9", cardId: "c3", cardName: "Kaiji", heritage: 5, printing: null, serial: null, size: null, cycles: [], kept: 1, consecratedAt: now, journey: { owners: [{ ownerId: "autre" }] } }],
+      }),
+      now,
+    );
+    expect(out.profile).toMatchObject({ prestige: 2, releaseSeals: 3 });
+    expect(out.cards[0]).toMatchObject({ heritage: 2, keptByOwner: 2, tradeState: "DORMANT" });
+    expect(out.discoveries[0]).toMatchObject({ albumAt: now.toISOString(), regainedAt: null });
+    expect(out.prestigeCycles).toEqual([{ number: 1, globalRank: 4, uniqueCards: 900, zeni: 50_000, heirs: [], seals: 2, createdAt: now.toISOString() }]);
+    // Les autres propriétaires du parcours ne sortent pas
+    expect(out.consecrated[0]).toMatchObject({ cycles: [], kept: 1 });
+    expect(JSON.stringify(out.consecrated)).not.toContain("autre");
+  });
+
   it("nomme le fichier par la date", () => {
     expect(exportFileName(now)).toBe("kiraku-donnees-2026-10-16.json");
   });

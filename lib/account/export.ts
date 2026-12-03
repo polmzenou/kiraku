@@ -28,6 +28,8 @@ export const EXPORT_FIELDS = {
     "deletionRequestedAt",
     "prestige",
     "prestigedAt",
+    // Sceaux de libération des cartes Prestige dormantes
+    "releaseSeals",
     "featuredAchievement",
     // Profil saisi ou réglé, et ce que le compte garde de lui : présence, renommage, ban, rôle Ambassadeur
     "bio",
@@ -42,8 +44,10 @@ export const EXPORT_FIELDS = {
     "registeredAt",
   ],
   linkedAccounts: ["provider", "providerAccountId"],
-  cards: ["id", "cardId", "cardName", "rarity", "status", "obtainedAt", "heritage", "keptByOwner", "printing", "serial"],
-  discoveries: ["cardId", "cardName", "createdAt", "regainedAt", "imported"],
+  // tradeState : état d'une carte Prestige (ACTIVE, DORMANT, RELEASED ; FREE pour une ordinaire ou une gravée)
+  cards: ["id", "cardId", "cardName", "rarity", "status", "obtainedAt", "heritage", "keptByOwner", "printing", "serial", "tradeState"],
+  // albumAt : carte possédée lors d'un passage de prestige, gardée dans les albums
+  discoveries: ["cardId", "cardName", "createdAt", "regainedAt", "albumAt", "imported"],
   // Import Kyara : demandes, collection lue (gardée retentionDays jours après la clôture) et versement ; les comptes
   // Discord comparés (celui lié à Kiraku à la demande, celui lu dans l'avatar Kyara)
   kyaraImports: [
@@ -62,10 +66,10 @@ export const EXPORT_FIELDS = {
     "rejectNote",
     "snapshot",
   ],
-  // Prestige : renaissances (photo des héritières), cartes consacrées (cycles traversés, sans les autres propriétaires),
-  // et la provenance des exemplaires, limitée aux lignes du joueur lui-même
-  prestigeCycles: ["number", "globalRank", "uniqueCards", "zeni", "heirs", "createdAt"],
-  consecrated: ["id", "cardId", "cardName", "heritage", "printing", "serial", "size", "cycles", "consecratedAt"],
+  // Prestige : passages (photo des améliorations, sceaux reçus), cartes consacrées (passages qui l'ont améliorée et
+  // passages traversés, sans les autres propriétaires), et la provenance des exemplaires, limitée aux lignes du joueur
+  prestigeCycles: ["number", "globalRank", "uniqueCards", "zeni", "heirs", "seals", "createdAt"],
+  consecrated: ["id", "cardId", "cardName", "heritage", "printing", "serial", "size", "cycles", "kept", "consecratedAt"],
   provenance: ["userCardId", "via", "at"],
   wishlist: ["cardId", "position", "createdAt"],
   // Succès débloqués (clé du catalogue lib/achievements/catalog.ts)

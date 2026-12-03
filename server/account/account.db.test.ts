@@ -74,6 +74,8 @@ describe.skipIf(!url)("suppression et anonymisation du compte (base réelle)", (
     expect(text).not.toContain("argon2id");
     expect(text).not.toContain("SECRET-ACCESS");
     expect(text).not.toMatch(/sessionToken|passwordHash|access_token/);
+    // Prestige : sceaux de libération exportés (0 pour un nouveau compte)
+    expect(data?.profile).toMatchObject({ releaseSeals: 0 });
   });
 
   it("demande de suppression : gel, double demande refusée, annulation", async () => {
