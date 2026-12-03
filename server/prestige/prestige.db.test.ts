@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import type { TradeState } from "@/lib/collection/copies";
-import { readHeirs } from "@/lib/prestige/journey";
+import { readHeirs, readJourney } from "@/lib/prestige/journey";
 import type { PassageSelection } from "@/lib/prestige/passage";
 import { SETTING_DEFAULTS } from "@/lib/settings/defaults";
 import { createPgAdapter } from "@/server/pg-adapter";
@@ -368,6 +368,9 @@ describe.skipIf(!url)("passage de prestige (base réelle)", () => {
     expect(await prisma.userCard.findUniqueOrThrow({ where: { id: relic.id }, select: { heritage: true, keptByOwner: true } })).toEqual({ heritage: 5, keptByOwner: 1 });
     expect(await consecrate()).toBeNull();
     expect(await prisma.consecratedCard.count({ where: { id: relic.id, userId: id } })).toBe(1);
+    // Parcours : aucune amélioration (la photo du passage ne contient que les améliorations), un passage traversé
+    const { journey } = await prisma.consecratedCard.findUniqueOrThrow({ where: { id: relic.id }, select: { journey: true } });
+    expect(readJourney(journey)).toMatchObject({ cycles: [], kept: 1 });
   });
 
   it("collection au-delà de prestige.maxCopies : TOO_MANY, sans rien toucher", async () => {

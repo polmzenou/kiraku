@@ -15,8 +15,12 @@ export class ConsecrateError extends Error {
 
 export type ConsecrateRules = { heritageMax: number; consecrateMinOwnCycles: number };
 
-/** Parcours figé d'un exemplaire consacré : propriétaires successifs et prestiges qui l'ont gardé chez le dernier. */
-export type Journey = { owners: { ownerId: string | null; via: string; at: string }[]; cycles: number[]; prestige: number };
+/**
+ * Parcours figé d'un exemplaire consacré : propriétaires successifs, passages du joueur qui l'ont amélioré (`cycles`,
+ * photos PrestigeCycle.heirs), prestige du joueur, et passages traversés chez lui (`kept`, son keptByOwner à la
+ * consécration : une carte reçue au niveau 5 puis consacrée après un passage n'a été améliorée par aucun).
+ */
+export type Journey = { owners: { ownerId: string | null; via: string; at: string }[]; cycles: number[]; prestige: number; kept: number };
 
 const TX = { maxWait: 10_000, timeout: 15_000 };
 
@@ -42,7 +46,8 @@ export async function consecrateWith(
         WHERE "userId" = ${userId} AND "heirs" @> ${JSON.stringify([{ userCardId }])}::jsonb
         ORDER BY "number"`,
     ]);
-    const journey: Journey = {
+    // `kept` est lu dans la même requête que la suppression (ci-dessous)
+    const journey: Omit<Journey, "kept"> = {
       owners: owners.map((o) => ({ ownerId: o.ownerId, via: o.via, at: o.at.toISOString() })),
       cycles: cycles.map((c) => c.number),
       prestige: user.prestige,
@@ -55,10 +60,11 @@ export async function consecrateWith(
         DELETE FROM "UserCard"
         WHERE id = ${userCardId} AND "ownerId" = ${userId} AND status = 'COLLECTION'
           AND heritage >= ${heritage} AND "keptByOwner" >= ${rules.consecrateMinOwnCycles}
-        RETURNING id, "cardId", heritage, printing, serial
+        RETURNING id, "cardId", heritage, printing, serial, "keptByOwner"
       )
       INSERT INTO "ConsecratedCard" (id, "userId", "cardId", heritage, printing, serial, size, journey, "consecratedAt")
-      SELECT m.id, ${userId}, m."cardId", m.heritage, m.printing, m.serial, p.size, ${JSON.stringify(journey)}::jsonb, ${now}
+      SELECT m.id, ${userId}, m."cardId", m.heritage, m.printing, m.serial, p.size,
+        ${JSON.stringify(journey)}::jsonb || jsonb_build_object('kept', m."keptByOwner"), ${now}
       FROM moved m LEFT JOIN "CardPrinting" p ON p."cardId" = m."cardId" AND p.printing = m.printing
       RETURNING id, "cardId"`;
     if (moved.length !== 1) throw new ConsecrateError("NOT_ELIGIBLE");

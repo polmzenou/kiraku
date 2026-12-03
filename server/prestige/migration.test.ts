@@ -302,7 +302,7 @@ describe("migration prestige_sanctuary et consécration", () => {
   it("l'héritière quitte la collection pour le sanctuaire, avec son parcours", async () => {
     expect(await consecrate("relic")).toEqual({ id: "relic", cardId: "k1" });
     expect(await one(`SELECT count(*)::int AS n FROM "UserCard" WHERE id = 'relic'`)).toEqual({ n: 0 });
-    const relic = await one<{ heritage: number; printing: number | null; journey: { owners: { ownerId: string; via: string }[]; cycles: number[]; prestige: number } }>(
+    const relic = await one<{ heritage: number; printing: number | null; journey: { owners: { ownerId: string; via: string }[]; cycles: number[]; prestige: number; kept: number } }>(
       `SELECT heritage, printing, journey FROM "ConsecratedCard" WHERE id = 'relic' AND "userId" = 'a'`,
     );
     expect(relic.heritage).toBe(5);
@@ -313,6 +313,8 @@ describe("migration prestige_sanctuary et consécration", () => {
     ]);
     expect(relic.journey.cycles).toEqual([4, 5]);
     expect(relic.journey.prestige).toBe(5);
+    // Passages traversés chez le joueur : son keptByOwner, lu dans la même requête que le départ de l'exemplaire
+    expect(relic.journey.kept).toBe(1);
     // La provenance vivante est partie avec l'exemplaire ; le parcours est figé dans le sanctuaire
     expect(await one(`SELECT count(*)::int AS n FROM "UserCardOwner"`)).toEqual({ n: 0 });
   });

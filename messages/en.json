@@ -9936,8 +9936,8 @@
     "sanctuary": {
       "title": "Sanctuary",
       "journey": "Journey",
-      "kept": "Kept from cycle {from} to cycle {to}",
-      "keptOnce": "Kept in cycle {cycle}",
+      "passages": "{count, plural, one {Went through # Prestige pass with its owner} other {Went through # Prestige passes with its owner}}",
+      "upgraded": "{count, plural, one {Upgraded at Prestige pass {list}} other {Upgraded at Prestige passes {list}}}",
       "consecratedOn": "Consecrated on {date}",
       "treasure": "{count, plural, one {Sanctuary treasury · # card} other {Sanctuary treasury · # cards}}",
       "hint": "Tap a card on the altar to read its journey."

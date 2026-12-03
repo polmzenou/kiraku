@@ -4,7 +4,7 @@ import { conditionSchema, evaluateCondition, type ProfileStats } from "../profil
 import { isFrameStyle } from "../profile/frames";
 import { isNameColorStyle } from "../profile/name-colors";
 import { PRESTIGE_COSMETICS } from "./cosmetics";
-import { keptSpan, readCycleBoosters, readHeirs, readJourney } from "./journey";
+import { readCycleBoosters, readHeirs, readJourney } from "./journey";
 
 describe("parcours d'un exemplaire consacré", () => {
   it("relit les propriétaires et les cycles, sans faire confiance au JSON", () => {
@@ -17,6 +17,7 @@ describe("parcours d'un exemplaire consacré", () => {
       ],
       cycles: [3, 1, 2, 2, 0, "4"],
       prestige: 5,
+      kept: 4,
     });
     expect(journey.owners.map((o) => [o.ownerId, o.via])).toEqual([
       ["a", "DRAW"],
@@ -24,13 +25,16 @@ describe("parcours d'un exemplaire consacré", () => {
     ]);
     expect(journey.cycles).toEqual([1, 2, 3]);
     expect(journey.prestige).toBe(5);
-    expect(readJourney(null)).toEqual({ owners: [], cycles: [], prestige: 0 });
+    expect(journey.kept).toBe(4);
+    expect(readJourney(null)).toEqual({ owners: [], cycles: [], prestige: 0, kept: null });
   });
 
-  it("dit de quel cycle à quel cycle la carte a été gardée", () => {
-    expect(keptSpan([1, 2, 3, 4, 5])).toEqual({ from: 1, to: 5 });
-    expect(keptSpan([2])).toEqual({ from: 2, to: 2 });
-    expect(keptSpan([])).toBeNull();
+  it("passages traversés chez le détenteur : absents d'un ancien parcours, jamais devinés", () => {
+    // Reçue au niveau 5, consacrée après un passage : aucune amélioration, un passage traversé
+    expect(readJourney({ owners: [], cycles: [], prestige: 3, kept: 1 })).toMatchObject({ cycles: [], kept: 1 });
+    expect(readJourney({ owners: [], cycles: [1, 2], prestige: 2 }).kept).toBeNull();
+    for (const kept of [-1, 1.5, "2", null]) expect(readJourney({ kept }).kept).toBeNull();
+    expect(readJourney({ kept: 0 }).kept).toBe(0);
   });
 
   it("relit les héritières d'un cycle", () => {

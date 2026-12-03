@@ -14,8 +14,10 @@ export type Relic = {
   card: FudaCard;
   /** « Consacrée le 4 mai 2028 ». */
   consecrated: string;
-  /** « Gardée du cycle 1 au cycle 5 », ou rien. */
-  kept: string | null;
+  /** « A traversé 3 passages chez son détenteur », ou rien. */
+  passages: string | null;
+  /** « Améliorée aux passages 1 et 3 », ou rien (reçue déjà au niveau maximum). */
+  upgraded: string | null;
   owners: { name: string; username: string | null; via: string }[];
 };
 
@@ -78,7 +80,8 @@ export function SanctuaryAltar({ relics, labels }: { relics: Relic[]; labels: { 
             <div className="flex min-w-0 flex-col">
               <b className="truncate font-title text-base">{shown.card.name}</b>
               <span className="text-xs text-text-muted">{shown.consecrated}</span>
-              {shown.kept && <span className="text-xs text-text-muted">{shown.kept}</span>}
+              {shown.passages && <span className="text-xs text-text-muted">{shown.passages}</span>}
+              {shown.upgraded && <span className="text-xs text-text-muted">{shown.upgraded}</span>}
             </div>
           </div>
           <p className="text-xs font-bold text-text-muted">{labels.journey}</p>

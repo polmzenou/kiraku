@@ -61,8 +61,10 @@ export type SanctuaryEntry = {
   id: string;
   card: CardView;
   consecratedAt: Date;
-  /** Prestiges du joueur qui ont gardé l'exemplaire (« du cycle 1 au cycle 5 »). */
+  /** Passages du joueur qui ont amélioré l'exemplaire (« améliorée aux passages 1 et 3 »). */
   cycles: number[];
+  /** Passages traversés chez le joueur (keptByOwner à la consécration), null dans un parcours d'avant ce champ. */
+  kept: number | null;
   owners: SanctuaryOwner[];
 };
 
@@ -99,6 +101,7 @@ export async function getSanctuary(viewerId: string | null, userId: string, loca
         card: { ...view, copy: fudaCopyOf({ heritage: r.heritage, printing: r.printing, serial: r.serial, size: r.size }, seals) },
         consecratedAt: r.consecratedAt,
         cycles: journeys[i].cycles,
+        kept: journeys[i].kept,
         owners,
       },
     ];

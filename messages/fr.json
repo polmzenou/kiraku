@@ -9936,8 +9936,8 @@
     "sanctuary": {
       "title": "Sanctuaire",
       "journey": "Parcours",
-      "kept": "Gardée du cycle {from} au cycle {to}",
-      "keptOnce": "Gardée au cycle {cycle}",
+      "passages": "{count, plural, one {A traversé # passage chez son détenteur} other {A traversé # passages chez son détenteur}}",
+      "upgraded": "{count, plural, one {Améliorée au passage {list}} other {Améliorée aux passages {list}}}",
       "consecratedOn": "Consacrée le {date}",
       "treasure": "{count, plural, one {Trésor du sanctuaire · # carte} other {Trésor du sanctuaire · # cartes}}",
       "hint": "Touche une carte de l'autel pour lire son parcours."

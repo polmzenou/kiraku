@@ -7,14 +7,19 @@ export const OWNERSHIP_VIAS = ["DRAW", "REBIRTH", "AUCTION", "LISTING", "TRADE",
 export type OwnershipViaKey = (typeof OWNERSHIP_VIAS)[number];
 
 export type JourneyOwner = { ownerId: string | null; via: OwnershipViaKey; at: Date };
-export type ParsedJourney = { owners: JourneyOwner[]; cycles: number[]; prestige: number };
+/**
+ * `cycles` : passages du joueur qui ont amélioré l'exemplaire ; `kept` : passages traversés chez lui (null dans un
+ * parcours d'avant ce champ).
+ */
+export type ParsedJourney = { owners: JourneyOwner[]; cycles: number[]; prestige: number; kept: number | null };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isVia = (v: unknown): v is OwnershipViaKey => typeof v === "string" && (OWNERSHIP_VIAS as readonly string[]).includes(v);
 const positiveInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1;
+const naturalInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 
 export function readJourney(raw: unknown): ParsedJourney {
-  if (!isObject(raw)) return { owners: [], cycles: [], prestige: 0 };
+  if (!isObject(raw)) return { owners: [], cycles: [], prestige: 0, kept: null };
   const owners = Array.isArray(raw.owners)
     ? raw.owners.flatMap((o): JourneyOwner[] => {
         if (!isObject(o) || !isVia(o.via) || typeof o.at !== "string") return [];
@@ -24,7 +29,7 @@ export function readJourney(raw: unknown): ParsedJourney {
       })
     : [];
   const cycles = Array.isArray(raw.cycles) ? [...new Set(raw.cycles.filter(positiveInt))].sort((a, b) => a - b) : [];
-  return { owners, cycles, prestige: typeof raw.prestige === "number" && Number.isInteger(raw.prestige) && raw.prestige >= 0 ? raw.prestige : 0 };
+  return { owners, cycles, prestige: naturalInt(raw.prestige) ? raw.prestige : 0, kept: naturalInt(raw.kept) ? raw.kept : null };
 }
 
 export type CycleHeir = { userCardId: string; cardId: string; heritage: number; printing: number | null; serial: number | null };
@@ -42,9 +47,4 @@ export function readHeirs(raw: unknown): CycleHeir[] {
 export function readCycleBoosters(raw: unknown): { slug: string; count: number } | null {
   if (!isObject(raw) || typeof raw.slug !== "string" || raw.slug.length === 0 || !positiveInt(raw.count)) return null;
   return { slug: raw.slug, count: raw.count };
-}
-
-/** « du cycle 1 au cycle 5 » : premier et dernier prestige qui ont gardé l'exemplaire, ou null. */
-export function keptSpan(cycles: readonly number[]): { from: number; to: number } | null {
-  return cycles.length > 0 ? { from: cycles[0], to: cycles[cycles.length - 1] } : null;
 }
