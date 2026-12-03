@@ -8,6 +8,7 @@ import { FudaTurnover } from "@/components/fuda/FudaTurnover";
 import { GuestBootstrap } from "@/components/GuestBootstrap";
 import { AdminNoteDelete } from "@/components/market/AdminNoteDelete";
 import { AuctionPanel, type TradeBlock } from "@/components/market/AuctionPanel";
+import { DormantArrivalNote } from "@/components/prestige/DormantArrivalNote";
 import { PlayerLink, playerLinkTag } from "@/components/social/PlayerLink";
 import { NoteText } from "@/components/ui/NoteText";
 import { PageShell } from "@/components/PageShell";
@@ -80,6 +81,9 @@ export default async function AuctionPage({ params }: PageProps<"/[locale]/march
               action={user.role === "ADMIN" ? <AdminNoteDelete kind="AUCTION" id={detail.id} /> : null}
             />
           )}
+
+          {/* Carte Prestige en vente : elle arrivera dormante chez l'acheteur */}
+          {!detail.mine && detail.live.status === "ACTIVE" && <DormantArrivalNote copy={detail.card.copy} />}
 
           <AuctionPanel
             auctionId={detail.id}

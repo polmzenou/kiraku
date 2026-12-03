@@ -9,7 +9,7 @@ import { useShareCode } from "../referral/ShareCode";
 import type { OpenedCardView } from "@/lib/boosters/view";
 import { otherSide } from "@/lib/casino/fairness";
 import { CASINO_MEDIA, SIDE_KANJI } from "@/lib/casino/media";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { useRaritySeals } from "@/lib/catalog/use-rarities";
 import {
   cancelCoinFlipAction,
@@ -27,6 +27,7 @@ import { useHoldAwake } from "../realtime/activity";
 import { useRealtime } from "../realtime/RealtimeProvider";
 import { usePoll } from "../realtime/usePoll";
 import { PlayerName } from "../social/PlayerName";
+import { DormantArrivalNote } from "../prestige/DormantArrivalNote";
 import { Button } from "../ui/Button";
 import { ButtonLink } from "../ui/ButtonLink";
 import { CoinFace } from "./CoinFace";
@@ -322,6 +323,8 @@ function Join({
           </span>
         </div>
         {table.forMe && <p className="text-sm text-hisui">{t("forYou")}</p>}
+        {/* Carte Prestige misée : gagnée, elle arrivera dormante */}
+        <DormantArrivalNote copy={table.creatorCard.copy} className="max-w-sm text-left" />
       </div>
 
       {canJoin ? (
@@ -342,7 +345,7 @@ function Join({
               setError(null);
             }}
             pickLabel={(name) => tStake("pickLabel", { name })}
-            unavailable={(item) => item.free === 0}
+            unavailable={untradable}
             allowed={rarities}
           />
           {card && <CopyPicker cardId={card.cardId} special={hasSpecialCopy(card)} value={copyId} onChange={setCopyId} />}

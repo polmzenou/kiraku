@@ -16,6 +16,7 @@ import { SectionTitle } from "../../SectionTitle";
 import { playerLinkTag } from "../../social/PlayerLink";
 import { Button } from "../../ui/Button";
 import { NoteText } from "../../ui/NoteText";
+import { DormantArrivalNote } from "../../prestige/DormantArrivalNote";
 import { CardThumb } from "./CardThumb";
 import { OfferDecision } from "./OfferDecision";
 
@@ -166,6 +167,8 @@ function MyListing({ listing }: { listing: MyListingView }) {
                 </span>
                 <Fuda card={o.card} series={o.card.series} size="sm" tilt={false} overlay={o.viewerOwns && <OwnedOverlay />} />
               </div>
+              {/* Carte Prestige offerte : elle arrivera dormante chez moi si j'accepte */}
+              <DormantArrivalNote copy={o.card.copy} />
               <OfferDecision offerId={o.id} offeredName={o.card.name} />
             </li>
           ))}

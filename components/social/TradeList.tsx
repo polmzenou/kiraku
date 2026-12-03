@@ -15,6 +15,7 @@ import { displayName } from "@/lib/username";
 import { Button } from "../ui/Button";
 import { NoteField } from "../ui/NoteField";
 import { NoteText } from "../ui/NoteText";
+import { DormantArrivalNote } from "../prestige/DormantArrivalNote";
 import { ChatWithButton } from "../chat/ChatDock";
 import { playerLinkTag } from "./PlayerLink";
 import { playerTag } from "./PlayerName";
@@ -56,6 +57,8 @@ function TradeCard({ trade, mode }: { trade: TradeView; mode: Mode }) {
   const other = mode === "received" ? trade.proposer : mode === "sent" ? trade.recipient : null;
   const name = (p: TradeView["proposer"]) => displayName(p.username, p.isGuest, (code) => tAccount("guestName", { code }));
   const owned = new Set(trade.viewerOwned);
+  // Carte choisie parmi celles proposées : une carte Prestige arrivera dormante chez moi
+  const chosenOffer = mode === "received" && chosen ? trade.offers.find((c) => c.cardId === chosen) : undefined;
 
   const run = (call: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
     startTransition(async () => {
@@ -152,6 +155,7 @@ function TradeCard({ trade, mode }: { trade: TradeView; mode: Mode }) {
         </div>
       </div>
 
+      {chosenOffer && <DormantArrivalNote copy={chosenOffer.copy} />}
       {trade.note && <NoteText text={trade.note} label={t("noteFrom", { name: name(trade.proposer) })} />}
       {trade.declineNote && <NoteText text={trade.declineNote} label={t("declineNoteFrom", { name: name(trade.recipient) })} />}
 

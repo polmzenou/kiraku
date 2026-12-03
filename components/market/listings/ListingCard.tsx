@@ -3,7 +3,7 @@
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import type { CardView } from "@/lib/boosters/view";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { shownPlayerRef } from "@/lib/social/shown-player";
 import { cancelListingAction, makeOfferAction, withdrawOfferAction } from "@/server/actions/listings";
 import { CopyPicker } from "../../collection/CopyPicker";
@@ -16,6 +16,7 @@ import { displayName } from "@/lib/username";
 import { Button } from "../../ui/Button";
 import { playerLinkTag } from "../../social/PlayerLink";
 import { NoteText } from "../../ui/NoteText";
+import { DormantArrivalNote } from "../../prestige/DormantArrivalNote";
 import { Sheet } from "../../ui/Sheet";
 import { AdminNoteDelete } from "../AdminNoteDelete";
 import { CardThumb } from "./CardThumb";
@@ -122,6 +123,8 @@ export function ListingCard({
       {listing.note && (
         <NoteText text={listing.note} action={isAdmin ? <AdminNoteDelete kind="LISTING" id={listing.id} /> : null} />
       )}
+      {/* Carte Prestige donnée par l'annonce : elle arrivera dormante chez celui qui l'obtient */}
+      {!listing.mine && <DormantArrivalNote copy={listing.card.copy} />}
 
       {error && (
         <p role="alert" className="text-sm text-shu">
@@ -248,6 +251,7 @@ function OtherCardSheet({
             </div>
           </div>
           <CopyPicker cardId={chosen.cardId} special={hasSpecialCopy(chosen)} value={copyId} onChange={setCopyId} />
+          <DormantArrivalNote copy={listingCard.copy} />
           <p className="text-xs text-text-muted">{t("offerRules")}</p>
           {error && (
             <p role="alert" className="text-sm text-shu">
@@ -269,6 +273,7 @@ function OtherCardSheet({
           <CardPickGrid
             selected={new Set()}
             disabled={new Set([listingCard.cardId])}
+            unavailable={untradable}
             pickLabel={(card) => t("pickOther", { card })}
             onPick={(card) => {
               setChosen(card);

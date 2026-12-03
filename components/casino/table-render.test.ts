@@ -88,6 +88,14 @@ describe("page d'une table de pile ou face", () => {
     expect(html).toMatch(/<a[^>]*min-h-11[^>]*>‹ Pile ou face/);
   });
 
+  it("carte Prestige misée : elle arrivera dormante chez le gagnant ; rien pour une ordinaire ou une gravée", () => {
+    const prestige = render({ initial: table({ creatorCard: { ...card("Satoru Gojou"), copy: { heritage: 2, printing: null } } }) });
+    expect(prestige).toContain("Cette carte Prestige arrivera dormante dans ta collection");
+    expect(render({})).not.toContain("arrivera dormante");
+    expect(render({ initial: table({ creatorCard: { ...card("Satoru Gojou"), copy: { heritage: 1, printing: 1, serial: 4, size: 25 } } }) })).not.toContain("arrivera dormante");
+    expect(render({ initial: table({ creatorCard: { ...card("Satoru Gojou"), copy: { heritage: 2, printing: null } } }) }, "en")).toContain("will arrive dormant");
+  });
+
   it("refus déjà connu (compte trop récent) : la raison à la place du choix de la fuda", () => {
     const html = render({ canJoin: false, joinBlock: "TOO_NEW" });
     expect(html).toContain("Ton compte est trop récent pour miser");
