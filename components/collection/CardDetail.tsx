@@ -5,7 +5,7 @@ import { FudaTurnover } from "@/components/fuda/FudaTurnover";
 import { Link } from "@/i18n/navigation";
 import { cardNumber, seriesTitle } from "@/lib/catalog/display";
 import { RARITY_SEAL, type Rarity } from "@/lib/catalog/rarity";
-import { isPrestigeCopy, isSpecialCopy } from "@/lib/collection/copies";
+import { isPrestigeCopy, isSpecialCopy, isTradableCopy } from "@/lib/collection/copies";
 import { copyRecycleValue } from "@/lib/collection/recycle";
 import { canConsecrate, heritageCap } from "@/lib/prestige/heritage";
 import { fudaCopyOf } from "@/lib/prestige/printing";
@@ -73,6 +73,10 @@ export async function CardDetail({
   // doublons recyclables et la vente rapide ne comptent que les ordinaires
   const special = copies.filter((c) => isSpecialCopy(c));
   const ordinaryInCollection = copies.filter((c) => c.status === "COLLECTION" && !isSpecialCopy(c)).length;
+  // Vente depuis la fiche : les ordinaires et les pièces spéciales cessibles (gravées, Prestige actives ou libérées) ;
+  // une dormante ne se vend pas, une active ou une libérée seule se vend en la désignant
+  const tradableInCollection = copies.filter((c) => c.status === "COLLECTION" && isTradableCopy(c)).length;
+  const dormantInCollection = copies.filter((c) => c.status === "COLLECTION" && !isTradableCopy(c)).length;
   const inShowcase = copies.some((c) => c.inShowcase);
   const bestHeritage = copies.reduce((best, c) => Math.max(best, c.heritage), 0);
   const byStatus = (s: "AUCTION" | "BATTLE" | "CASINO" | "EXPEDITION") => copies.filter((c) => c.status === s).length;
@@ -247,7 +251,7 @@ export async function CardDetail({
                 available={inCollection > 0}
                 profileHref={`/u/${username}`}
               />
-              <SellButton cardId={card.id} cardName={card.name} available={ordinaryInCollection} info={sellInfo} />
+              <SellButton cardId={card.id} cardName={card.name} available={tradableInCollection} dormant={dormantInCollection} info={sellInfo} />
               {onSale.length > 0 && (
                 <ul className="flex flex-col gap-1 text-sm">
                   {onSale.map((a) => (

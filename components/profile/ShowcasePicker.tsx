@@ -6,6 +6,7 @@ import { Fuda } from "@/components/fuda/Fuda";
 import type { Rarity } from "@/lib/catalog/rarity";
 import { SEARCH_MAX_LENGTH } from "@/lib/catalog/search";
 import type { CollectionItem } from "@/lib/collection/view";
+import { DormantPickMark } from "../prestige/DormantPickMark";
 import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
 import { RarityChips } from "../collection/RarityChips";
@@ -15,7 +16,7 @@ import { useCollectionPicker } from "./useCollectionPicker";
  * Choix d'une carte pour une case de la vitrine : sa propre collection (rareté décroissante),
  * avec recherche, raretés et « Voir plus ». Les cartes déjà exposées sont marquées (les choisir les déplace).
  * `multiple` : plusieurs cartes d'un coup (jusqu'à `max`), validées ensemble ; celles déjà exposées
- * ne se choisissent pas.
+ * ne se choisissent pas. `unavailable` (cadeau) : cartes grisées, ou assombries avec l'étiquette « Dormante ».
  */
 export function ShowcasePicker({
   onClose,
@@ -24,6 +25,7 @@ export function ShowcasePicker({
   title,
   pickLabel,
   allowed,
+  unavailable,
   multiple,
 }: {
   onClose: () => void;
@@ -34,6 +36,8 @@ export function ShowcasePicker({
   pickLabel?: (name: string) => string;
   /** Raretés acceptées par le serveur (cadeau) : les autres ne sont ni proposées ni listées. */
   allowed?: readonly Rarity[];
+  /** Cartes qui ne peuvent pas partir (cadeau : `untradable`) ; `"dormant"`, seulement des cartes Prestige dormantes. */
+  unavailable?: (card: CollectionItem) => boolean | "dormant";
   multiple?: { max: number; onConfirm: (cards: CollectionItem[]) => void };
 }) {
   const t = useTranslations("showcase");
@@ -77,14 +81,15 @@ export function ShowcasePicker({
           {items.map((item) => {
             const shown = shownIds.has(item.cardId);
             const selected = chosen.some((c) => c.cardId === item.cardId);
+            const block = unavailable?.(item) ?? false;
             return (
             <li key={item.cardId}>
               <button
                 type="button"
                 onClick={() => (multiple ? toggle(item) : onPick?.(item))}
-                disabled={Boolean(multiple) && shown}
+                disabled={(Boolean(multiple) && shown) || block !== false}
                 aria-pressed={multiple ? selected : undefined}
-                className={`relative block w-full rounded-[5px] text-left transition-transform active:scale-[0.97] disabled:opacity-50 motion-reduce:transition-none ${selected ? "ring-2 ring-shu ring-offset-2 ring-offset-bg" : ""}`}
+                className={`relative block w-full rounded-[5px] text-left transition-transform active:scale-[0.97] motion-reduce:transition-none ${block === "dormant" ? "" : "disabled:opacity-50"} ${selected ? "ring-2 ring-shu ring-offset-2 ring-offset-bg" : ""}`}
               >
                 <Fuda
                   card={item}
@@ -97,6 +102,7 @@ export function ShowcasePicker({
                   }
                 />
                 <span className="sr-only">{pickLabel ? pickLabel(item.name) : t("pick", { name: item.name })}</span>
+                {block === "dormant" && <DormantPickMark />}
               </button>
             </li>
             );

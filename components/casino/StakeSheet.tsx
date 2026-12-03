@@ -6,7 +6,7 @@ import { useRouter } from "@/i18n/navigation";
 import type { CoinSide } from "@/lib/casino/fairness";
 import { SIDE_KANJI } from "@/lib/casino/media";
 import type { Rarity } from "@/lib/catalog/rarity";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { USERNAME_REGEX } from "@/lib/username";
 import { createCoinFlipAction, type CasinoActionError } from "@/server/actions/casino";
 import { CopyPicker } from "../collection/CopyPicker";
@@ -116,7 +116,7 @@ export function StakeSheet({
           selected={new Set(card ? [card.cardId] : [])}
           onPick={pick}
           pickLabel={(name) => t("stake.pickLabel", { name })}
-          unavailable={(item) => item.free === 0}
+          unavailable={untradable}
           allowed={allowed}
         />
         {card && <CopyPicker cardId={card.cardId} special={hasSpecialCopy(card)} value={copyId} onChange={setCopyId} />}

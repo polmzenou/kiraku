@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { sellInfoForRarity, type SellBase } from "@/lib/market/rules";
 import { CardPickGrid } from "../collection/CardPickGrid";
 import { Fuda } from "../fuda/Fuda";
@@ -57,7 +57,7 @@ export function SellFromMarket({ base }: { base: SellBase }) {
               <p className="text-sm text-text-muted">{t("sell.pickHint")}</p>
               <CardPickGrid
                 selected={NONE}
-                unavailable={(item) => item.free === 0}
+                unavailable={untradable}
                 pickLabel={(name) => t("sell.pickCard", { card: name })}
                 onPick={setCard}
               />

@@ -8,6 +8,7 @@ import { SEARCH_MAX_LENGTH } from "@/lib/catalog/search";
 import { pickerQuery } from "@/lib/collection/params";
 import type { CollectionItem } from "@/lib/collection/view";
 import { loadCollectionPage } from "@/server/actions/collection";
+import { DormantPickMark } from "../prestige/DormantPickMark";
 import { Button } from "../ui/Button";
 import { inputClass } from "../ui/Field";
 import { CopiesBadge, OwnedBadge } from "./OwnedBadge";
@@ -36,13 +37,15 @@ export function CardPickGrid({
   pickLabel: (name: string) => string;
   /** Cartes impossibles à choisir (ex. la carte demandée, quand on choisit les siennes). */
   disabled?: ReadonlySet<string>;
-  /** Cartes grisées selon leurs données (ex. aucun exemplaire libre pour une vente). */
-  unavailable?: (card: CollectionItem) => boolean;
+  /**
+   * Cartes grisées selon leurs données (ex. aucun exemplaire libre pour une vente). `"dormant"` : la carte n'a que des
+   * cartes Prestige dormantes, assombrie avec l'étiquette « Dormante » (sélecteurs de cession : `untradable`).
+   */
+  unavailable?: (card: CollectionItem) => boolean | "dormant";
   /** Raretés acceptées par le serveur pour cet usage : les autres ne sont ni proposées ni listées. */
   allowed?: readonly Rarity[];
 }) {
   const t = useTranslations("showcase");
-  const tCollection = useTranslations("collection");
   const [q, setQ] = useState("");
   const [rarities, setRarities] = useState<Rarity[]>([]);
   const [items, setItems] = useState<CollectionItem[]>([]);
@@ -131,36 +134,18 @@ export function CardPickGrid({
         <p className="py-6 text-center text-sm text-text-muted">{t("pickEmpty")}</p>
       ) : (
         <ul className="grid grid-cols-3 gap-2 md:grid-cols-5 md:gap-3">
-          {items.map((item) => {
-            const checked = selected.has(item.cardId);
-            const off = (disabled?.has(item.cardId) ?? false) || (unavailable?.(item) ?? false);
-            return (
-              <li key={item.cardId}>
-                <button
-                  type="button"
-                  aria-pressed={checked}
-                  disabled={off}
-                  onClick={() => onPick(item)}
-                  className="relative block w-full rounded-fuda text-left outline-offset-2 transition-transform active:scale-[0.97] disabled:opacity-40 aria-pressed:outline-3 aria-pressed:outline-shu motion-reduce:transition-none"
-                >
-                  <Fuda
-                    card={item}
-                    series={item.series}
-                    size="sm"
-                    tilt={false}
-                    corner={username ? item.viewerOwns && <OwnedBadge /> : item.copies > 1 && <CopiesBadge count={item.copies} />}
-                  />
-                  <span className="sr-only">{pickLabel(item.name)}</span>
-                  {!username && item.copies > 1 && <span className="sr-only">{tCollection("copiesLabel", { count: item.copies })}</span>}
-                  {checked && (
-                    <span aria-hidden="true" className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-shu text-sm font-bold text-washi-paper shadow-raised">
-                      ✓
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          {items.map((item) => (
+            <li key={item.cardId}>
+              <PickTile
+                item={item}
+                foreign={username !== undefined}
+                checked={selected.has(item.cardId)}
+                block={disabled?.has(item.cardId) ? true : (unavailable?.(item) ?? false)}
+                pickLabel={pickLabel}
+                onPick={onPick}
+              />
+            </li>
+          ))}
         </ul>
       )}
 
@@ -178,5 +163,54 @@ export function CardPickGrid({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Une carte de la grille. `block` : `false`, elle se choisit ; `true`, grisée (indisponible) ; `"dormant"`, assombrie avec
+ * l'étiquette « Dormante » (seulement des cartes Prestige dormantes en collection). `foreign` : collection d'un autre
+ * joueur (pastille « déjà à toi ») ; sinon, le nombre d'exemplaires.
+ */
+export function PickTile({
+  item,
+  foreign,
+  checked,
+  block,
+  pickLabel,
+  onPick,
+}: {
+  item: CollectionItem;
+  foreign: boolean;
+  checked: boolean;
+  block: boolean | "dormant";
+  pickLabel: (name: string) => string;
+  onPick: (card: CollectionItem) => void;
+}) {
+  const tCollection = useTranslations("collection");
+  const dormant = block === "dormant";
+  return (
+    <button
+      type="button"
+      aria-pressed={checked}
+      disabled={block !== false}
+      onClick={() => onPick(item)}
+      className={`relative block w-full rounded-fuda text-left outline-offset-2 transition-transform active:scale-[0.97] aria-pressed:outline-3 aria-pressed:outline-shu motion-reduce:transition-none ${dormant ? "" : "disabled:opacity-40"}`}
+    >
+      <Fuda
+        card={item}
+        series={item.series}
+        size="sm"
+        tilt={false}
+        corner={foreign ? item.viewerOwns && <OwnedBadge /> : item.copies > 1 && <CopiesBadge count={item.copies} />}
+      />
+      <span className="sr-only">{pickLabel(item.name)}</span>
+      {!foreign && item.copies > 1 && <span className="sr-only">{tCollection("copiesLabel", { count: item.copies })}</span>}
+      {dormant && <DormantPickMark />}
+      {checked && (
+        <span aria-hidden="true" className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-shu text-sm font-bold text-washi-paper shadow-raised">
+          ✓
+        </span>
+      )}
+    </button>
   );
 }

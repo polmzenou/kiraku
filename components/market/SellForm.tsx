@@ -14,17 +14,18 @@ import { segmentedFillClass, segmentedItemClass, segmentedTrackClass } from "../
 const field = `${inputClass} text-lg tabular-nums`;
 
 /**
- * Pourquoi le joueur ne peut pas vendre, ou null. `available` : exemplaires libres de la carte
- * (fiche carte) ; absent quand la carte n'est pas encore choisie (Marché).
+ * Pourquoi le joueur ne peut pas vendre, ou null. `available` : exemplaires cessibles de la carte en collection
+ * (fiche carte) ; absent quand la carte n'est pas encore choisie (Marché). `dormant` : ses cartes Prestige dormantes en
+ * collection, pour dire pourquoi aucun exemplaire ne se vend.
  */
-export function useSellBlockReason(info: Pick<SellBase, "block" | "minAccountAgeHours" | "active" | "maxActive">, available?: number): string | null {
+export function useSellBlockReason(info: Pick<SellBase, "block" | "minAccountAgeHours" | "active" | "maxActive">, available?: number, dormant = 0): string | null {
   const t = useTranslations("market");
   if (info.block === "GUEST") return t("sell.guest");
   if (info.block === "TOO_NEW") return t("sell.tooNew", { hours: info.minAccountAgeHours });
   if (info.block === "DISABLED") return t("sell.closed");
   if (info.block === "BANNED") return t("errors.UNAVAILABLE");
   if (info.active >= info.maxActive) return t("sell.full", { max: info.maxActive });
-  if (available === 0) return t("sell.noCopy");
+  if (available === 0) return dormant > 0 ? t("sell.onlyDormant") : t("sell.noCopy");
   return null;
 }
 

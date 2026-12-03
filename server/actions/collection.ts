@@ -13,7 +13,7 @@ import { PROFILE_VISIBILITIES } from "@/lib/collection/visibility";
 import { USERNAME_REGEX } from "@/lib/username";
 import { isFrozen } from "@/lib/account/deletion";
 import type { FudaCopy } from "@/components/fuda/Fuda";
-import { isSpecialCopy } from "@/lib/collection/copies";
+import { isSpecialCopy, isTradableCopy, type TradeState } from "@/lib/collection/copies";
 import { fudaCopyOf } from "@/lib/prestige/printing";
 import { getAlbumPage } from "../collection/albums";
 import { getTopCollectors, LEADERBOARD_TAG } from "../collection/leaderboard";
@@ -105,8 +105,11 @@ export async function loadCollectionPage(input: unknown): Promise<({ ok: true } 
 export type CardCopies = {
   /** Exemplaires ordinaires en collection : le serveur en choisit un quand le joueur n'en désigne pas. */
   ordinary: number;
-  /** Exemplaires spéciaux en collection (héritiers ou gravés) : ils ne partent que désignés. */
-  special: ({ userCardId: string } & FudaCopy)[];
+  /**
+   * Exemplaires spéciaux en collection (héritiers ou gravés) : ils ne partent que désignés, et une carte Prestige
+   * dormante (`tradeState` DORMANT) ne part pas du tout. Les cessibles d'abord, puis les plus hauts niveaux.
+   */
+  special: ({ userCardId: string; tradeState: TradeState } & FudaCopy)[];
 };
 
 const copiesSchema = z.object({ cardId: cardIdSchema }).strict();
@@ -120,17 +123,20 @@ export async function copiesOfCardAction(input: unknown): Promise<{ ok: true; co
   if (!(await rateLimit(`copies:${user.id}`, { limit: 60, windowSeconds: 60 }, { store: "memory" })).success) {
     return { ok: false, error: "RATE_LIMITED" };
   }
-  // Propriété : seuls les exemplaires du joueur de la session sont lus ; les plus hauts héritages d'abord
+  // Propriété : seuls les exemplaires du joueur de la session sont lus ; les cessibles d'abord (une dormante est
+  // montrée grisée, en dernier), puis les plus hauts niveaux
   const [owned, seals] = await Promise.all([getOwnedCopies(user.id, parsed.data.cardId), getPrintingSeals()]);
   const inCollection = owned.filter((c) => c.status === "COLLECTION");
-  const special = inCollection.filter(isSpecialCopy).sort((a, b) => b.heritage - a.heritage);
+  const special = inCollection
+    .filter(isSpecialCopy)
+    .sort((a, b) => Number(isTradableCopy(b)) - Number(isTradableCopy(a)) || b.heritage - a.heritage);
   return {
     ok: true,
     copies: {
       ordinary: inCollection.length - special.length,
       special: special.flatMap((c) => {
         const copy = fudaCopyOf(c, seals);
-        return copy ? [{ userCardId: c.id, ...copy }] : [];
+        return copy ? [{ userCardId: c.id, tradeState: c.tradeState, ...copy }] : [];
       }),
     },
   };

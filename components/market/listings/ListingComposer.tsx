@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import type { CardView } from "@/lib/boosters/view";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { createListingAction } from "@/server/actions/listings";
 import { CopyPicker } from "../../collection/CopyPicker";
 import { hasSpecialCopy } from "@/lib/collection/copies";
@@ -80,6 +80,7 @@ export function ListingComposer({ maxWants, onClose }: { maxWants: number; onClo
           <p className="text-sm text-text-muted">{t("giveHint")}</p>
           <CardPickGrid
             selected={give ? new Set([give.cardId]) : new Set()}
+            unavailable={untradable}
             pickLabel={(card) => t("pickGive", { card })}
             onPick={(card) => {
               setGive(card);

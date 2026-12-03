@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import type { CardView } from "@/lib/boosters/view";
 import type { Rarity } from "@/lib/catalog/rarity";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { proposeTradeAction } from "@/server/actions/trades";
 import { CopyPicker } from "../collection/CopyPicker";
 import { hasSpecialCopy } from "@/lib/collection/copies";
@@ -90,6 +90,8 @@ export function TradeComposer({ username, name, maxOffered, allowedRarities, ini
           <CardPickGrid
             username={username}
             allowed={allowedRarities}
+            // Ses cartes qu'il n'a qu'en dormantes (ou dont aucun exemplaire n'est en collection) ne se demandent pas
+            unavailable={untradable}
             selected={wanted ? new Set([wanted.cardId]) : new Set()}
             pickLabel={(card) => t("pickWanted", { card })}
             onPick={(card) => {
@@ -108,6 +110,7 @@ export function TradeComposer({ username, name, maxOffered, allowedRarities, ini
             selected={offeredIds}
             allowed={allowedRarities}
             disabled={new Set([wanted.cardId])}
+            unavailable={untradable}
             pickLabel={(card) => t("pickOffered", { card })}
             onPick={toggleOffer}
           />

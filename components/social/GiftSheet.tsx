@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import type { SealedKind } from "@/lib/boosters/draw";
 import type { Rarity } from "@/lib/catalog/rarity";
-import type { CollectionItem } from "@/lib/collection/view";
+import { untradable, type CollectionItem } from "@/lib/collection/view";
 import { giftBoosterAction, giftCardAction, giftSealedAction } from "@/server/actions/social";
 import { CopyPicker } from "../collection/CopyPicker";
 import { hasSpecialCopy } from "@/lib/collection/copies";
@@ -95,6 +95,7 @@ export function GiftSheet({ username, name, info, onClose }: { username: string;
         pickLabel={(card) => t("pickCard", { card })}
         shownIds={new Set()}
         allowed={info.allowedRarities}
+        unavailable={untradable}
         onClose={() => setPicking(false)}
         onPick={(card) => {
           setPicking(false);
