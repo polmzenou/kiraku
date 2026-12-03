@@ -11,7 +11,7 @@ import { playerRefSelect, toPlayerRef, type PlayerRef } from "../profile/decor";
 import { getPrintingSeals } from "./rules";
 
 // Lectures des exemplaires spéciaux (prestige) : provenance d'un exemplaire, gravées en circulation, registre des
-// gravées d'une carte pour le wiki. Les pseudos suivent la visibilité des profils, comme partout.
+// gravées d'une carte pour le wiki, sceaux de libération. Les pseudos suivent la visibilité des profils, comme partout.
 
 /** Un propriétaire de l'exemplaire, dans l'ordre. `username` : lien vers le profil, seulement s'il est visible. */
 export type JourneyStep = { name: string; username: string | null; locked: boolean; via: OwnershipVia; at: Date };
@@ -56,6 +56,12 @@ export async function printingStats(cardId: string): Promise<PrintingStats[]> {
   ]);
   const aliveOf = new Map(alive.map((a) => [a.printing, a._count._all]));
   return printings.map((p) => ({ ...p, seal: sealOf(p.printing, seals), alive: aliveOf.get(p.printing) ?? 0 }));
+}
+
+/** Sceaux de libération du joueur (fiche d'une carte qu'il a en Prestige dormante). */
+export async function releaseSealsOf(userId: string): Promise<number> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { releaseSeals: true } });
+  return user?.releaseSeals ?? 0;
 }
 
 export type RegistryEntry = {

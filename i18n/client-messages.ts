@@ -12,9 +12,10 @@ export const CLIENT_NAMESPACES = [
 ] as const;
 
 // Namespaces dont seuls quelques sous-espaces servent aux composants client : le reste, lu par les pages serveur,
-// ne traverse pas chaque page (prestige : parcours de renaissance, erreurs, rite d'encre, cinématique, consécration).
+// ne traverse pas chaque page (prestige : parcours de renaissance, erreurs, rite d'encre, cinématique, consécration,
+// libération d'une carte Prestige dormante depuis la fiche).
 export const CLIENT_SUBSETS: Partial<Record<(typeof CLIENT_NAMESPACES)[number], readonly string[]>> = {
-  prestige: ["flow", "errors", "rite", "cinematic", "consecrate"],
+  prestige: ["flow", "errors", "rite", "cinematic", "consecrate", "copies"],
   // Succès : la grille (filtre, mise en avant) ; noms et descriptions sont traduits au serveur (secrets masqués)
   achievements: ["grid"],
   // Import Kyara : formulaire, annulation, erreurs et bannière de l'accueil ; la page elle-même est rendue au serveur

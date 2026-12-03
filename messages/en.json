@@ -9692,6 +9692,34 @@
       "seals": "Release seals",
       "seeDormant": "See my dormant cards"
     },
+    "copies": {
+      "state": {
+        "ACTIVE": "Active",
+        "DORMANT": "Dormant",
+        "RELEASED": "Released"
+      },
+      "dormantHint": "It works everywhere, but can't be sold, traded or gifted.",
+      "release": "Release (1 seal)",
+      "releaseIntro": "Once released, it can be sold, traded and gifted for as long as you keep it. With its new owner, it turns dormant again.",
+      "releaseAfter": "{after, plural, =0 {This is your last release seal.} one {You'll have # seal left.} other {You'll have # seals left.}}",
+      "cancel": "Cancel",
+      "confirm": "Release",
+      "pending": "Releasing…",
+      "noSeal": "{count, plural, =0 {No release seals left.} one {No seals left: you'll get # at your next Prestige pass.} other {No seals left: you'll get # at your next Prestige pass.}}",
+      "errors": {
+        "NO_SESSION": "Your session expired: sign in again.",
+        "INVALID": "Invalid request.",
+        "DISABLED": "Prestige is not open.",
+        "RATE_LIMITED": "Too many attempts. Try again in a minute.",
+        "NO_USER": "Account not found.",
+        "GUEST": "For registered accounts only.",
+        "BANNED": "Your account is suspended.",
+        "FROZEN": "Your account is being deleted.",
+        "NOT_DORMANT": "This card is no longer dormant, or no longer yours: reload the page.",
+        "NO_SEAL": "You have no release seals left.",
+        "UNAVAILABLE": "Not possible right now. Try again."
+      }
+    },
     "gains": {
       "title": "What the Prestige pass gives you",
       "roman": {

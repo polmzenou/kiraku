@@ -5,7 +5,7 @@ import { FudaTurnover } from "@/components/fuda/FudaTurnover";
 import { Link } from "@/i18n/navigation";
 import { cardNumber, seriesTitle } from "@/lib/catalog/display";
 import { RARITY_SEAL, type Rarity } from "@/lib/catalog/rarity";
-import { isSpecialCopy } from "@/lib/collection/copies";
+import { isPrestigeCopy, isSpecialCopy } from "@/lib/collection/copies";
 import { copyRecycleValue } from "@/lib/collection/recycle";
 import { canConsecrate, heritageCap } from "@/lib/prestige/heritage";
 import { fudaCopyOf } from "@/lib/prestige/printing";
@@ -14,7 +14,7 @@ import type { CatalogCardDetail } from "@/server/catalog/queries";
 import { getOwnedCopies } from "@/server/collection/queries";
 import { openAuctionsForCard, sellInfoFor } from "@/server/market/queries";
 import { getSetting } from "@/server/settings";
-import { copyJourneys, printingStats, type JourneyStep, type PrintingStats } from "@/server/prestige/copies";
+import { copyJourneys, printingStats, releaseSealsOf, type JourneyStep, type PrintingStats } from "@/server/prestige/copies";
 import { getPrestigeRules, getPrintingSeals } from "@/server/prestige/rules";
 import { CardQuote, CardQuoteSkeleton } from "../market/CardQuote";
 import { CardBuyOrders, CardBuyOrdersSkeleton } from "../market/orders/CardBuyOrders";
@@ -22,6 +22,7 @@ import { SellButton } from "../market/SellButton";
 import { ButtonLink } from "../ui/ButtonLink";
 import { RecycleControl } from "./RecycleControl";
 import { ConsecrateButton } from "../prestige/ConsecrateButton";
+import { CopyStateLabel, DormantRelease } from "../prestige/PrestigeCopyState";
 import { CopyJourney } from "./CopyJourney";
 import { RecycleCopyButton } from "./RecycleCopyButton";
 import { ShowcaseToggle } from "./ShowcaseToggle";
@@ -75,11 +76,20 @@ export async function CardDetail({
   const inShowcase = copies.some((c) => c.inShowcase);
   const bestHeritage = copies.reduce((best, c) => Math.max(best, c.heritage), 0);
   const byStatus = (s: "AUCTION" | "BATTLE" | "CASINO" | "EXPEDITION") => copies.filter((c) => c.status === s).length;
-  // Fiche de chaque exemplaire spécial : provenance, gravées encore en circulation, sceaux des tirages
-  const [journeys, stats, seals]: [Map<string, JourneyStep[]>, PrintingStats[], Record<string, string>] =
+  // Cartes Prestige dormantes : libérables par un sceau (prestige ouvert, compte inscrit)
+  const isDormant = (c: (typeof copies)[number]) => isPrestigeCopy(c) && c.tradeState === "DORMANT";
+  const canRelease = prestige.enabled && !isGuest;
+  // Fiche de chaque exemplaire spécial : provenance, gravées encore en circulation, sceaux des tirages, et sceaux de
+  // libération du joueur s'il a ici une dormante
+  const [journeys, stats, seals, releaseSeals]: [Map<string, JourneyStep[]>, PrintingStats[], Record<string, string>, number] =
     special.length > 0
-      ? await Promise.all([copyJourneys(ownerId, special.map((c) => c.id)), special.some((c) => c.printing !== null) ? printingStats(card.id) : [], getPrintingSeals()])
-      : [new Map(), [], {}];
+      ? await Promise.all([
+          copyJourneys(ownerId, special.map((c) => c.id)),
+          special.some((c) => c.printing !== null) ? printingStats(card.id) : [],
+          getPrintingSeals(),
+          canRelease && special.some(isDormant) ? releaseSealsOf(ownerId) : 0,
+        ])
+      : [new Map(), [], {}, 0];
   const statsOf = new Map(stats.map((s) => [s.printing, s]));
 
   return (
@@ -156,10 +166,14 @@ export async function CardDetail({
                               </span>
                             )}
                             {c.heritage > 0 && <span className="font-bold text-kin">{t("heritage", { level: c.heritage })}</span>}
+                            <CopyStateLabel copy={c} />
                             {c.status !== "COLLECTION" && <span className="text-text-muted">{t("specialBusy")}</span>}
                           </p>
                           {printing && <p className="text-xs text-text-muted">{t("circulation", { issued: printing.issued, alive: printing.alive, size: printing.size })}</p>}
                           <CopyJourney steps={journeys.get(c.id) ?? []} />
+                          {isDormant(c) && (
+                            <DormantRelease userCardId={c.id} seals={releaseSeals} sealsPerPass={prestige.releaseSealsPerPass} canRelease={canRelease} />
+                          )}
                           {/* Héritière au plafond, gardée par le joueur : elle peut entrer au sanctuaire */}
                           {prestige.enabled && !isGuest && c.status === "COLLECTION" && canConsecrate(c, prestige) && (
                             <ConsecrateButton

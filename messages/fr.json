@@ -9692,6 +9692,34 @@
       "seals": "Sceaux de libération",
       "seeDormant": "Voir mes cartes dormantes"
     },
+    "copies": {
+      "state": {
+        "ACTIVE": "Active",
+        "DORMANT": "Dormante",
+        "RELEASED": "Libérée"
+      },
+      "dormantHint": "Elle sert partout, mais ne se vend, ne s'échange ni ne s'offre.",
+      "release": "Libérer (1 sceau)",
+      "releaseIntro": "Libérée, elle se vend, s'échange et s'offre tant que tu la gardes. Chez son nouveau propriétaire, elle redevient dormante.",
+      "releaseAfter": "{after, plural, =0 {C'est ton dernier sceau de libération.} one {Il t'en restera # sceau.} other {Il t'en restera # sceaux.}}",
+      "cancel": "Annuler",
+      "confirm": "Libérer",
+      "pending": "Libération…",
+      "noSeal": "{count, plural, =0 {Plus de sceau de libération.} other {Plus de sceau : tu en recevras # au prochain passage.}}",
+      "errors": {
+        "NO_SESSION": "Ta session a expiré : reconnecte-toi.",
+        "INVALID": "Demande invalide.",
+        "DISABLED": "Le prestige n'est pas ouvert.",
+        "RATE_LIMITED": "Trop d'essais. Réessaie dans une minute.",
+        "NO_USER": "Compte introuvable.",
+        "GUEST": "Réservé aux comptes inscrits.",
+        "BANNED": "Ton compte est suspendu.",
+        "FROZEN": "Ton compte est en cours de suppression.",
+        "NOT_DORMANT": "Cette carte n'est plus dormante, ou n'est plus à toi : recharge la fiche.",
+        "NO_SEAL": "Tu n'as plus de sceau de libération.",
+        "UNAVAILABLE": "Action impossible pour le moment. Réessaie."
+      }
+    },
     "gains": {
       "title": "Ce que le passage t'apporte",
       "roman": {

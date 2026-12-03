@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { seriesTitle } from "@/lib/catalog/display";
 import { type Rarity } from "@/lib/catalog/rarity";
-import { SPECIAL_COPY } from "@/lib/collection/copies";
+import { SPECIAL_COPY, TRADE_MARKS } from "@/lib/collection/copies";
 import { COLLECTION_PAGE_SIZE, type CollectionParams } from "@/lib/collection/params";
 import { recycleValue, type RecycleValues } from "@/lib/collection/recycle";
 import type { CollectionItem, CollectionPage, CollectionSummary, RarityTotals } from "@/lib/collection/view";
@@ -229,9 +229,9 @@ export async function getOwnedCopies(ownerId: string, cardId: string) {
       id: true,
       status: true,
       obtainedAt: true,
-      heritage: true,
+      // Niveau, édition gravée et état de cession (carte Prestige active, dormante ou libérée)
+      ...TRADE_MARKS,
       keptByOwner: true,
-      printing: true,
       serial: true,
       edition: { select: { size: true } },
       // Les vitrines de ces exemplaires (six au plus chacun), lues par l'index userCardId : un `_count` agrégeait
@@ -249,6 +249,8 @@ export async function getOwnedCopies(ownerId: string, cardId: string) {
     keptByOwner: c.keptByOwner,
     printing: c.printing,
     serial: c.serial,
+    /** État de cession : ACTIVE, DORMANT ou RELEASED pour une carte Prestige ; FREE pour une ordinaire ou une gravée. */
+    tradeState: c.tradeState,
     /** Taille figée du tirage d'une gravée. */
     size: c.edition?.size ?? null,
     /** Exposé dans au moins une vitrine du joueur. */
