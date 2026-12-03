@@ -378,7 +378,8 @@
     "locked": "Card never obtained",
     "unknown": "???",
     "spoiler": "Spoiler",
-    "heritage": "Heirloom, heritage {level}",
+    "heritage": "Prestige card, level {level}",
+    "level": "Level {level}",
     "printing": "Engraved edition {seal} no. {serial} of {size}",
     "printingShort": "Engraved edition {seal} no. {serial}"
   },
@@ -589,7 +590,7 @@
     },
     "engraved": {
       "title": "Engraved registry",
-      "intro": "Engraved editions are numbered copies only reborn players can pull. A number that has come out never comes back, even once recycled.",
+      "intro": "Engraved editions are numbered copies only prestige players can pull. A number that has come out never comes back, even once recycled.",
       "printing": "Printing {printing}",
       "counts": "{issued} of {size} pulled · {alive, plural, =0 {none in circulation} other {# in circulation}}",
       "boardLabel": "Number board of printing {printing}",
@@ -840,7 +841,7 @@
       "INVALID_BUYOUT": "The buyout price must be higher than the starting price.",
       "INVALID_DURATION": "Duration not offered.",
       "NOT_OWNED": "You no longer have an available copy of this card.",
-      "CHOOSE_COPY": "You only have special copies of this card (heirloom or engraved). Choose the one you put up for sale.",
+      "CHOOSE_COPY": "You only have special copies of this card (Prestige card or engraved). Choose the one you put up for sale.",
       "DORMANT": "This Prestige card is dormant: release it with a seal to pass it on.",
       "TOO_MANY_ACTIVE": "You've reached the maximum number of open sales.",
       "NOT_FOUND": "This sale doesn't exist.",
@@ -1378,17 +1379,17 @@
       "selectCard": "Search for a card, then select it to grant or remove copies.",
       "archivedCard": "Outside the current catalog",
       "giveCardHint": "Copies go directly into the collection. The card is also marked as discovered.",
-      "giveHeritage": "Copy prestige (heritage)",
-      "giveHeritageHint": "0 = no prestige. From 1 to {max}: heirloom copies with that many heritage marks. Their provenance starts with this player, and a bulk removal never takes them.",
+      "giveHeritage": "Copy level",
+      "giveHeritageHint": "0: ordinary copies. From 1 to {max}: Prestige cards at that level (engraved if you pick an engraving). Their provenance starts with this player, and a bulk removal never takes them.",
       "copiesTitle": "Player's copies ({count, number})",
-      "copiesHint": "Prestige (from 0 to {max}) and engraving of each copy. 0 = no prestige: the copy becomes ordinary again, unless it is engraved. Consecration still requires the player to have kept the card themselves through a rebirth.",
+      "copiesHint": "Level (0 to {max}), engraving and state of each copy. Level 0: the copy becomes ordinary again, unless it is engraved. Consecration still counts the Prestige passes the card went through with the player: changing the level adds none.",
       "copiesEmpty": "The player owns no copy of this card.",
-      "copiesMore": "Only the first {shown, number} copies are shown, heirlooms and engraved ones first.",
-      "copiesFromCollection": "To change the prestige of the player's copies, open this card from their collection (Manage button).",
+      "copiesMore": "Only the first {shown, number} copies are shown, Prestige cards and engraved ones first.",
+      "copiesFromCollection": "To change the level, engraving or state of the player's copies, open this card from their collection (Manage button).",
       "copyTitle": "Copy obtained on {date}",
-      "copyHeritage": "Prestige (heritage)",
+      "copyHeritage": "Copy level",
       "copyEdition": "Engraved no. {serial} / {size} (printing {printing})",
-      "copyKept": "{kept, plural, =0 {never kept by the player through a rebirth} one {kept # time by the player through a rebirth} other {kept # times by the player through a rebirth}}",
+      "copyKept": "{kept, plural, =0 {no Prestige pass with the player yet} one {# Prestige pass with the player} other {# Prestige passes with the player}}",
       "copyStatuses": {
         "COLLECTION": "In collection",
         "AUCTION": "On sale",
@@ -1449,7 +1450,7 @@
         "USER_BOOSTER": "Booster stock",
         "USER_BANNERPITY": "Featured pity",
         "USER_CARD": "Card collection",
-        "USER_COPYHERITAGE": "Copy prestige",
+        "USER_COPYHERITAGE": "Copy level",
         "USER_COPYDELETE": "Copy deleted",
         "USER_COPYENGRAVING": "Copy engraving",
         "USER_COPYTRADESTATE": "Prestige card state",
@@ -3589,8 +3590,8 @@
       "casinoPreviewTeaser": "Teaser",
       "casinoPreviewOpening": "Opening (trailer attached)",
       "casinoPreviewFlip": "Big flip",
-      "prestigeEnabled": "Prestige announcements (rebirths and engraved copies)",
-      "prestigeHint": "Every rebirth and every engraved copy pulled is relayed within a minute (DISCORD_PRESTIGE_CHANNEL_ID), without role mentions; a private profile is announced as \"A player\"."
+      "prestigeEnabled": "Prestige announcements (Prestige passes and engraved copies)",
+      "prestigeHint": "Every Prestige pass and every engraved copy pulled is relayed within a minute (DISCORD_PRESTIGE_CHANNEL_ID), without role mentions; a private profile is announced as \"A player\"."
     },
     "features": {
       "title": "Features",
@@ -4276,7 +4277,7 @@
         "tsuki": "Tsuki",
         "hoo": "Hōō",
         "hisui": "Hisui (ambassador)",
-        "tensei": "Tensei (rebirth)",
+        "tensei": "Tensei (prestige)",
         "hanga": "Hanga (woodblock print)",
         "hono": "Hono (flame)",
         "rang-bronze": "Bronze (ranked)",
@@ -4995,11 +4996,11 @@
     },
     "prestige": {
       "title": "Prestige",
-      "intro": "Endgame: a player who owns enough cards of every rarity can be reborn. They recycle their collection for Zeni, keep their heirlooms and gain a prestige level. From prestige 1, their openings can engrave numbered editions.",
+      "intro": "Endgame: a player who owns enough cards of every rarity as ordinary copies can move up to the next prestige. At each Prestige pass, they upgrade cards (an ordinary card becomes a Prestige card, or a Prestige card gains a level), choose their active Prestige cards and receive release seals; their other ordinary cards leave for Zeni. Prestige cards and engraved copies are kept for life. From prestige 1, their openings can engrave numbered editions.",
       "statusOn": "Open: players have access.",
       "statusOff": "Off: only the team sees the page (preview), no button on profiles.",
       "openPage": "Open the page",
-      "rebirthSection": "Rebirth",
+      "rebirthSection": "Prestige pass",
       "printingSection": "Engraved editions",
       "unset": "unset",
       "publishedOf": "out of {count, number} published",
@@ -5010,15 +5011,15 @@
       "seal": "Seal of printing {printing}",
       "keys": {
         "enabled": "Prestige open to players",
-        "staffLiveWhenDisabled": "Staff: real rebirth and consecration while prestige is off",
+        "staffLiveWhenDisabled": "Staff: real Prestige pass and consecration while prestige is off",
         "requiredCount": "Access threshold per rarity (number of cards)",
         "upgradeSlots": "Upgrades per Prestige pass",
         "activeSlots": "Active Prestige cards",
         "releaseSealsPerPass": "Release seals per Prestige pass",
-        "minDaysBetween": "Days between two rebirths",
-        "maxCopies": "Most copies allowed to be reborn",
-        "heritageMax": "Maximum heritage",
-        "consecrateMinOwnCycles": "Prestiges kept by the owner before consecration",
+        "minDaysBetween": "Days between two Prestige passes",
+        "maxCopies": "Most ordinary copies allowed for a Prestige pass",
+        "heritageMax": "Maximum level",
+        "consecrateMinOwnCycles": "Prestige passes with the owner before consecration",
         "zeniTiers": "Zeni scale",
         "zeniCap": "Zeni cap",
         "printing": {
@@ -5029,23 +5030,23 @@
           "seals": "Printing seals",
           "recycleMultiplier": "Recycle value of an engraved copy (×)"
         },
-        "riteStyle": "Rite played after a rebirth",
-        "rebirthBoosterSlug": "Booster given at each rebirth",
-        "rebirthBoosters": "Boosters given per rebirth"
+        "riteStyle": "Rite played after a Prestige pass",
+        "rebirthBoosterSlug": "Booster given at each Prestige pass",
+        "rebirthBoosters": "Boosters given per Prestige pass"
       },
       "hints": {
         "enabled": "Off: 404 for players, preview for the team, no \"Evolve\" button. Roman numerals already earned stay visible.",
-        "staffLiveWhenDisabled": "Yes (as until now): ADMIN and DEV are really reborn and really consecrate even while off (collection recycled, Zeni and booster granted, global rank taken). No: preview and summary only, no button; trials then happen on a local database.",
+        "staffLiveWhenDisabled": "Yes (as until now): ADMIN and DEV really make Prestige passes and really consecrate even while off (ordinary cards recycled, Zeni and booster granted, global rank taken). No: preview and summary only, no button; trials then happen on a local database.",
         "requiredCount": "Number of distinct cards of the rarity the player must own as ordinary copies (Prestige cards and engraved copies don't count). Above the published cards, the whole rarity is required. Empty: rarity ignored; 0: ignored too.",
         "upgradeSlots": "At every Prestige pass: an ordinary card becomes a Prestige card (level 1), or a Prestige or engraved card gains one level.",
         "activeSlots": "Prestige cards the player keeps active (tradable) at the pass; the others are dormant until the next pass. 0: all dormant.",
         "releaseSealsPerPass": "Given at every Prestige pass. A seal makes a dormant Prestige card tradable for good. 0: none.",
-        "minDaysBetween": "0: no wait between two rebirths.",
+        "minDaysBetween": "0: no wait between two Prestige passes.",
         "maxCopies": "Ordinary copies only: Prestige cards and engraved copies never leave and don't count. Above this, the player must recycle duplicates first: the Prestige pass runs in a single transaction.",
         "heritageMax": "Five at most: the cherry blossom only has five petals.",
-        "consecrateMinOwnCycles": "A capped heirloom can only be consecrated after going through this many prestiges with the same player.",
+        "consecrateMinOwnCycles": "A card at the maximum level can only be consecrated after going through this many Prestige passes with the same player.",
         "zeniTiers": "The recycle value of the cards that go is paid in tiers: 100% up to the first threshold, then each tier's share. Beyond the last: nothing.",
-        "zeniCap": "Most Zeni for one rebirth, after the scale.",
+        "zeniCap": "Most Zeni for one Prestige pass, after the scale.",
         "printingSection": "From the minimum prestige, a card drawn from a booster or a sealed pack can come out engraved, with a random number from the current printing. Never from a bundle, a mission or the admin.",
         "printing": {
           "minPrestige": "Players below it only open ordinary copies.",
@@ -5055,8 +5056,8 @@
           "recycleMultiplier": "An engraved copy recycled on its own, from its copy row, is worth this multiple of an ordinary copy. It never leaves at a Prestige pass."
         },
         "seals": "Two to four kanji per printing, from the seal font (lib/seal-glyphs.ts): any other kanji is refused.",
-        "riteStyle": "Cinematic: the screen fades to black, recycled cards stream as light to the centre, a burst and a gold plate, then the boxes. Ink: inkstone, golden petals, cycle scroll. Try both in the “Rebirth rites” bench above.",
-        "rebirthBoosterSlug": "Credited in the rebirth transaction, to open from the home page. A deleted or sealed type credits nothing (the rebirth still goes through).",
+        "riteStyle": "Cinematic: the screen fades to black, recycled cards stream as light to the centre, a burst and a gold plate, then the boxes. Ink: inkstone, golden petals, cycle scroll. Try both in the “Prestige pass rites” bench above.",
+        "rebirthBoosterSlug": "Credited in the Prestige pass transaction, to open from the home page. A deleted or sealed type credits nothing (the Prestige pass still goes through).",
         "rebirthBoosters": "0: no booster given."
       },
       "balance": {
@@ -5072,8 +5073,8 @@
         "closest": "Closest:"
       },
       "rebirths": {
-        "title": "Latest rebirths",
-        "empty": "No rebirth yet.",
+        "title": "Latest Prestige passes",
+        "empty": "No Prestige pass yet.",
         "row": "prestige {number} · {cards, number} cards · {zeni, number} Zeni"
       },
       "printings": {
@@ -5099,8 +5100,8 @@
       },
       "user": {
         "title": "Prestige",
-        "none": "No rebirth yet.",
-        "level": "Prestige {roman} ({level}) · last rebirth on {date}",
+        "none": "No Prestige pass yet.",
+        "level": "Prestige {roman} ({level}) · last Prestige pass on {date}",
         "cycle": "Cycle {number}",
         "cycleRow": "rank {rank} · {cards, number} cards · {zeni, number} Zeni",
         "cycleBoosters": "{count, plural, one {# booster granted} other {# boosters granted}} ({slug})",
@@ -5109,26 +5110,26 @@
         "special": "{count, plural, one {# special copy} other {# special copies}}",
         "edition": "printing {printing} · no. {serial} / {size}",
         "editionShort": "printing {printing} · no. {serial}",
-        "heritage": "heritage {level} · kept {kept} times by the player",
+        "heritage": "level {level} · {kept, plural, =0 {no Prestige pass with the player yet} one {# Prestige pass with the player} other {# Prestige passes with the player}}",
         "edit": "Edit prestige",
         "consecrated": "{count, plural, one {# consecrated card} other {# consecrated cards}}"
       },
-      "riteSection": "Rebirth rite and reward",
+      "riteSection": "Prestige pass rite and reward",
       "riteStyles": {
         "CINEMATIC": "Light cinematic",
         "INK": "Ink rite"
       },
       "ritePreview": {
-        "title": "Rebirth rites",
+        "title": "Prestige pass rites",
         "intro": "Plays the cinematic or the ink rite with a fake result: real cards for the upgraded cards, the configured booster. Nothing is written to the database.",
-        "current": "Currently played after a real rebirth: {style}. Pick it in “Rebirth rite and reward”, below.",
+        "current": "Currently played after a real Prestige pass: {style}. Pick it in “Prestige pass rite and reward”, below.",
         "prestige": "Prestige reached",
         "zeni": "Recycling Zeni",
         "upgrades": "Upgraded cards",
         "seals": "Release seals",
         "printings": "Engraved editions unlocked",
         "booster": "Booster given ({name})",
-        "noBooster": "The configured booster is missing or sealed: no rebirth credits it.",
+        "noBooster": "The configured booster is missing or sealed: no Prestige pass credits it.",
         "playCinematic": "Try the cinematic",
         "playInk": "Try the ink rite",
         "hint": "Tap anywhere during the rite to skip it; “Close” comes back here. Sounds follow the opening sound setting."
@@ -5633,11 +5634,11 @@
       "firstObtained": "First obtained: {date}",
       "specialTitle": "{count, plural, one {Special copy} other {# special copies}}",
       "edition": "Edition no. {serial}",
-      "heritage": "Heritage {level}",
+      "heritage": "Level {level}",
       "specialBusy": "In play elsewhere (sale, battle, expedition or casino)",
       "recycleCopy": "Recycle this copy",
       "recycleCopyEngraved": "This engraved copy disappears for good: its number will never come back.",
-      "recycleCopyHeir": "This heirloom disappears for good, along with its heritage.",
+      "recycleCopyHeir": "This Prestige card disappears for good, along with its level.",
       "recycleTitle": "Recycle duplicates",
       "unitValue": "{zeni, number} Zeni per duplicate.",
       "noDuplicates": "No duplicates to recycle.",
@@ -5672,7 +5673,7 @@
         "title": "Provenance",
         "via": {
           "DRAW": "pulled from a booster",
-          "REBIRTH": "kept at a rebirth",
+          "REBIRTH": "became a Prestige card at a Prestige pass",
           "AUCTION": "bought at auction",
           "LISTING": "traded through a listing",
           "TRADE": "traded between friends",
@@ -5680,7 +5681,7 @@
           "CASINO": "won at the casino"
         }
       },
-      "consecrateLater": "At the heritage cap: keep it yourself through one more prestige to be able to consecrate it.",
+      "consecrateLater": "{count, plural, one {Max level: you'll be able to consecrate it after your next Prestige pass.} other {Max level: you'll be able to consecrate it in # Prestige passes.}}",
       "showcaseLocked": "Unavailable right now"
     },
     "views": {
@@ -5710,19 +5711,19 @@
     "copyPicker": {
       "title": "Copy that goes",
       "ordinary": "{count, plural, one {The ordinary copy} other {An ordinary copy (# in your collection)}}",
-      "heir": "Heirloom, heritage {level}",
+      "heir": "Prestige card, level {level}",
       "engraved": "Engraved, edition no. {serial}",
-      "heirToo": "heritage {level}",
-      "warning": "This is a special piece: it leaves with its heritage and its number.",
+      "heirToo": "level {level}",
+      "warning": "This is a special piece: it leaves with its level and its number.",
       "choose": "You only have special copies of this card: choose the one that goes.",
       "engravedOf": "Engraved, {seal} no. {serial} / {size}",
       "arrivesDormant": "A Prestige card arrives dormant with its new owner.",
       "onlyDormant": "You only have dormant Prestige cards of this card: release one with a release seal before it can leave."
     },
-    "heirLabel": "Has an heirloom, heritage {level}",
+    "heirLabel": "Has a level {level} copy",
     "engravedLabel": "Has an engraved edition",
     "engravedOnly": "Engraved",
-    "heirsOnly": "Heirlooms",
+    "heirsOnly": "Prestige cards",
     "dormantOnly": "Dormant"
   },
   "showcase": {
@@ -6966,7 +6967,7 @@
       "SENT_LIMIT": "You've already given {perDaySent} gifts to {name} today. Come back tomorrow!",
       "RECEIVED_LIMIT": "{name} has already received enough gifts today.",
       "NOT_OWNED": "This card is no longer in your collection.",
-      "CHOOSE_COPY": "You only have special copies of this card (heirloom or engraved). Choose the one you give.",
+      "CHOOSE_COPY": "You only have special copies of this card (Prestige card or engraved). Choose the one you give.",
       "DORMANT": "This Prestige card is dormant: release it with a seal to pass it on.",
       "RARITY": "This rarity can't be given.",
       "REFEREE_LOCKED": "You just joined through a referral: during your first days, you can't give anything.",
@@ -7340,7 +7341,7 @@
         "EXPEDITION": "Expedition",
         "ORDER_HOLD": "Buy order (Zeni locked)",
         "ORDER_REFUND": "Buy order refunded",
-        "REBIRTH": "Rebirth (prestige)",
+        "REBIRTH": "Prestige pass",
         "KYARA_IMPORT": "Kyara import (converted cards)",
         "REFERRAL_CLAWBACK": "Referral clawback (cheating)",
         "ENNICHI": "Ennichi (referral festival)",
@@ -7455,7 +7456,7 @@
     "metaDescription": "The {count} players who own the most unique cards on Kiraku.",
     "intro": "The {count} players with public profiles who own the most unique cards. Ties go to the most Mythics. Updated every 5 minutes.",
     "empty": "Nobody is ranked yet.",
-    "introPrestige": "The top {count} players with public profiles, ranked by prestige first: every rebirth outranks any collection. At equal prestige, the most unique cards, then the most Mythics. Updated every 5 minutes."
+    "introPrestige": "The top {count} players with public profiles, ranked by prestige first: one more Prestige pass outranks any collection. At equal prestige, the most unique cards, then the most Mythics. Updated every 5 minutes."
   },
   "battle": {
     "title": "Battle",
@@ -8417,7 +8418,7 @@
       "NOT_FOUND": "Table not found.",
       "NO_USER": "Player not found.",
       "CARD_GONE": "This card is no longer available in your collection.",
-      "CHOOSE_COPY": "You only have special copies of this card (heirloom or engraved). Choose the one you stake.",
+      "CHOOSE_COPY": "You only have special copies of this card (Prestige card or engraved). Choose the one you stake.",
       "DORMANT": "This Prestige card is dormant: release it with a seal to pass it on.",
       "NO_SESSION": "Your session expired: reload the page.",
       "INVALID": "Invalid request.",
@@ -8629,7 +8630,7 @@
       "CLOSED": "This trade is no longer open.",
       "NOT_OFFERED": "This card isn't part of the offer.",
       "CARD_GONE": "One of the cards is no longer available: the trade is cancelled.",
-      "CHOOSE_COPY": "Only special copies of this card are left (heirloom or engraved). Choose the one that goes.",
+      "CHOOSE_COPY": "Only special copies of this card are left (Prestige card or engraved). Choose the one that goes.",
       "DORMANT": "This Prestige card is dormant: release it with a seal to pass it on.",
       "TOO_NEW": "Your account is too new to trade: come back in a few hours."
     },
@@ -8810,7 +8811,7 @@
       "TOO_NEW": "Your account is too new to trade on the Market.",
       "NO_USER": "This player is no longer available.",
       "CARD_GONE": "The listed card is no longer available.",
-      "CHOOSE_COPY": "You only have special copies of this card (heirloom or engraved). Choose the one you offer.",
+      "CHOOSE_COPY": "You only have special copies of this card (Prestige card or engraved). Choose the one you offer.",
       "DORMANT": "This Prestige card is dormant: release it with a seal to pass it on.",
       "OFFER_GONE": "The offered card is no longer available.",
       "WANT_GONE": "One of the wanted cards no longer exists.",
@@ -9920,9 +9921,9 @@
     },
     "profile": {
       "evolve": "Evolve",
-      "evolveReady": "Rebirth thresholds reached",
+      "evolveReady": "Prestige pass thresholds reached",
       "level": "Prestige {level}",
-      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} rebirth"
+      "rank": "Kiraku's {rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} Prestige pass"
     },
     "emakis": {
       "title": "Cycle scrolls",
@@ -9944,10 +9945,10 @@
     },
     "consecrate": {
       "open": "Consecrate",
-      "title": "Consecrate this heirloom",
-      "intro": "It has been through every prestige: you can consecrate it to your profile's sanctuary.",
+      "title": "Consecrate this card",
+      "intro": "It has reached the max level: you can consecrate it to your profile's sanctuary.",
       "forever": "This is final: it leaves your collection and can no longer be sold, gifted, staked or recycled.",
-      "sanctuary": "It stays on display forever, with its journey: the cycles it went through and its successive owners.",
+      "sanctuary": "It stays on display forever, with its journey: the Prestige passes it went through and its successive owners.",
       "noZeni": "No Zeni is paid.",
       "hold": "Hold to consecrate",
       "holdConfirm": "Tap again to consecrate",
@@ -10615,7 +10616,7 @@
       },
       "heritage-max": {
         "name": "Lineage",
-        "desc": "Own an heir at the cap (heritage {count, number})"
+        "desc": "Own a level {count, number} card"
       },
       "consecrated-1": {
         "name": "Consecration",

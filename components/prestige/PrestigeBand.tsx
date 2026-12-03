@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { toRoman } from "@/lib/prestige/roman";
 import "./prestige.css";
 
-/** Bandeau sous le pseudo d'un joueur au prestige 1 ou plus : 転生 III · 7ᵉ renaissance de Kiraku. */
+/** Bandeau sous le pseudo d'un joueur au prestige 1 ou plus : 転生 III · 7ᵉ passage de prestige sur Kiraku. */
 export function PrestigeBand({ prestige, globalRank }: { prestige: number; globalRank: number | null }) {
   const t = useTranslations("prestige.profile");
   if (prestige < 1) return null;

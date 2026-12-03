@@ -178,7 +178,7 @@ export async function CardDetail({
                           {isDormant(c) && (
                             <DormantRelease userCardId={c.id} seals={releaseSeals} sealsPerPass={prestige.releaseSealsPerPass} canRelease={canRelease} />
                           )}
-                          {/* Héritière au plafond, gardée par le joueur : elle peut entrer au sanctuaire */}
+                          {/* Carte au niveau maximum, qui a traversé assez de passages chez le joueur : elle peut entrer au sanctuaire */}
                           {prestige.enabled && !isGuest && c.status === "COLLECTION" && canConsecrate(c, prestige) && (
                             <ConsecrateButton
                               userCardId={c.id}
@@ -187,7 +187,7 @@ export async function CardDetail({
                             />
                           )}
                           {prestige.enabled && c.heritage >= heritageCap(prestige) && !canConsecrate(c, prestige) && (
-                            <p className="text-xs text-text-muted">{t("consecrateLater")}</p>
+                            <p className="text-xs text-text-muted">{t("consecrateLater", { count: Math.max(1, prestige.consecrateMinOwnCycles - c.keptByOwner) })}</p>
                           )}
                           {c.status === "COLLECTION" && (
                             <RecycleCopyButton

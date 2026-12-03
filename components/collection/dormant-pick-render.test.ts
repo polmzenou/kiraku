@@ -80,10 +80,10 @@ const radio = (html: string, label: string) => html.split("<label").find((part) 
 describe("choix de l'exemplaire qui part", () => {
   it("la dormante est grisée et désactivée, l'active se choisit ; rien n'est présélectionné", () => {
     const html = choices(copies(), null);
-    expect(radio(html, "héritage 3")).not.toContain('disabled=""');
-    expect(radio(html, "héritage 2")).toContain('disabled=""');
-    expect(radio(html, "héritage 2")).toContain(">Dormante<");
-    expect(radio(html, "héritage 3")).toContain(">Active<");
+    expect(radio(html, "niveau 3")).not.toContain('disabled=""');
+    expect(radio(html, "niveau 2")).toContain('disabled=""');
+    expect(radio(html, "niveau 2")).toContain(">Dormante<");
+    expect(radio(html, "niveau 3")).toContain(">Active<");
     expect(html).not.toMatch(/checked=""/);
     expect(html).toContain("choisis celui qui part");
   });

@@ -378,7 +378,8 @@
     "locked": "Carte jamais obtenue",
     "unknown": "???",
     "spoiler": "Spoil",
-    "heritage": "Héritière, héritage {level}",
+    "heritage": "Carte Prestige, niveau {level}",
+    "level": "Niveau {level}",
     "printing": "Édition gravée {seal} n° {serial} sur {size}",
     "printingShort": "Édition gravée {seal} n° {serial}"
   },
@@ -589,7 +590,7 @@
     },
     "engraved": {
       "title": "Registre des gravées",
-      "intro": "Les éditions gravées sont des exemplaires numérotés que seuls les joueurs renés peuvent tirer. Un numéro sorti ne ressort jamais, même recyclé.",
+      "intro": "Les éditions gravées sont des exemplaires numérotés que seuls les joueurs de prestige peuvent tirer. Un numéro sorti ne ressort jamais, même recyclé.",
       "printing": "Tirage {printing}",
       "counts": "{issued, plural, one {# sorti} other {# sortis}} sur {size} · {alive, plural, =0 {aucun en circulation} other {# en circulation}}",
       "boardLabel": "Planche des numéros du tirage {printing}",
@@ -840,7 +841,7 @@
       "INVALID_BUYOUT": "L'achat immédiat doit être plus élevé que le prix de départ.",
       "INVALID_DURATION": "Durée non proposée.",
       "NOT_OWNED": "Tu n'as plus d'exemplaire disponible de cette carte.",
-      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (héritière ou gravée). Choisis celui que tu mets en vente.",
+      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (carte Prestige ou gravée). Choisis celui que tu mets en vente.",
       "DORMANT": "Cette carte Prestige est dormante : libère-la avec un sceau pour la céder.",
       "TOO_MANY_ACTIVE": "Tu as atteint le nombre maximal de ventes en cours.",
       "NOT_FOUND": "Cette vente n'existe pas.",
@@ -1378,17 +1379,17 @@
       "selectCard": "Recherche une carte, puis sélectionne-la pour la donner ou la retirer.",
       "archivedCard": "Hors catalogue actuel",
       "giveCardHint": "Les exemplaires arrivent directement dans la collection. La carte est aussi marquée comme découverte.",
-      "giveHeritage": "Prestige des exemplaires (héritage)",
-      "giveHeritageHint": "0 = aucun prestige. De 1 à {max} : exemplaires héritiers, avec autant de marques d'héritage. Ils ouvrent leur provenance chez le joueur et un retrait en nombre ne les emporte jamais.",
+      "giveHeritage": "Niveau des exemplaires",
+      "giveHeritageHint": "0 : exemplaires ordinaires. De 1 à {max} : cartes Prestige de ce niveau (gravées si tu choisis une gravure). Leur provenance commence chez le joueur, et un retrait en nombre ne les emporte jamais.",
       "copiesTitle": "Exemplaires du joueur ({count, number})",
-      "copiesHint": "Prestige (de 0 à {max}) et gravure de chaque exemplaire. 0 = aucun prestige : l'exemplaire redevient ordinaire, sauf s'il est gravé. La consécration demande toujours que le joueur ait gardé lui-même la carte à une renaissance.",
+      "copiesHint": "Niveau (de 0 à {max}), gravure et état de chaque exemplaire. Niveau 0 : l'exemplaire redevient ordinaire, sauf s'il est gravé. La consécration compte toujours les passages traversés chez le joueur : changer le niveau n'en ajoute aucun.",
       "copiesEmpty": "Le joueur ne possède aucun exemplaire de cette carte.",
-      "copiesMore": "Seuls les {shown, number} premiers exemplaires sont affichés, héritiers et gravés d'abord.",
-      "copiesFromCollection": "Pour modifier le prestige des exemplaires du joueur, ouvre cette carte depuis sa collection (bouton Gérer).",
+      "copiesMore": "Seuls les {shown, number} premiers exemplaires sont affichés, cartes Prestige et gravées d'abord.",
+      "copiesFromCollection": "Pour modifier le niveau, la gravure ou l'état des exemplaires du joueur, ouvre cette carte depuis sa collection (bouton Gérer).",
       "copyTitle": "Exemplaire obtenu le {date}",
-      "copyHeritage": "Prestige (héritage)",
+      "copyHeritage": "Niveau de l'exemplaire",
       "copyEdition": "Gravée n° {serial} / {size} (tirage {printing})",
-      "copyKept": "{kept, plural, =0 {jamais gardée par le joueur à une renaissance} one {gardée # fois par le joueur à une renaissance} other {gardée # fois par le joueur à une renaissance}}",
+      "copyKept": "{kept, plural, =0 {aucun passage traversé chez le joueur} one {# passage traversé chez le joueur} other {# passages traversés chez le joueur}}",
       "copyStatuses": {
         "COLLECTION": "En collection",
         "AUCTION": "En vente",
@@ -1449,7 +1450,7 @@
         "USER_BOOSTER": "Stock de boosters",
         "USER_BANNERPITY": "Pitié vedette",
         "USER_CARD": "Collection de cartes",
-        "USER_COPYHERITAGE": "Prestige d'un exemplaire",
+        "USER_COPYHERITAGE": "Niveau d'un exemplaire",
         "USER_COPYDELETE": "Suppression d’un exemplaire",
         "USER_COPYENGRAVING": "Gravure d'un exemplaire",
         "USER_COPYTRADESTATE": "État d'une carte Prestige",
@@ -3589,8 +3590,8 @@
       "casinoPreviewTeaser": "Teaser",
       "casinoPreviewOpening": "Ouverture (bande-annonce jointe)",
       "casinoPreviewFlip": "Gros lancer",
-      "prestigeEnabled": "Annonces du prestige (renaissances et gravées)",
-      "prestigeHint": "Chaque renaissance et chaque édition gravée tirée sont relayées dans la minute (DISCORD_PRESTIGE_CHANNEL_ID), sans mention de rôle ; un profil privé est annoncé « Un joueur »."
+      "prestigeEnabled": "Annonces du prestige (passages et gravées)",
+      "prestigeHint": "Chaque passage et chaque édition gravée tirée sont relayés dans la minute (DISCORD_PRESTIGE_CHANNEL_ID), sans mention de rôle ; un profil privé est annoncé « Un joueur »."
     },
     "features": {
       "title": "Fonctionnalités",
@@ -4276,7 +4277,7 @@
         "tsuki": "Tsuki",
         "hoo": "Hōō",
         "hisui": "Hisui (ambassadeur)",
-        "tensei": "Tensei (renaissance)",
+        "tensei": "Tensei (prestige)",
         "hanga": "Hanga (estampe)",
         "hono": "Hono (flamme)",
         "rang-bronze": "Bronze (rang classé)",
@@ -4995,11 +4996,11 @@
     },
     "prestige": {
       "title": "Prestige",
-      "intro": "Fin de partie : un joueur qui possède assez de cartes de chaque rareté peut renaître. Il recycle sa collection contre des Zeni, garde ses héritières et monte d'un prestige. À partir du prestige 1, ses ouvertures peuvent graver des éditions numérotées.",
+      "intro": "Fin de partie : un joueur qui possède assez de cartes de chaque rareté en exemplaire ordinaire peut passer au prestige suivant. À chaque passage, il améliore des cartes (une ordinaire devient carte Prestige, ou une carte Prestige monte d'un niveau), choisit ses cartes Prestige actives et reçoit des sceaux de libération ; ses autres cartes ordinaires partent contre des Zeni. Les cartes Prestige et les gravées sont gardées à vie. À partir du prestige 1, ses ouvertures peuvent graver des éditions numérotées.",
       "statusOn": "Ouvert : les joueurs y ont accès.",
       "statusOff": "Coupé : seule l'équipe voit la page (aperçu), aucun bouton sur les profils.",
       "openPage": "Ouvrir la page",
-      "rebirthSection": "Renaissance",
+      "rebirthSection": "Passage",
       "printingSection": "Éditions gravées",
       "unset": "absente",
       "publishedOf": "sur {count, number} publiées",
@@ -5010,15 +5011,15 @@
       "seal": "Sceau du tirage {printing}",
       "keys": {
         "enabled": "Prestige ouvert aux joueurs",
-        "staffLiveWhenDisabled": "Équipe : renaissance et consécration réelles quand le prestige est coupé",
+        "staffLiveWhenDisabled": "Équipe : passage et consécration réels quand le prestige est coupé",
         "requiredCount": "Seuil d'accès par rareté (nombre de cartes)",
         "upgradeSlots": "Améliorations par passage",
         "activeSlots": "Cartes Prestige actives",
         "releaseSealsPerPass": "Sceaux de libération par passage",
-        "minDaysBetween": "Jours entre deux renaissances",
-        "maxCopies": "Exemplaires au plus pour renaître",
-        "heritageMax": "Héritage maximal",
-        "consecrateMinOwnCycles": "Prestiges gardés soi-même avant consécration",
+        "minDaysBetween": "Jours entre deux passages",
+        "maxCopies": "Exemplaires ordinaires au plus pour un passage",
+        "heritageMax": "Niveau maximum",
+        "consecrateMinOwnCycles": "Passages traversés chez le joueur avant consécration",
         "zeniTiers": "Barème des Zeni",
         "zeniCap": "Plafond des Zeni",
         "printing": {
@@ -5029,23 +5030,23 @@
           "seals": "Sceaux des tirages",
           "recycleMultiplier": "Valeur de recyclage d'une gravée (×)"
         },
-        "riteStyle": "Rite joué après une renaissance",
-        "rebirthBoosterSlug": "Booster offert à chaque renaissance",
-        "rebirthBoosters": "Boosters offerts par renaissance"
+        "riteStyle": "Rite joué après un passage",
+        "rebirthBoosterSlug": "Booster offert à chaque passage",
+        "rebirthBoosters": "Boosters offerts par passage"
       },
       "hints": {
         "enabled": "Coupé : 404 pour les joueurs, aperçu pour l'équipe, aucun bouton « Évoluer ». Les chiffres romains déjà gagnés restent affichés.",
-        "staffLiveWhenDisabled": "Oui (comme jusqu'ici) : ADMIN et DEV renaissent et consacrent pour de vrai même coupé (collection recyclée, Zeni et booster versés, rang global pris). Non : aperçu et récapitulatif seulement, sans bouton ; les essais se font alors sur une base locale.",
+        "staffLiveWhenDisabled": "Oui (comme jusqu'ici) : ADMIN et DEV font de vrais passages et consacrent pour de vrai même coupé (cartes ordinaires recyclées, Zeni et booster versés, rang global pris). Non : aperçu et récapitulatif seulement, sans bouton ; les essais se font alors sur une base locale.",
         "requiredCount": "Nombre de cartes distinctes de la rareté que le joueur doit posséder en exemplaire ordinaire (les cartes Prestige et les gravées ne comptent pas). Au-delà des cartes publiées, il faut toute la rareté. Vide : rareté ignorée ; 0 : ignorée aussi.",
         "upgradeSlots": "À chaque passage : une carte ordinaire devient carte Prestige (niveau 1), ou une carte Prestige ou gravée monte d'un niveau.",
         "activeSlots": "Cartes Prestige que le joueur garde actives (cessibles) au passage ; les autres dorment jusqu'au passage suivant. 0 : toutes dorment.",
         "releaseSealsPerPass": "Donnés à chaque passage. Un sceau rend une carte Prestige dormante cessible pour de bon. 0 : aucun.",
-        "minDaysBetween": "0 : aucune attente entre deux renaissances.",
+        "minDaysBetween": "0 : aucune attente entre deux passages.",
         "maxCopies": "Exemplaires ordinaires seulement : les cartes Prestige et les gravées ne partent pas et ne comptent pas. Au-delà, le joueur doit d'abord recycler ses doublons : le passage se fait en une seule transaction.",
         "heritageMax": "Cinq au plus : la fleur de cerisier n'a que cinq pétales.",
-        "consecrateMinOwnCycles": "Une héritière au plafond ne se consacre qu'après avoir traversé ce nombre de prestiges chez le même joueur.",
+        "consecrateMinOwnCycles": "Une carte au niveau maximum ne se consacre qu'après avoir traversé ce nombre de passages chez le même joueur.",
         "zeniTiers": "La valeur de recyclage des cartes parties est versée par tranches : 100 % jusqu'au premier seuil, puis la part de chaque tranche. Au-delà de la dernière : rien.",
-        "zeniCap": "Zeni au plus pour une renaissance, après le barème.",
+        "zeniCap": "Zeni au plus pour un passage, après le barème.",
         "printingSection": "À partir du prestige minimal, une carte tirée d'un booster ou d'un sachet scellé peut sortir gravée, avec un numéro tiré au hasard dans le tirage en cours. Jamais par un lot, une mission ou l'admin.",
         "printing": {
           "minPrestige": "Les joueurs en dessous n'ouvrent que des exemplaires ordinaires.",
@@ -5055,8 +5056,8 @@
           "recycleMultiplier": "Une gravée recyclée seule, depuis sa ligne d'exemplaire, vaut ce multiple d'un exemplaire ordinaire. Elle ne part jamais au passage."
         },
         "seals": "Deux à quatre kanji par tirage, pris dans la police des sceaux (lib/seal-glyphs.ts) : un autre kanji est refusé.",
-        "riteStyle": "Cinématique : l'écran passe au noir, les cartes recyclées filent en lumière vers le centre, éclat et plaque d'or, puis les box. Encre : pierre à encre, pétales dorés, rouleau du cycle. Essaie les deux depuis le banc « Rites de renaissance » plus haut.",
-        "rebirthBoosterSlug": "Crédité dans la transaction de la renaissance, à ouvrir depuis l'accueil. Un type supprimé ou scellé ne crédite rien (la renaissance passe quand même).",
+        "riteStyle": "Cinématique : l'écran passe au noir, les cartes recyclées filent en lumière vers le centre, éclat et plaque d'or, puis les box. Encre : pierre à encre, pétales dorés, rouleau du cycle. Essaie les deux depuis le banc « Rites du passage » plus haut.",
+        "rebirthBoosterSlug": "Crédité dans la transaction du passage, à ouvrir depuis l'accueil. Un type supprimé ou scellé ne crédite rien (le passage se fait quand même).",
         "rebirthBoosters": "0 : aucun booster offert."
       },
       "balance": {
@@ -5072,8 +5073,8 @@
         "closest": "Les plus proches :"
       },
       "rebirths": {
-        "title": "Dernières renaissances",
-        "empty": "Aucune renaissance pour l'instant.",
+        "title": "Derniers passages",
+        "empty": "Aucun passage pour l'instant.",
         "row": "prestige {number} · {cards, number} cartes · {zeni, number} Zeni"
       },
       "printings": {
@@ -5099,8 +5100,8 @@
       },
       "user": {
         "title": "Prestige",
-        "none": "Pas encore de renaissance.",
-        "level": "Prestige {roman} ({level}) · dernière renaissance le {date}",
+        "none": "Pas encore de passage.",
+        "level": "Prestige {roman} ({level}) · dernier passage le {date}",
         "cycle": "Cycle {number}",
         "cycleRow": "rang {rank} · {cards, number} cartes · {zeni, number} Zeni",
         "cycleBoosters": "{count, plural, one {# booster offert} other {# boosters offerts}} ({slug})",
@@ -5109,26 +5110,26 @@
         "special": "{count, plural, one {# exemplaire spécial} other {# exemplaires spéciaux}}",
         "edition": "tirage {printing} · n° {serial} / {size}",
         "editionShort": "tirage {printing} · n° {serial}",
-        "heritage": "héritage {level} · gardée {kept} fois par le joueur",
+        "heritage": "niveau {level} · {kept, plural, =0 {aucun passage traversé chez le joueur} one {# passage traversé chez le joueur} other {# passages traversés chez le joueur}}",
         "edit": "Modifier le prestige",
         "consecrated": "{count, plural, one {# carte consacrée} other {# cartes consacrées}}"
       },
-      "riteSection": "Rite et récompense de la renaissance",
+      "riteSection": "Rite et récompense du passage",
       "riteStyles": {
         "CINEMATIC": "Cinématique de lumière",
         "INK": "Rite d'encre"
       },
       "ritePreview": {
-        "title": "Rites de renaissance",
+        "title": "Rites du passage",
         "intro": "Joue la cinématique ou le rite d'encre avec un résultat factice : de vraies cartes pour les cartes améliorées, le booster du réglage. Rien n'est écrit en base.",
-        "current": "Joué aujourd'hui après une vraie renaissance : {style}. Le choix se fait dans « Rite et récompense de la renaissance », plus bas.",
+        "current": "Joué aujourd'hui après un vrai passage : {style}. Le choix se fait dans « Rite et récompense du passage », plus bas.",
         "prestige": "Prestige atteint",
         "zeni": "Zeni du recyclage",
         "upgrades": "Cartes améliorées",
         "seals": "Sceaux de libération",
         "printings": "Gravées débloquées",
         "booster": "Booster offert ({name})",
-        "noBooster": "Le booster du réglage est introuvable ou scellé : aucune renaissance n'en crédite.",
+        "noBooster": "Le booster du réglage est introuvable ou scellé : aucun passage n'en crédite.",
         "playCinematic": "Tester la cinématique",
         "playInk": "Tester le rite d'encre",
         "hint": "Appuie n'importe où pendant le rite pour le passer ; « Fermer » revient ici. Les sons suivent le réglage du son de l'ouverture."
@@ -5633,11 +5634,11 @@
       "firstObtained": "Première obtention : {date}",
       "specialTitle": "{count, plural, one {Exemplaire spécial} other {# exemplaires spéciaux}}",
       "edition": "Édition n° {serial}",
-      "heritage": "Héritage {level}",
+      "heritage": "Niveau {level}",
       "specialBusy": "En jeu ailleurs (vente, combat, expédition ou casino)",
       "recycleCopy": "Recycler cet exemplaire",
       "recycleCopyEngraved": "Cet exemplaire gravé disparaît pour toujours : son numéro ne ressortira jamais.",
-      "recycleCopyHeir": "Cette héritière disparaît pour toujours, avec son héritage.",
+      "recycleCopyHeir": "Cette carte Prestige disparaît pour toujours, avec son niveau.",
       "recycleTitle": "Recycler les doublons",
       "unitValue": "{zeni, number} Zeni par doublon.",
       "noDuplicates": "Aucun doublon à recycler.",
@@ -5672,7 +5673,7 @@
         "title": "Provenance",
         "via": {
           "DRAW": "tirée d'un booster",
-          "REBIRTH": "gardée à une renaissance",
+          "REBIRTH": "devenue carte Prestige à un passage",
           "AUCTION": "achetée aux enchères",
           "LISTING": "échangée par annonce",
           "TRADE": "échangée entre amis",
@@ -5680,7 +5681,7 @@
           "CASINO": "gagnée au casino"
         }
       },
-      "consecrateLater": "Au plafond de l'héritage : garde-la encore un prestige toi-même pour pouvoir la consacrer.",
+      "consecrateLater": "{count, plural, one {Niveau maximum : tu pourras la consacrer après ton prochain passage.} other {Niveau maximum : tu pourras la consacrer dans # passages.}}",
       "showcaseLocked": "Indisponible pour le moment"
     },
     "views": {
@@ -5710,19 +5711,19 @@
     "copyPicker": {
       "title": "Exemplaire qui part",
       "ordinary": "{count, plural, one {L'exemplaire ordinaire} other {Un exemplaire ordinaire (# en collection)}}",
-      "heir": "Héritière, héritage {level}",
+      "heir": "Carte Prestige, niveau {level}",
       "engraved": "Gravée, édition n° {serial}",
-      "heirToo": "héritage {level}",
-      "warning": "C'est une pièce spéciale : elle part avec son héritage et son numéro.",
+      "heirToo": "niveau {level}",
+      "warning": "C'est une pièce spéciale : elle part avec son niveau et son numéro.",
       "choose": "Tu n'as que des exemplaires spéciaux de cette carte : choisis celui qui part.",
       "engravedOf": "Gravée, {seal} n° {serial} / {size}",
       "arrivesDormant": "Une carte Prestige arrive dormante chez son nouveau propriétaire.",
       "onlyDormant": "Tu n'as que des cartes Prestige dormantes de cette carte : libère-en une avec un sceau de libération pour la céder."
     },
-    "heirLabel": "Compte une héritière, héritage {level}",
+    "heirLabel": "Compte un exemplaire de niveau {level}",
     "engravedLabel": "Compte une édition gravée",
     "engravedOnly": "Gravées",
-    "heirsOnly": "Héritières",
+    "heirsOnly": "Cartes Prestige",
     "dormantOnly": "Dormantes"
   },
   "showcase": {
@@ -6966,7 +6967,7 @@
       "SENT_LIMIT": "Tu as déjà offert {perDaySent} cadeaux à {name} aujourd'hui. Reviens demain !",
       "RECEIVED_LIMIT": "{name} a déjà reçu assez de cadeaux aujourd'hui.",
       "NOT_OWNED": "Tu n'as plus cette carte dans ta collection.",
-      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (héritière ou gravée). Choisis celui que tu offres.",
+      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (carte Prestige ou gravée). Choisis celui que tu offres.",
       "DORMANT": "Cette carte Prestige est dormante : libère-la avec un sceau pour la céder.",
       "RARITY": "Cette rareté ne peut pas être offerte.",
       "REFEREE_LOCKED": "Tu viens d'arriver par parrainage : pendant tes premiers jours, tu ne peux rien offrir.",
@@ -7340,7 +7341,7 @@
         "EXPEDITION": "Expédition",
         "ORDER_HOLD": "Avis de recherche (Zeni bloqués)",
         "ORDER_REFUND": "Avis de recherche remboursé",
-        "REBIRTH": "Renaissance (prestige)",
+        "REBIRTH": "Passage de prestige",
         "KYARA_IMPORT": "Import Kyara (cartes converties)",
         "REFERRAL_CLAWBACK": "Reprise du parrainage (triche)",
         "ENNICHI": "Ennichi (fête du parrainage)",
@@ -7455,7 +7456,7 @@
     "metaDescription": "Les {count} joueurs qui possèdent le plus de cartes uniques sur Kiraku.",
     "intro": "Les {count} joueurs aux profils publics qui possèdent le plus de cartes uniques. À égalité, le plus de Mythiques passe devant. Mis à jour toutes les 5 minutes.",
     "empty": "Personne n’est encore classé.",
-    "introPrestige": "Les {count} joueurs aux profils publics, classés par prestige d'abord : chaque renaissance passe devant toutes les collections. À prestige égal, le plus de cartes uniques, puis de Mythiques. Mis à jour toutes les 5 minutes."
+    "introPrestige": "Les {count} joueurs aux profils publics, classés par prestige d'abord : un prestige de plus passe devant n'importe quelle collection. À prestige égal, le plus de cartes uniques, puis de Mythiques. Mis à jour toutes les 5 minutes."
   },
   "battle": {
     "title": "Combat",
@@ -8417,7 +8418,7 @@
       "NOT_FOUND": "Table introuvable.",
       "NO_USER": "Joueur introuvable.",
       "CARD_GONE": "Cette carte n'est plus disponible dans ta collection.",
-      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (héritière ou gravée). Choisis celui que tu mises.",
+      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (carte Prestige ou gravée). Choisis celui que tu mises.",
       "DORMANT": "Cette carte Prestige est dormante : libère-la avec un sceau pour la céder.",
       "NO_SESSION": "Ta session a expiré : recharge la page.",
       "INVALID": "Demande invalide.",
@@ -8629,7 +8630,7 @@
       "CLOSED": "Cet échange n'est plus ouvert.",
       "NOT_OFFERED": "Cette carte ne fait pas partie de l'offre.",
       "CARD_GONE": "Une des cartes n'est plus disponible : l'échange est annulé.",
-      "CHOOSE_COPY": "Il ne reste que des exemplaires spéciaux de cette carte (héritière ou gravée). Choisis celui qui part.",
+      "CHOOSE_COPY": "Il ne reste que des exemplaires spéciaux de cette carte (carte Prestige ou gravée). Choisis celui qui part.",
       "DORMANT": "Cette carte Prestige est dormante : libère-la avec un sceau pour la céder.",
       "TOO_NEW": "Ton compte est trop récent pour échanger : reviens dans quelques heures."
     },
@@ -8810,7 +8811,7 @@
       "TOO_NEW": "Ton compte est trop récent pour échanger au Marché.",
       "NO_USER": "Ce joueur n'est plus disponible.",
       "CARD_GONE": "La carte de l'annonce n'est plus disponible.",
-      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (héritière ou gravée). Choisis celui que tu proposes.",
+      "CHOOSE_COPY": "Tu n'as que des exemplaires spéciaux de cette carte (carte Prestige ou gravée). Choisis celui que tu proposes.",
       "DORMANT": "Cette carte Prestige est dormante : libère-la avec un sceau pour la céder.",
       "OFFER_GONE": "La carte proposée n'est plus disponible.",
       "WANT_GONE": "Une des cartes demandées n'existe plus.",
@@ -9920,9 +9921,9 @@
     },
     "profile": {
       "evolve": "Évoluer",
-      "evolveReady": "Seuils de la renaissance atteints",
+      "evolveReady": "Seuils du passage atteints",
       "level": "Prestige {level}",
-      "rank": "{rank, select, 1 {1re} other {{rank}ᵉ}} renaissance de Kiraku"
+      "rank": "{rank, select, 1 {1er} other {{rank}ᵉ}} passage de prestige sur Kiraku"
     },
     "emakis": {
       "title": "Rouleaux des cycles",
@@ -9944,10 +9945,10 @@
     },
     "consecrate": {
       "open": "Consacrer",
-      "title": "Consacrer cette héritière",
-      "intro": "Elle a traversé tous les prestiges : tu peux la consacrer au sanctuaire de ton profil.",
+      "title": "Consacrer cette carte",
+      "intro": "Elle a atteint le niveau maximum : tu peux la consacrer au sanctuaire de ton profil.",
       "forever": "C'est définitif : elle quitte ta collection et ne pourra plus être vendue, offerte, misée ni recyclée.",
-      "sanctuary": "Elle reste exposée pour toujours, avec son parcours : les cycles traversés et ses propriétaires successifs.",
+      "sanctuary": "Elle reste exposée pour toujours, avec son parcours : les passages traversés et ses propriétaires successifs.",
       "noZeni": "Aucun Zeni n'est versé.",
       "hold": "Maintiens pour consacrer",
       "holdConfirm": "Appuie encore pour consacrer",
@@ -10615,7 +10616,7 @@
       },
       "heritage-max": {
         "name": "Lignée",
-        "desc": "Posséder une héritière au plafond (héritage {count, number})"
+        "desc": "Posséder une carte de niveau {count, number}"
       },
       "consecrated-1": {
         "name": "Consécration",

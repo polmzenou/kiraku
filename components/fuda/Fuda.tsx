@@ -365,7 +365,8 @@ export function Fuda({
       {copy && copy.heritage > 0 && (
         <>
           <HeritageMon level={copy.heritage} />
-          <span className="sr-only">{t("heritage", { level: copy.heritage })}</span>
+          {/* Une gravée qui a un niveau reste une gravée : elle n'est pas lue « carte Prestige » */}
+          <span className="sr-only">{t(engraved ? "level" : "heritage", { level: copy.heritage })}</span>
         </>
       )}
       {engraved && (
