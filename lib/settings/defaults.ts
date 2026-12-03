@@ -642,7 +642,11 @@ export const SETTING_SCHEMAS = {
   // Prestige coupé : l'équipe (ADMIN, DEV) renaît et consacre pour de vrai (oui) ou ne voit que l'aperçu (non)
   "prestige.staffLiveWhenDisabled": z.boolean(),
   "prestige.requiredCount": prestigeCount,
-  "prestige.keepSlots": z.number().int().min(1).max(100),
+  // Passage : améliorations (une ordinaire devient carte Prestige, une Prestige ou une gravée monte d'un niveau),
+  // cartes Prestige actives au plus (les autres dorment), sceaux de libération donnés à chaque passage
+  "prestige.upgradeSlots": z.number().int().min(1).max(100),
+  "prestige.activeSlots": z.number().int().min(0).max(100),
+  "prestige.releaseSealsPerPass": z.number().int().min(0).max(20),
   "prestige.minDaysBetween": z.number().int().min(0).max(365),
   "prestige.maxCopies": z.number().int().min(1_000).max(1_000_000),
   "prestige.heritageMax": z.number().int().min(1).max(5),
@@ -1153,7 +1157,9 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   // La migration 20261130120000_prestige_seuil_en_cartes a converti le réglage de la prod au déploiement.
   // Éditions des fêtes à 0 : elles ne s'obtiennent que le temps d'un événement
   "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, XR: 10 },
-  "prestige.keepSlots": 20,
+  "prestige.upgradeSlots": 20, // remplace prestige.keepSlots (copié par la migration 20261203120000_prestige_dormantes)
+  "prestige.activeSlots": 20,
+  "prestige.releaseSealsPerPass": 2,
   "prestige.minDaysBetween": 0,
   "prestige.maxCopies": 100_000, // au-delà, le joueur recycle d'abord ses doublons
   "prestige.heritageMax": 5,

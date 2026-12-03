@@ -31,7 +31,9 @@ describe.skipIf(!url)("renaissance (base réelle)", () => {
       enabled: true,
       // Seule la rareté du test compte (les autres sont absentes du réglage) : plafonné aux publiées, il faut toutes ses cartes
       requiredCount: { [rarity]: 100_000 },
-      keepSlots: 2,
+      upgradeSlots: 2,
+      activeSlots: 2,
+      releaseSealsPerPass: 2,
       minDaysBetween: 0,
       maxCopies: 1_000,
       heritageMax: 5,

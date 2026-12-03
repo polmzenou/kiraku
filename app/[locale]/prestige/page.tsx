@@ -60,7 +60,7 @@ export default async function PrestigePage() {
   if (user.isGuest) {
     return (
       <PageShell>
-        <PrestigeHero prestige={0} slots={ctx.rules.keepSlots} username={user.username} image={user.image} decor={user.decor} />
+        <PrestigeHero prestige={0} slots={ctx.rules.upgradeSlots} username={user.username} image={user.image} decor={user.decor} />
         <section className="flex flex-col items-center gap-3 lacquer rounded-card p-5 text-center">
           <h2 className="font-title text-lg font-extrabold">{t("guest.title")}</h2>
           <p className="max-w-prose text-sm text-text-muted">{t("guest.body")}</p>
@@ -82,7 +82,7 @@ export default async function PrestigePage() {
   return (
     <PageShell>
       {!ctx.rules.enabled && <p className="lacquer rounded-card border-ai/50 p-3 text-sm text-ai">{t("preview")}</p>}
-      <PrestigeHero prestige={overview.prestige} slots={ctx.rules.keepSlots} username={user.username} image={user.image} decor={user.decor} />
+      <PrestigeHero prestige={overview.prestige} slots={ctx.rules.upgradeSlots} username={user.username} image={user.image} decor={user.decor} />
       <PrestigeAccess eligibility={overview.eligibility} blockers={overview.blockers} rarities={rarities} />
       {overview.nextAt && (
         <p className="lacquer rounded-card p-3 text-sm">{t("access.tooSoon", { date: format.dateTime(overview.nextAt, { dateStyle: "long", timeStyle: "short" }) })}</p>
@@ -124,7 +124,7 @@ export default async function PrestigePage() {
       <RebirthFlow
         reason={reason}
         prestige={overview.prestige}
-        slots={ctx.rules.keepSlots}
+        slots={ctx.rules.upgradeSlots}
         special={special}
         rarities={rarities}
         player={{ username: user.username, image: user.image, frame: user.decor.frame, agreement: user.titleAgreement }}

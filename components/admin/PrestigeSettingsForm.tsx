@@ -11,7 +11,9 @@ import { NumberField, OptionalNumberField, SelectField, Toggle } from "./fields"
 import { SettingsSaveBar, useSettingsDraft } from "./SettingsSaveBar";
 
 type NumberKey =
-  | "prestige.keepSlots"
+  | "prestige.upgradeSlots"
+  | "prestige.activeSlots"
+  | "prestige.releaseSealsPerPass"
   | "prestige.minDaysBetween"
   | "prestige.maxCopies"
   | "prestige.heritageMax"
@@ -23,7 +25,9 @@ type NumberKey =
   | "prestige.rebirthBoosters";
 
 const LIMITS: Record<NumberKey, [number, number]> = {
-  "prestige.keepSlots": [1, 100],
+  "prestige.upgradeSlots": [1, 100],
+  "prestige.activeSlots": [0, 100],
+  "prestige.releaseSealsPerPass": [0, 20],
   "prestige.minDaysBetween": [0, 365],
   "prestige.maxCopies": [1_000, 1_000_000],
   "prestige.heritageMax": [1, 5],
@@ -46,9 +50,9 @@ type Short<K> = K extends `prestige.${infer S}` ? S : never;
 const short = <K extends keyof PrestigeSettings>(key: K) => key.slice("prestige.".length) as Short<K>;
 
 /**
- * Réglages du prestige : interrupteur, accès par rareté, héritières, délai et garde de taille, héritage et
- * consécration, rite joué et boosters offerts, barème dégressif des Zeni, éditions gravées (chance et taille par
- * rareté, tirage en cours, sceaux).
+ * Réglages du prestige : interrupteur, accès par rareté, améliorations, actives et sceaux du passage, délai et garde
+ * de taille, niveau et consécration, rite joué et boosters offerts, barème dégressif des Zeni, éditions gravées
+ * (chance et taille par rareté, tirage en cours, sceaux).
  */
 export function PrestigeSettingsForm({
   initial,
@@ -127,7 +131,9 @@ export function PrestigeSettingsForm({
         />
         <p className="-mt-2 text-xs text-text-muted">{t("hints.staffLiveWhenDisabled")}</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          {num("prestige.keepSlots")}
+          {num("prestige.upgradeSlots")}
+          {num("prestige.activeSlots")}
+          {num("prestige.releaseSealsPerPass")}
           {num("prestige.minDaysBetween")}
           {num("prestige.maxCopies")}
           {num("prestige.heritageMax")}

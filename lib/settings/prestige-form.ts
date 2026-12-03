@@ -2,14 +2,16 @@ import { SEAL_GLYPHS } from "../seal-glyphs";
 import type { SettingKey } from "./defaults";
 import { settingsSchemaFor, type SettingsOf } from "./form";
 
-// Réglages de /admin/prestige : interrupteur (aussi sur /admin/fonctionnalites), accès par rareté, héritières,
-// délai, garde de taille, héritage et consécration, barème des Zeni, éditions gravées.
+// Réglages de /admin/prestige : interrupteur (aussi sur /admin/fonctionnalites), accès par rareté, améliorations,
+// actives et sceaux du passage, délai, garde de taille, niveau et consécration, barème des Zeni, éditions gravées.
 
 export const PRESTIGE_SETTING_KEYS = [
   "prestige.enabled",
   "prestige.staffLiveWhenDisabled",
   "prestige.requiredCount",
-  "prestige.keepSlots",
+  "prestige.upgradeSlots",
+  "prestige.activeSlots",
+  "prestige.releaseSealsPerPass",
   "prestige.minDaysBetween",
   "prestige.maxCopies",
   "prestige.heritageMax",

@@ -258,7 +258,7 @@ export type RebirthPreview = {
 /** Récapitulatif d'une renaissance, sans rien écrire : ce qui part, les Zeni, les gravées et héritières à confirmer. */
 export async function previewRebirthWith(db: PrismaClient, userId: string, keep: KeepRequest, ctx: RebirthCtx): Promise<RebirthPreview> {
   return db.$transaction(async (tx) => {
-    const keepIds = await resolveKeep(tx, userId, keep, ctx.rules.keepSlots);
+    const keepIds = await resolveKeep(tx, userId, keep, ctx.rules.upgradeSlots);
     const [departed, engraved, heirs] = await Promise.all([
       tx.$queryRaw<Departed[]>`
         SELECT c."rarityKey" AS rarity, (uc.printing IS NOT NULL) AS engraved, count(*)::int AS count
@@ -331,7 +331,7 @@ export async function rebirthWith(db: PrismaClient, input: RebirthInput, ctx: Re
     if ((await ordinaryCopiesWith(tx, userId)) > ctx.rules.maxCopies) throw new RebirthError("TOO_MANY");
     if (!(await eligibilityWith(tx, userId, ctx)).eligible) throw new RebirthError("NOT_ELIGIBLE");
 
-    const keepIds = await resolveKeep(tx, userId, input.keep, ctx.rules.keepSlots);
+    const keepIds = await resolveKeep(tx, userId, input.keep, ctx.rules.upgradeSlots);
     // Les gravées qui partent sont celles que le joueur a confirmées, ni plus ni moins
     const engraved = await engravedLeaving(tx, userId, keepIds);
     if (!sameSet(engraved.map((e) => e.id), input.sacrificedEngraved)) throw new RebirthError("STALE");
