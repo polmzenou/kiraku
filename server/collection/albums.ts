@@ -19,9 +19,21 @@ type AlbumRow = {
 };
 
 /**
+ * Cartes d'un joueur qui comptent dans ses albums : celles qu'il possède, plus celles qu'il possédait lors d'un passage
+ * (`Discovery.albumAt`, posé par le passage). Une carte possédée au moment d'un passage reste dans son album pour de
+ * bon, même recyclée. Ensemble sans doublon (UNION), à placer dans un `WITH`.
+ */
+export function albumOwnedSql(userId: string): Prisma.Sql {
+  return Prisma.sql`
+    SELECT "cardId" FROM "UserCard" WHERE "ownerId" = ${userId}
+    UNION
+    SELECT "cardId" FROM "Discovery" WHERE "userId" = ${userId} AND "albumAt" IS NOT NULL`;
+}
+
+/**
  * Albums de la collection : une ligne par série du catalogue (cartes classées), avec le total et
- * les cartes distinctes possédées par rareté. Couverture : la meilleure carte possédée, sinon la
- * plus populaire de la série.
+ * les cartes distinctes de l'album par rareté (albumOwnedSql). Couverture : la meilleure carte réellement
+ * possédée, sinon la meilleure carte de l'album (gardée d'un passage), sinon la plus populaire de la série.
  */
 export async function getAlbumPage(ownerId: string, params: AlbumParams, offset: number, locale: string): Promise<AlbumPage> {
   const search = params.q
@@ -37,14 +49,18 @@ export async function getAlbumPage(ownerId: string, params: AlbumParams, offset:
         : Prisma.sql`ORDER BY COUNT(o."cardId") DESC, COUNT(*) DESC, ${title} ASC`;
 
   const rows = await prisma.$queryRaw<AlbumRow[]>`
-    WITH owned AS (SELECT DISTINCT "cardId" FROM "UserCard" WHERE "ownerId" = ${ownerId})
+    WITH owned AS (${albumOwnedSql(ownerId)}),
+    -- Cartes réellement possédées : la couverture en vient d'abord
+    held AS (SELECT DISTINCT "cardId" FROM "UserCard" WHERE "ownerId" = ${ownerId})
     SELECT s.id, s."titleRomaji", s."titleEnglish", s."universeId",
       COALESCE(
+        (array_agg(c."imageUrl" ORDER BY rd."sortOrder" DESC, c.rank ASC, c.id) FILTER (WHERE h."cardId" IS NOT NULL))[1],
         (array_agg(c."imageUrl" ORDER BY rd."sortOrder" DESC, c.rank ASC, c.id) FILTER (WHERE o."cardId" IS NOT NULL))[1],
         (array_agg(c."imageUrl" ORDER BY c.rank ASC, c.id))[1]
       ) AS cover,
-      -- Même carte que la couverture (même tri, départagé par l'id) : illustration floutée en mode spoiler
+      -- Même carte que la couverture (mêmes tris, départagés par l'id) : illustration floutée en mode spoiler
       COALESCE(
+        (array_agg(c.spoiler ORDER BY rd."sortOrder" DESC, c.rank ASC, c.id) FILTER (WHERE h."cardId" IS NOT NULL))[1],
         (array_agg(c.spoiler ORDER BY rd."sortOrder" DESC, c.rank ASC, c.id) FILTER (WHERE o."cardId" IS NOT NULL))[1],
         (array_agg(c.spoiler ORDER BY c.rank ASC, c.id))[1]
       ) AS "coverSpoiler",
@@ -62,6 +78,7 @@ export async function getAlbumPage(ownerId: string, params: AlbumParams, offset:
     JOIN "Series" s ON s.id = c."seriesId"
     JOIN "RarityDefinition" rd ON rd.key = c."rarityKey"
     LEFT JOIN owned o ON o."cardId" = c.id
+    LEFT JOIN held h ON h."cardId" = c.id
     WHERE c.status = 'PUBLISHED' ${search}
     GROUP BY s.id
     ${started}
