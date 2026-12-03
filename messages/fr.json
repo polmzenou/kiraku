@@ -1126,7 +1126,7 @@
       "announce": "En ce moment, il y a {count, plural, one {un <strong>booster spécial</strong>} other {des <strong>boosters spéciaux</strong>}} !",
       "open": "Voir le booster"
     },
-    "duplicateNote": "{rarities} : une carte déjà dans ta collection n'a plus qu'une chance sur {divisor, number} de retomber{blockAt, plural, =0 {.} one {, et plus aucune dès # exemplaire.} other {, et plus aucune à partir de # exemplaires.}}"
+    "duplicateNote": "{rarities} : une carte déjà dans ta collection n'a plus qu'une chance sur {divisor, number} de retomber{blockAt, plural, =0 {.} one {, et plus aucune dès # exemplaire.} other {, et plus aucune à partir de # exemplaires.}} Les cartes Prestige et les gravées ne comptent pas."
   },
   "opening": {
     "title": "Ouvrir · {name}",
@@ -1898,7 +1898,7 @@
       "incenseSection": "Encens",
       "incenseFactor": "×{factor, number}",
       "duplicateSection": "Doublons des grandes raretés",
-      "duplicateHint": "Une carte de ces raretés déjà dans la collection du joueur n'a plus qu'une chance sur N de retomber ; à partir du nombre d'exemplaires choisi, plus aucune. Quand toutes les cartes de la rareté tirée sont bloquées, l'emplacement donne une rareté en dessous. S'applique aux boosters (vedettes et pitiés comprises), aux sachets Divin et Apocalyptique et aux cartes au hasard des lots."
+      "duplicateHint": "Une carte de ces raretés que le joueur a déjà en exemplaire ordinaire n'a plus qu'une chance sur N de retomber ; à partir du nombre d'exemplaires ordinaires choisi, plus aucune. Les cartes Prestige et les gravées ne comptent pas : une carte que le joueur n'a qu'en carte Prestige ou en gravée retombe normalement. Quand toutes les cartes de la rareté tirée sont bloquées, l'emplacement donne une rareté en dessous. S'applique aux boosters (vedettes et pitiés comprises), aux sachets Divin et Apocalyptique et aux cartes au hasard des lots."
     },
     "guaranteed": {
       "title": "Boosters garantis",
@@ -5007,10 +5007,10 @@
       "hints": {
         "enabled": "Coupé : 404 pour les joueurs, aperçu pour l'équipe, aucun bouton « Évoluer ». Les chiffres romains déjà gagnés restent affichés.",
         "staffLiveWhenDisabled": "Oui (comme jusqu'ici) : ADMIN et DEV renaissent et consacrent pour de vrai même coupé (collection recyclée, Zeni et booster versés, rang global pris). Non : aperçu et récapitulatif seulement, sans bouton ; les essais se font alors sur une base locale.",
-        "requiredCount": "Nombre de cartes distinctes de la rareté que le joueur doit posséder. Au-delà des cartes publiées, il faut toute la rareté. Vide : rareté ignorée ; 0 : ignorée aussi.",
+        "requiredCount": "Nombre de cartes distinctes de la rareté que le joueur doit posséder en exemplaire ordinaire (les cartes Prestige et les gravées ne comptent pas). Au-delà des cartes publiées, il faut toute la rareté. Vide : rareté ignorée ; 0 : ignorée aussi.",
         "keepSlots": "Exemplaires que le joueur garde à la renaissance ; chacun monte d'un niveau d'héritage.",
         "minDaysBetween": "0 : aucune attente entre deux renaissances.",
-        "maxCopies": "Au-delà, le joueur doit d'abord recycler ses doublons : la renaissance se fait en une seule transaction.",
+        "maxCopies": "Exemplaires ordinaires seulement : les cartes Prestige et les gravées ne partent pas et ne comptent pas. Au-delà, le joueur doit d'abord recycler ses doublons : le passage se fait en une seule transaction.",
         "heritageMax": "Cinq au plus : la fleur de cerisier n'a que cinq pétales.",
         "consecrateMinOwnCycles": "Une héritière au plafond ne se consacre qu'après avoir traversé ce nombre de prestiges chez le même joueur.",
         "zeniTiers": "La valeur de recyclage des cartes parties est versée par tranches : 100 % jusqu'au premier seuil, puis la part de chaque tranche. Au-delà de la dernière : rien.",
@@ -9657,7 +9657,7 @@
     },
     "access": {
       "title": "Comment y accéder",
-      "intro": "Possède assez de cartes de chaque rareté. Le trait marque le seuil.",
+      "intro": "Possède assez de cartes de chaque rareté en exemplaire ordinaire : les cartes Prestige et les gravées ne comptent pas. Le trait marque le seuil.",
       "met": "✓",
       "missing": "−{count}",
       "blockersTitle": "Avant de renaître",
@@ -9672,7 +9672,7 @@
         "TRADES": "{count, plural, one {Tu as # proposition d'échange en attente.} other {Tu as # propositions d'échange en attente.}}"
       },
       "tooSoon": "Prochaine renaissance possible le {date}.",
-      "tooMany": "Ta collection compte {count, number} exemplaires : recycle d'abord tes doublons (au plus {max, number}).",
+      "tooMany": "Tu as {count, number} exemplaires ordinaires : recycle d'abord tes doublons (au plus {max, number}).",
       "reached": "atteint",
       "toGo": "manque {count, number}",
       "gaugeLabel": "{name} : {owned, number} sur {required, number}"
