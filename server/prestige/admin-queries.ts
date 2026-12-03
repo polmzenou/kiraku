@@ -114,18 +114,23 @@ export async function printingOverview(): Promise<PrintingOverview[]> {
   return counters.map((c) => ({ ...c, alive: aliveOf.get(c.printing) ?? 0 }));
 }
 
-/** Fiche joueur de l'admin : prestige, cycles, exemplaires spéciaux (héritières et gravées), sanctuaire. */
+/**
+ * Fiche joueur de l'admin : prestige, sceaux, cycles, exemplaires spéciaux (cartes Prestige et gravées) avec leur état,
+ * nombre de cartes Prestige par état (toutes, pas seulement les 200 listées), sanctuaire.
+ */
 export async function adminUserPrestige(userId: string) {
-  const [user, cycles, special, consecrated] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { prestige: true, prestigedAt: true } }),
-    prisma.prestigeCycle.findMany({ where: { userId }, orderBy: { number: "desc" }, select: { number: true, globalRank: true, zeni: true, uniqueCards: true, boosters: true, createdAt: true } }),
+  const [user, cycles, special, states, consecrated] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { prestige: true, prestigedAt: true, releaseSeals: true } }),
+    prisma.prestigeCycle.findMany({ where: { userId }, orderBy: { number: "desc" }, select: { number: true, globalRank: true, zeni: true, uniqueCards: true, boosters: true, seals: true, createdAt: true } }),
     prisma.userCard.findMany({
       where: { ownerId: userId, ...SPECIAL_COPY },
       orderBy: [{ heritage: "desc" }, { obtainedAt: "asc" }],
       take: 200,
-      select: { id: true, cardId: true, status: true, heritage: true, keptByOwner: true, printing: true, serial: true, edition: { select: { size: true } }, card: { select: { name: true, rarity: true } } },
+      select: { id: true, cardId: true, status: true, heritage: true, keptByOwner: true, printing: true, serial: true, tradeState: true, edition: { select: { size: true } }, card: { select: { name: true, rarity: true } } },
     }),
+    prisma.userCard.groupBy({ by: ["tradeState"], where: { ownerId: userId, tradeState: { not: "FREE" } }, _count: { _all: true } }),
     prisma.consecratedCard.findMany({ where: { userId }, orderBy: { consecratedAt: "asc" }, select: { id: true, heritage: true, printing: true, serial: true, consecratedAt: true, card: { select: { name: true } } } }),
   ]);
-  return user ? { ...user, cycles, special, consecrated } : null;
+  const count = (state: "ACTIVE" | "DORMANT" | "RELEASED") => states.find((s) => s.tradeState === state)?._count._all ?? 0;
+  return user ? { ...user, cycles, special, consecrated, states: { active: count("ACTIVE"), dormant: count("DORMANT"), released: count("RELEASED") } } : null;
 }

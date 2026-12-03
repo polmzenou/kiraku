@@ -3,11 +3,15 @@ import { Link } from "@/i18n/navigation";
 import { readCycleBoosters } from "@/lib/prestige/journey";
 import { toRoman } from "@/lib/prestige/roman";
 import { adminUserPrestige } from "@/server/prestige/admin-queries";
+import { CopyStateLabel } from "../prestige/CopyStateLabel";
 
-/** Fiche joueur de l'admin : prestige, cycles, héritières et gravées possédées, cartes consacrées. Lecture seule. */
+/**
+ * Fiche joueur de l'admin : prestige, sceaux de libération, cartes Prestige par état, cycles, cartes Prestige et
+ * gravées possédées (avec leur état), cartes consacrées. Lecture seule : l'état et les sceaux se modifient plus haut.
+ */
 export async function AdminUserPrestige({ userId }: { userId: string }) {
   const data = await adminUserPrestige(userId);
-  if (!data || (data.prestige === 0 && data.special.length === 0 && data.consecrated.length === 0)) return null;
+  if (!data || (data.prestige === 0 && data.releaseSeals === 0 && data.special.length === 0 && data.consecrated.length === 0)) return null;
   const [t, format] = await Promise.all([getTranslations("admin.prestige.user"), getFormatter()]);
   return (
     <section className="flex flex-col gap-3 lacquer rounded-card p-4">
@@ -20,6 +24,7 @@ export async function AdminUserPrestige({ userId }: { userId: string }) {
           ? t("level", { roman: toRoman(data.prestige), level: data.prestige, date: data.prestigedAt ? format.dateTime(data.prestigedAt, { dateStyle: "medium" }) : "—" })
           : t("none")}
       </p>
+      <p className="text-sm">{t("states", { ...data.states, seals: data.releaseSeals })}</p>
       {data.cycles.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
           {data.cycles.map((c) => {
@@ -29,6 +34,7 @@ export async function AdminUserPrestige({ userId }: { userId: string }) {
               <li key={c.number} className="flex flex-wrap gap-x-3 border-t border-border py-1.5">
                 <b>{t("cycle", { number: c.number })}</b>
                 <span className="text-text-muted">{t("cycleRow", { rank: c.globalRank, cards: c.uniqueCards, zeni: c.zeni })}</span>
+                {c.seals > 0 && <span className="text-text-muted">{t("cycleSeals", { count: c.seals })}</span>}
                 {boosters && <span className="text-kin">{t("cycleBoosters", { count: boosters.count, slug: boosters.slug })}</span>}
                 <span className="text-text-muted">{format.dateTime(c.createdAt, { dateStyle: "medium" })}</span>
               </li>
@@ -43,6 +49,7 @@ export async function AdminUserPrestige({ userId }: { userId: string }) {
             {data.special.map((c) => (
               <li key={c.id} className="flex flex-wrap gap-x-3 border-t border-border py-1.5">
                 <span className="font-bold">{c.card.name}</span>
+                <CopyStateLabel copy={c} />
                 {c.printing !== null && <span className="text-shu">{t("edition", { printing: c.printing, serial: c.serial ?? 0, size: c.edition?.size ?? 0 })}</span>}
                 {c.heritage > 0 && <span className="text-kin">{t("heritage", { level: c.heritage, kept: c.keptByOwner })}</span>}
                 {c.status !== "COLLECTION" && <span className="text-text-muted">{c.status}</span>}

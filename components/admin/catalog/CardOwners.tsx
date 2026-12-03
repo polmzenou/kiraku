@@ -2,7 +2,12 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { CARD_OWNERS_SHOWN, cardOwners } from "@/server/catalog/admin-queries";
 
-/** Fiche d'une carte : combien de joueurs la possèdent, en combien d'exemplaires, et lesquels. */
+const STATES = ["ACTIVE", "DORMANT", "RELEASED"] as const;
+
+/**
+ * Fiche d'une carte : combien de joueurs la possèdent, en combien d'exemplaires, et lesquels ; pour chacun, ses cartes
+ * Prestige de cette carte par état (actives, dormantes, libérées).
+ */
 export async function CardOwners({ cardId }: { cardId: string }) {
   const [t, format, data] = await Promise.all([getTranslations("admin.catalog.owners"), getFormatter(), cardOwners(cardId)]);
   return (
@@ -29,7 +34,14 @@ export async function CardOwners({ cardId }: { cardId: string }) {
                   <Link href={`/admin/utilisateurs/${o.userId}`} className="truncate text-link underline underline-offset-4">{o.username}</Link>
                   {o.isGuest && <span className="shrink-0 rounded-pill border border-border px-2 text-xs text-text-muted">{t("guest")}</span>}
                 </span>
-                <span className="shrink-0 tabular-nums text-text-muted">{t("copiesOf", { count: o.copies })}</span>
+                <span className="flex shrink-0 flex-col items-end tabular-nums text-text-muted">
+                  {t("copiesOf", { count: o.copies })}
+                  {o.prestige && (
+                    <span className="text-xs">
+                      {STATES.filter((s) => o.prestige![s] > 0).map((s) => t(`states.${s}`, { count: o.prestige![s] })).join(" · ")}
+                    </span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

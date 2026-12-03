@@ -3,6 +3,9 @@ import { pickGiftCopy } from "../social/gifts";
 import {
   chooseAmong,
   copyRefusalCode,
+  copyStateAfter,
+  DORMANT_FORBIDDEN_STATUSES,
+  dormantForbidden,
   isPrestigeCopy,
   isTradableCopy,
   TRADABLE_COPY,
@@ -114,5 +117,29 @@ describe("copyRefusalCode", () => {
   it("une raison oubliée ne compile pas", () => {
     // @ts-expect-error DORMANT manque : la table doit couvrir chaque raison
     expect(copyRefusalCode("NONE", { NONE: "NOT_OWNED", CHOOSE_COPY: "CHOOSE_COPY" })).toBe("NOT_OWNED");
+  });
+});
+
+describe("état d'un exemplaire réécrit par l'admin (copyStateAfter)", () => {
+  const marks = (heritage: number, printing: number | null, tradeState: TradeState) => ({ heritage, printing, tradeState });
+
+  it("suit le déclencheur : ordinaire et gravée FREE, carte Prestige jamais FREE, état choisi gardé", () => {
+    expect(copyStateAfter(marks(0, null, "FREE"))).toBe("FREE");
+    // Une ordinaire qui prend un niveau dort ; une gravée qui en prend un reste libre
+    expect(copyStateAfter(marks(2, null, "FREE"))).toBe("DORMANT");
+    expect(copyStateAfter(marks(2, 1, "FREE"))).toBe("FREE");
+    // Gravure retirée d'une carte qui a un niveau : elle devient une carte Prestige dormante
+    expect(copyStateAfter(marks(3, null, "FREE"))).toBe("DORMANT");
+    for (const state of ["ACTIVE", "DORMANT", "RELEASED"] as const) {
+      expect(copyStateAfter(marks(4, null, state))).toBe(state);
+      // Revenue à 0, ou gravée : FREE, quel que soit l'état écrit
+      expect(copyStateAfter(marks(0, null, state))).toBe("FREE");
+      expect(copyStateAfter(marks(4, 2, state))).toBe("FREE");
+    }
+  });
+
+  it("une dormante n'est ni en vente ni misée au casino ; partout ailleurs, elle peut l'être", () => {
+    expect(DORMANT_FORBIDDEN_STATUSES).toEqual(["AUCTION", "CASINO"]);
+    expect(["COLLECTION", "AUCTION", "BATTLE", "EXPEDITION", "CASINO"].filter(dormantForbidden)).toEqual(["AUCTION", "CASINO"]);
   });
 });

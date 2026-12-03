@@ -4,14 +4,16 @@ import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
 import { createContext, useContext, useRef, useState, useTransition, type ReactNode } from "react";
 import {
-  adminUserMutationSchema, adjustedValue, MAX_ADMIN_QUANTITY, MAX_ADMIN_VALUE, MAX_PRINTING, MAX_SERIAL, USER_STATS,
-  type AdminCardCandidate, type AdminPrinting, type AdminUserCopy, type AdminUserMutation, type AdminUserResult, type UserStat,
+  ADMIN_TRADE_STATES, adminUserMutationSchema, adjustedValue, MAX_ADMIN_QUANTITY, MAX_ADMIN_VALUE, MAX_PRINTING, MAX_SERIAL, USER_STATS,
+  type AdminCardCandidate, type AdminPrinting, type AdminTradeState, type AdminUserCopy, type AdminUserMutation, type AdminUserResult, type UserStat,
 } from "@/lib/admin/users";
+import { copyStateAfter, dormantForbidden, isPrestigeCopy, type TradeMarks } from "@/lib/collection/copies";
 import { MAX_MOVEMENT } from "@/lib/economy/amount";
 import { printingSize } from "@/lib/prestige/printing";
 import { mutateAdminUserAction, searchAdminCards } from "@/server/actions/admin-users";
 import { Button } from "../ui/Button";
 import { ConfirmAction } from "./ConfirmAction";
+import { CopyStateLabel } from "../prestige/CopyStateLabel";
 import { NoteField } from "../ui/NoteField";
 import { Field, FormMessage, inputClass, NumberField, SelectField, TextField, Toggle } from "./fields";
 
@@ -20,6 +22,8 @@ type Change = ChangeOf<AdminUserMutation>;
 type Mode = "SET" | "ADD" | "REMOVE";
 type Account = { username: string; role: "USER" | "DEV" | "ADMIN"; banned: boolean; profileVisibility: "PUBLIC" | "FRIENDS" | "PRIVATE"; showCollection: boolean };
 type Booster = { id: string; name: string; active: boolean; count: number; pity: number };
+/** Cartes Prestige du joueur : sceaux de libération, actives, et places d'actives au passage (prestige.activeSlots). */
+type PrestigeCopies = { seals: number; actives: number; activeSlots: number };
 const EditorContext = createContext<{ userId: string; reason: string; report: (result: AdminUserResult | "unexpected") => void }>({ userId: "", reason: "", report: () => {} });
 const panel = "flex flex-col gap-4 lacquer rounded-card p-4";
 
@@ -156,6 +160,26 @@ function IncenseForm({ incense }: { incense: Incense }) {
   );
 }
 
+/** Sceaux de libération : chacun rend une carte Prestige dormante cessible pour de bon. Jamais négatifs. */
+function SealsForm({ prestige }: { prestige: PrestigeCopies }) {
+  const t = useTranslations("admin.users");
+  const format = useFormatter();
+  const [mode, setMode] = useState<Mode>("ADD");
+  const [amount, setAmount] = useState(1);
+  let next: number | null = null;
+  try { next = adjustedValue(prestige.seals, mode, amount); } catch { /* Quantité refusée. */ }
+  return (
+    <MutationForm title={t("seals")} change={{ kind: "seals", mode, amount }} disabled={next === null}>
+      <p className="text-sm">{t("sealsCount", { count: prestige.seals })}</p>
+      <p className="text-xs text-text-muted">{t("activesCount", { count: prestige.actives, slots: prestige.activeSlots })}</p>
+      <ModeField value={mode} onChange={(v) => { setMode(v); setAmount(v === "SET" ? Math.min(prestige.seals, MAX_ADMIN_QUANTITY) : 1); }} />
+      <NumberField label={t("quantity")} min={mode === "SET" ? 0 : 1} max={MAX_ADMIN_QUANTITY} value={amount} onChange={setAmount} />
+      <p className="text-sm font-bold">{t("after")} {next === null ? "—" : format.number(next)}</p>
+      <p className="text-xs text-text-muted">{t("sealsHint")}</p>
+    </MutationForm>
+  );
+}
+
 function StatForm({ field, initial }: { field: UserStat; initial: number }) {
   const t = useTranslations("admin.users");
   const [value, setValue] = useState(initial);
@@ -253,14 +277,49 @@ function serialClash(draft: EngravingDraft, printings: AdminPrinting[] | null, k
   return printings?.find((p) => p.printing === draft.printing)?.taken.includes(draft.serial) ?? false;
 }
 
+/**
+ * Ce que devient l'état de l'exemplaire après la modification (déclencheur usercard_copy_state) : une carte qui devient
+ * dormante l'annonce ; en vente ou misée au casino, elle est refusée (le serveur revérifie sous verrou).
+ */
+function DormantNotice({ copy, next }: { copy: AdminUserCopy; next: TradeMarks }) {
+  const t = useTranslations("admin.users");
+  if (copyStateAfter(next) !== "DORMANT" || copy.tradeState === "DORMANT") return null;
+  return dormantForbidden(copy.status)
+    ? <p role="alert" className="text-xs text-shu">{t("errors.COPY_ENGAGED")}</p>
+    : <p className="text-xs text-text-muted">{t("becomesDormant")}</p>;
+}
+
+/** Endormir cet exemplaire est-il refusé (en vente ou misé) ? */
+const engagedDormant = (copy: AdminUserCopy, next: TradeMarks) => copyStateAfter(next) === "DORMANT" && dormantForbidden(copy.status);
+
 /** Prestige (héritage) d'un exemplaire précis : 0 le rend ordinaire, sauf s'il est gravé. */
 function CopyHeritageForm({ copy, max }: { copy: AdminUserCopy; max: number }) {
   const t = useTranslations("admin.users");
   const [heritage, setHeritage] = useState(copy.heritage);
+  const next = { heritage, printing: copy.printing, tradeState: copy.tradeState };
   return (
     <MutationForm title={t("copyHeritage")} heading="h5" className={innerForm}
-      change={{ kind: "copyHeritage", userCardId: copy.id, heritage }} disabled={heritage === copy.heritage}>
+      change={{ kind: "copyHeritage", userCardId: copy.id, heritage }} disabled={heritage === copy.heritage || engagedDormant(copy, next)}>
       <NumberField label={t("heritageLevel", { max })} min={0} max={max} value={heritage} onChange={setHeritage} />
+      <DormantNotice copy={copy} next={next} />
+    </MutationForm>
+  );
+}
+
+/**
+ * État d'une carte Prestige : active, dormante ou libérée. Pas de plafond d'actives pour l'admin : le joueur rechoisit
+ * ses actives au passage suivant. Une dormante n'est jamais en vente ni misée.
+ */
+function CopyTradeStateForm({ copy, prestige }: { copy: AdminUserCopy; prestige: PrestigeCopies }) {
+  const t = useTranslations("admin.users");
+  const [state, setState] = useState<AdminTradeState>(copy.tradeState === "FREE" ? "DORMANT" : copy.tradeState);
+  const engaged = state === "DORMANT" && dormantForbidden(copy.status);
+  return (
+    <MutationForm title={t("copyTradeState")} heading="h5" className={innerForm}
+      change={{ kind: "copyTradeState", userCardId: copy.id, tradeState: state }} disabled={state === copy.tradeState || engaged}>
+      <SelectField label={t("tradeStateField")} value={state} onChange={setState} options={ADMIN_TRADE_STATES.map((v) => ({ value: v, label: t(`tradeStates.${v}`) }))} />
+      {engaged && <p role="alert" className="text-xs text-shu">{t("errors.COPY_ENGAGED")}</p>}
+      <p className="text-xs text-text-muted">{t("copyTradeStateHint", { count: prestige.actives, slots: prestige.activeSlots })}</p>
     </MutationForm>
   );
 }
@@ -272,18 +331,21 @@ function CopyEngravingForm({ copy, printings, newSize, current }: { copy: AdminU
   const [engraved, setEngraved] = useState(was !== null);
   const [draft, setDraft] = useState<EngravingDraft>({ printing: was?.printing ?? current, random: was === null, serial: was?.serial ?? 1 });
   const unchanged = engraved ? was !== null && !draft.random && draft.printing === was.printing && draft.serial === was.serial : was === null;
+  // Gravure retirée d'une carte qui a un niveau : elle devient une carte Prestige dormante
+  const next = { heritage: copy.heritage, printing: engraved ? draft.printing : null, tradeState: copy.tradeState };
   return (
     <MutationForm title={t("engraving")} heading="h5" className={innerForm}
       change={{ kind: "copyEngraving", userCardId: copy.id, engraving: engraved ? { printing: draft.printing, serial: draft.random ? null : draft.serial } : null }}
-      disabled={unchanged || (engraved && serialClash(draft, printings, was))}>
+      disabled={unchanged || (engraved && serialClash(draft, printings, was)) || engagedDormant(copy, next)}>
       <Toggle label={t("engraved")} checked={engraved} onChange={setEngraved} />
       {engraved && <EngravingFields draft={draft} onChange={setDraft} printings={printings} newSize={newSize} canChoose keep={was} />}
       {was && <p className="text-xs text-text-muted">{t("engravingBurnHint")}</p>}
+      {!unchanged && <DormantNotice copy={copy} next={next} />}
     </MutationForm>
   );
 }
 
-function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserCopy; max: number; printings: AdminPrinting[]; newSize: number; current: number }) {
+function CopyCard({ copy, max, printings, newSize, current, prestige }: { copy: AdminUserCopy; max: number; printings: AdminPrinting[]; newSize: number; current: number; prestige: PrestigeCopies }) {
   const t = useTranslations("admin.users");
   const context = useContext(EditorContext);
   const format = useFormatter();
@@ -294,10 +356,11 @@ function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserC
   ].filter((m): m is string => m !== null);
   return (
     <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3">
-      <h4 className="text-sm font-bold">{t("copyTitle", { date: format.dateTime(copy.obtainedAt, { dateStyle: "medium" }) })}</h4>
+      <h4 className="flex flex-wrap items-center gap-2 text-sm font-bold">{t("copyTitle", { date: format.dateTime(copy.obtainedAt, { dateStyle: "medium" }) })}<CopyStateLabel copy={copy} /></h4>
       {marks.length > 0 && <p className="text-xs text-text-muted">{marks.join(" · ")}</p>}
       <CopyHeritageForm copy={copy} max={max} />
       <CopyEngravingForm copy={copy} printings={printings} newSize={newSize} current={current} />
+      {isPrestigeCopy(copy) && <CopyTradeStateForm copy={copy} prestige={prestige} />}
       {copy.status === "BATTLE" ? <p className="text-xs text-text-muted">{t("errors.COPY_IN_BATTLE")}</p> : <ConfirmAction
         label={t("copyDelete")} title={t("copyDelete")} confirmLabel={t("copyDelete")}
         description={<>
@@ -318,16 +381,17 @@ function CopyCard({ copy, max, printings, newSize, current }: { copy: AdminUserC
   );
 }
 
-function CopyList({ copies, max, newSize, current }: { copies: Copies; max: number; newSize: number; current: number }) {
+function CopyList({ copies, max, newSize, current, prestige }: { copies: Copies; max: number; newSize: number; current: number; prestige: PrestigeCopies }) {
   const t = useTranslations("admin.users");
   return (
     <section className={panel} aria-labelledby="admin-user-copies">
       <h3 id="admin-user-copies" className="font-title text-lg font-bold">{t("copiesTitle", { count: copies.total })}</h3>
       <p className="text-xs text-text-muted">{t("copiesHint", { max })}</p>
+      <p className="text-xs text-text-muted">{t("activesCount", { count: prestige.actives, slots: prestige.activeSlots })}</p>
       {copies.total === 0 ? <p className="text-sm text-text-muted">{t("copiesEmpty")}</p> : (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {copies.copies.map((c) => <li key={`${c.id}:${c.heritage}:${c.printing}:${c.serial}`}>
-            <CopyCard copy={c} max={max} printings={copies.printings} newSize={newSize} current={current} />
+          {copies.copies.map((c) => <li key={`${c.id}:${c.heritage}:${c.printing}:${c.serial}:${c.tradeState}`}>
+            <CopyCard copy={c} max={max} printings={copies.printings} newSize={newSize} current={current} prestige={prestige} />
           </li>)}
         </ul>
       )}
@@ -336,7 +400,7 @@ function CopyList({ copies, max, newSize, current }: { copies: Copies; max: numb
   );
 }
 
-function CardForm({ initial, copies, heritageMax, printing }: { initial: AdminCardCandidate | null; copies: Copies | null; heritageMax: number; printing: PrintingSettings }) {
+function CardForm({ initial, copies, heritageMax, printing, prestige }: { initial: AdminCardCandidate | null; copies: Copies | null; heritageMax: number; printing: PrintingSettings; prestige: PrestigeCopies }) {
   const t = useTranslations("admin.users");
   const tRarity = useTranslations("rarity");
   const [query, setQuery] = useState("");
@@ -346,6 +410,8 @@ function CardForm({ initial, copies, heritageMax, printing }: { initial: AdminCa
   const [amount, setAmount] = useState(1);
   const [heritage, setHeritage] = useState(0);
   const [engrave, setEngrave] = useState(false);
+  // État des cartes Prestige données (niveau > 0, sans gravure) ; dormantes par défaut, comme une carte reçue
+  const [arrival, setArrival] = useState<AdminTradeState>("DORMANT");
   const [draft, setDraft] = useState<EngravingDraft>({ printing: printing.current, random: true, serial: 1 });
   const [message, setMessage] = useState("");
   const [searched, setSearched] = useState(false);
@@ -356,6 +422,7 @@ function CardForm({ initial, copies, heritageMax, printing }: { initial: AdminCa
   // Un numéro choisi ne grave qu'un exemplaire ; plusieurs exemplaires prennent chacun un numéro au hasard
   const canChoose = amount === 1;
   const engraving = mode === "ADD" && engrave ? { printing: draft.printing, serial: draft.random || !canChoose ? null : draft.serial } : null;
+  const givesPrestige = mode === "ADD" && heritage > 0 && !engrave;
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const searchVersion = useRef(0);
@@ -383,19 +450,21 @@ function CardForm({ initial, copies, heritageMax, printing }: { initial: AdminCa
           <span className="min-w-0 text-sm"><strong>{c.name}</strong><span className="block text-xs text-text-muted">{tRarity(c.rarity)} · {c.series}</span></span>
         </button></li>)}
       </ul>}
-      <MutationForm title={t("giveCards")} change={{ kind: "card", cardId: selected?.id ?? "", mode, amount, heritage: mode === "ADD" ? heritage : 0, engraving, message: mode === "ADD" ? message : "" }}
+      <MutationForm title={t("giveCards")} change={{ kind: "card", cardId: selected?.id ?? "", mode, amount, heritage: mode === "ADD" ? heritage : 0, engraving, tradeState: givesPrestige ? arrival : undefined, message: mode === "ADD" ? message : "" }}
         disabled={!selected || (mode === "ADD" && heritage > heritageMax) || (engraving !== null && engraving.serial !== null && serialClash(draft, printings))}>
         {selected ? <div className="flex items-center gap-3"><Image src={selected.imageUrl} width={56} height={80} alt="" className="h-20 w-14 rounded object-cover" /><div><p className="font-bold">{selected.name}</p><p className="text-sm text-text-muted">{tRarity(selected.rarity)} · {selected.series}</p><p className="text-xs text-text-muted">AniList #{selected.anilistId}{selected.rank === null ? ` · ${t("archivedCard")}` : ""}</p></div></div> : <p className="text-sm text-text-muted">{t("selectCard")}</p>}
         <SelectField label={t("operation")} value={mode} onChange={setMode} options={(["ADD", "REMOVE"] as const).map((v) => ({ value: v, label: t(`cardModes.${v}`) }))} />
         <NumberField label={t("quantity")} min={1} max={MAX_ADMIN_QUANTITY} value={amount} onChange={setAmount} />
         {mode === "ADD" && <NumberField label={t("giveHeritage")} min={0} max={heritageMax} value={heritage} onChange={setHeritage} hint={t("giveHeritageHint", { max: heritageMax })} />}
+        {givesPrestige && <SelectField label={t("giveTradeState")} value={arrival} onChange={setArrival}
+          options={ADMIN_TRADE_STATES.map((v) => ({ value: v, label: t(`tradeStates.${v}`) }))} hint={t("giveTradeStateHint", { count: prestige.actives, slots: prestige.activeSlots })} />}
         {mode === "ADD" && <Toggle label={t("giveEngrave")} checked={engrave} onChange={setEngrave} />}
         {mode === "ADD" && engrave && selected && <EngravingFields draft={draft} onChange={setDraft} printings={printings} newSize={newSize} canChoose={canChoose} />}
         <p className="text-xs text-text-muted">{mode === "ADD" ? t("giveCardHint") : t("removeCardHint")}</p>
         {mode === "ADD" && <NoteField label={t("giftMessage")} placeholder={t("giftMessagePlaceholder")} value={message} onChange={setMessage} />}
       </MutationForm>
       {/* Exemplaires du joueur : seulement pour la carte ouverte depuis sa collection (lus côté serveur) */}
-      {opened ? <CopyList copies={copies} max={heritageMax} newSize={newSize} current={printing.current} /> : selected && <p className="text-xs text-text-muted">{t("copiesFromCollection")}</p>}
+      {opened ? <CopyList copies={copies} max={heritageMax} newSize={newSize} current={printing.current} prestige={prestige} /> : selected && <p className="text-xs text-text-muted">{t("copiesFromCollection")}</p>}
     </section>
   );
 }
@@ -410,10 +479,10 @@ function DiscoveryForm({ count, total, minimum }: { count: number; total: number
   </MutationForm>;
 }
 
-export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, sessions }: {
+export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, prestige, sessions }: {
   userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: LeaderboardMalus; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense;
   boosters: Booster[]; discoveries: number; catalogTotal: number; ownedCatalogCards: number; selectedCard: AdminCardCandidate | null; selectedCopies: Copies | null; heritageMax: number;
-  printing: PrintingSettings; sessions: number;
+  printing: PrintingSettings; prestige: PrestigeCopies; sessions: number;
 }) {
   const t = useTranslations("admin.users");
   const [reason, setReason] = useState(t("defaultReason"));
@@ -430,6 +499,7 @@ export function UserEditor({ userId, account, ambassadorSince, leaderboardHidden
       <LeaderboardMalusForm key={`${leaderboardMalus.cards}:${leaderboardMalus.mythics}`} initial={leaderboardMalus} />
       <BalanceForm key={coins} coins={coins} />
       <IncenseForm key={`incense:${incense.available}:${incense.bonus}`} incense={incense} />
+      <SealsForm key={`seals:${prestige.seals}`} prestige={prestige} />
       {USER_STATS.map((field) => <StatForm key={`${field}:${stats[field]}`} field={field} initial={stats[field]} />)}
       <DiscoveryForm key={discoveries} count={discoveries} total={catalogTotal} minimum={ownedCatalogCards} />
       <MutationForm title={t("sessions")} change={{ kind: "sessions" }} disabled={self || sessions === 0} button={t("revokeSessions")}>
@@ -437,6 +507,6 @@ export function UserEditor({ userId, account, ambassadorSince, leaderboardHidden
       </MutationForm>
     </div>
     <BoosterForms boosters={boosters} />
-    <CardForm key={selectedCard?.id ?? "search"} initial={selectedCard} copies={selectedCopies} heritageMax={heritageMax} printing={printing} />
+    <CardForm key={selectedCard?.id ?? "search"} initial={selectedCard} copies={selectedCopies} heritageMax={heritageMax} printing={printing} prestige={prestige} />
   </EditorContext.Provider>;
 }

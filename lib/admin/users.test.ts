@@ -29,6 +29,20 @@ describe("gestion des joueurs : validation", () => {
     for (const mode of ["ADD", "REMOVE"]) expect(incense(mode, 0)).toBe(false);
     for (const amount of [-1, 1.5, 1001, "3"]) expect(incense("SET", amount)).toBe(false);
   });
+  it("borne les sceaux de libération donnés, retirés ou définis", () => {
+    const seals = (mode: string, amount: unknown) => adminUserMutationSchema.safeParse({ ...base, kind: "seals", mode, amount }).success;
+    expect(seals("SET", 0)).toBe(true);
+    expect(seals("ADD", 1)).toBe(true);
+    expect(seals("REMOVE", 1000)).toBe(true);
+    for (const mode of ["ADD", "REMOVE"]) expect(seals(mode, 0)).toBe(false);
+    for (const amount of [-1, 1.5, 1001, "3"]) expect(seals("SET", amount)).toBe(false);
+  });
+  it("n'accepte que les trois états d'une carte Prestige", () => {
+    const state = (tradeState: unknown) => adminUserMutationSchema.safeParse({ ...base, kind: "copyTradeState", userCardId: "copy-a", tradeState }).success;
+    for (const tradeState of ["ACTIVE", "DORMANT", "RELEASED"]) expect(state(tradeState)).toBe(true);
+    for (const tradeState of ["FREE", "active", null, undefined]) expect(state(tradeState)).toBe(false);
+    expect(adminUserMutationSchema.safeParse({ ...base, kind: "copyTradeState", userCardId: "copy-a", tradeState: "ACTIVE", heritage: 5 }).success).toBe(false);
+  });
   it("n'accepte aucun champ de compte ou de sécurité injecté", () => {
     const input = { ...base, kind: "stat", field: "rankPoints", value: 100 };
     expect(adminUserMutationSchema.safeParse({ ...input, role: "ADMIN" }).success).toBe(false);

@@ -63,6 +63,24 @@ export function isTradableCopy(copy: { tradeState: TradeState }): boolean {
 }
 
 /**
+ * État que le déclencheur usercard_copy_state donne à un exemplaire qui reste chez son propriétaire, une fois son
+ * niveau, son édition ou son état réécrits (fiche joueur de l'admin) : ordinaire ou gravée → FREE ; carte Prestige
+ * encore FREE (ordinaire qui prend un niveau, gravure retirée) → DORMANT ; sinon l'état écrit, ou gardé.
+ */
+export function copyStateAfter(copy: TradeMarks): TradeState {
+  if (!isPrestigeCopy(copy)) return "FREE";
+  return copy.tradeState === "FREE" ? "DORMANT" : copy.tradeState;
+}
+
+/** Statuts interdits à une dormante (CHECK UserCard_trade_state_check) : en vente au Marché, misée au casino. */
+export const DORMANT_FORBIDDEN_STATUSES = ["AUCTION", "CASINO"] as const;
+
+/** Une dormante ne peut pas avoir ce statut : la base refuserait l'écriture. */
+export function dormantForbidden(status: string): boolean {
+  return (DORMANT_FORBIDDEN_STATUSES as readonly string[]).includes(status);
+}
+
+/**
  * Pourquoi aucun exemplaire ne part : `NONE`, aucun exemplaire en collection (ou le désigné n'y est plus) ;
  * `CHOOSE_COPY`, seulement des spéciaux cessibles, au joueur d'en désigner un ; `DORMANT`, l'exemplaire désigné est
  * une carte Prestige dormante, ou il ne reste, sans désignation, que des dormantes.

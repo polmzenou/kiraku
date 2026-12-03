@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma } from "@/generated/prisma/client";
+import { copyStateAfter, type TradeState } from "@/lib/collection/copies";
 import { moveCopy } from "../collection/transfer";
 
 // Refonte du prestige, lot 1 : migrations 20261203120000_prestige_dormantes (A) et …120100_validation (B), rejouées
@@ -276,6 +277,39 @@ describe("migration prestige_dormantes : règles en base", () => {
     } finally {
       await pg.exec(`ALTER TABLE "UserCard" ENABLE TRIGGER usercard_copy_state`);
     }
+  });
+
+  it("l'état prévu par la fiche admin (copyStateAfter) est celui que pose le déclencheur, pour chaque réécriture", async () => {
+    // Exemplaire de départ (niveau, gravé, état), puis réécriture (niveau, gravé, état écrit ; null : inchangé)
+    const starts: [number, boolean, TradeState][] = [
+      [0, false, "FREE"], [2, false, "ACTIVE"], [2, false, "DORMANT"], [2, false, "RELEASED"], [0, true, "FREE"], [2, true, "FREE"],
+    ];
+    const edits: [number | null, boolean | null, TradeState | null][] = [
+      [0, null, null], [3, null, null], [null, false, null], [null, true, null], [null, null, "ACTIVE"], [null, null, "DORMANT"], [null, null, "RELEASED"],
+    ];
+    let n = 0;
+    let serial = 40;
+    const mismatches: string[] = [];
+    for (const [heritage, engraved, state] of starts) {
+      for (const [nextHeritage, nextEngraved, nextState] of edits) {
+        const id = `adm${++n}`;
+        await insert(id, { heritage, '"tradeState"': state, ...(engraved ? { printing: 1, serial: ++serial } : {}) });
+        const assignments = [
+          ...(nextHeritage === null ? [] : [`heritage = ${nextHeritage}`]),
+          ...(nextEngraved === null ? [] : nextEngraved ? [`printing = 1, serial = ${++serial}`] : ["printing = NULL, serial = NULL"]),
+          ...(nextState === null ? [] : [`"tradeState" = '${nextState}'`]),
+        ];
+        await set(id, assignments.join(", "));
+        const expected = copyStateAfter({
+          heritage: nextHeritage ?? heritage,
+          printing: (nextEngraved ?? engraved) ? 1 : null,
+          tradeState: nextState ?? state,
+        });
+        const actual = (await copy(id)).tradeState;
+        if (actual !== expected) mismatches.push(`${heritage}/${engraved}/${state} → ${assignments.join(", ")} : ${actual} au lieu de ${expected}`);
+      }
+    }
+    expect(mismatches).toEqual([]);
   });
 
   it("un passage sans ses sceaux échoue (barrière de l'ancien code) ; jamais de sceaux négatifs", async () => {

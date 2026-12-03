@@ -9,7 +9,7 @@ const target = {
   coins: 500, boosterStock: 2, boosterAnchor: new Date(0), rankPoints: 0, pityCount: 3, standardCount: 4, bannerPity: {}, battleTeam: [],
   ambassadorSince: null as Date | null, titleId: null as string | null, frameId: "frame-hisui" as string | null, nameColorId: "color-lime" as string | null,
   leaderboardHiddenAt: null as Date | null, leaderboardMalus: 0, leaderboardMythicMalus: 0,
-  incenseUsed: 0, incenseBonus: 0,
+  incenseUsed: 0, incenseBonus: 0, releaseSeals: 2,
 };
 
 function setup({ role = "ADMIN", banned = false, exists = true, player = {} as Partial<typeof target>, pulled = 0, counter = { size: 25, taken: [] as number[] } } = {}) {
@@ -39,7 +39,7 @@ function setup({ role = "ADMIN", banned = false, exists = true, player = {} as P
     card: { findUnique: vi.fn().mockResolvedValue({ id: "card" }), count: vi.fn().mockResolvedValue(100) },
     userCard: {
       count: vi.fn().mockResolvedValue(3), createMany: vi.fn(), findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
-      findFirst: vi.fn().mockResolvedValue(null as { id: string; cardId: string; heritage: number; keptByOwner: number; printing: number | null } | null),
+      findFirst: vi.fn().mockResolvedValue(null as { id: string; cardId: string; heritage: number; keptByOwner: number; printing: number | null; tradeState: string; status: string } | null),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     userCardOwner: { createMany: vi.fn(), create: vi.fn(), count: vi.fn().mockResolvedValue(0) },
@@ -214,7 +214,8 @@ describe("mutations admin atomiques", () => {
     expect(created).toHaveLength(2);
     expect(created.every((c) => c.heritage === 3 && c.ownerId === "player" && typeof c.id === "string")).toBe(true);
     expect(tx.userCardOwner.createMany).toHaveBeenCalledWith({ data: created.map((c) => expect.objectContaining({ userCardId: c.id, ownerId: "player", via: "GIFT" })) });
-    expect(tx.adminLog.create.mock.calls[0][0].data.after.values).toEqual({ cardId: "card", copies: 5, heritage: 3 });
+    // Cartes Prestige données sans état choisi : dormantes, comme une carte reçue
+    expect(tx.adminLog.create.mock.calls[0][0].data.after.values).toEqual({ cardId: "card", copies: 5, heritage: 3, tradeState: "DORMANT" });
   });
   it("refuse un prestige au-dessus du plafond réglé", async () => {
     const { tx, db } = setup();
@@ -225,29 +226,33 @@ describe("mutations admin atomiques", () => {
   });
   it("change le prestige d'un exemplaire du joueur et ouvre sa provenance s'il était ordinaire", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue({ id: "copy", cardId: "card", heritage: 0, keptByOwner: 0, printing: null });
+    tx.userCard.findFirst.mockResolvedValue({ id: "copy", cardId: "card", heritage: 0, keptByOwner: 0, printing: null, tradeState: "FREE", status: "COLLECTION" });
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "copy", heritage: 4 });
     expect(tx.userCard.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "copy", ownerId: "player" } }));
     expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player" }, data: { heritage: 4, keptByOwner: 0 } });
     expect(tx.userCardOwner.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userCardId: "copy", ownerId: "player", via: "GIFT" }) });
     const log = tx.adminLog.create.mock.calls[0][0].data;
     expect(log.action).toBe("USER_COPYHERITAGE");
-    expect(log.before).toEqual({ userCardId: "copy", cardId: "card", heritage: 0, keptByOwner: 0 });
-    expect(log.after.values).toEqual({ userCardId: "copy", cardId: "card", heritage: 4, keptByOwner: 0 });
+    // Devenue carte Prestige : dormante (déclencheur usercard_copy_state), comme une carte reçue
+    expect(log.before).toEqual({ userCardId: "copy", cardId: "card", heritage: 0, keptByOwner: 0, tradeState: "FREE" });
+    expect(log.after.values).toEqual({ userCardId: "copy", cardId: "card", heritage: 4, keptByOwner: 0, tradeState: "DORMANT" });
   });
   it("garde le compteur d'une héritière, le remet à zéro au prestige 0, sans réécrire de provenance", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue({ id: "heir", cardId: "card", heritage: 2, keptByOwner: 2, printing: null });
+    tx.userCard.findFirst.mockResolvedValue({ id: "heir", cardId: "card", heritage: 2, keptByOwner: 2, printing: null, tradeState: "ACTIVE", status: "COLLECTION" });
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "heir", heritage: 5 });
     expect(tx.userCard.updateMany).toHaveBeenLastCalledWith({ where: { id: "heir", ownerId: "player" }, data: { heritage: 5, keptByOwner: 2 } });
+    // Une active qui monte de niveau reste active ; revenue à 0, elle est ordinaire (FREE)
+    expect(tx.adminLog.create.mock.calls[0][0].data.after.values).toMatchObject({ tradeState: "ACTIVE" });
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "heir", heritage: 0 });
     expect(tx.userCard.updateMany).toHaveBeenLastCalledWith({ where: { id: "heir", ownerId: "player" }, data: { heritage: 0, keptByOwner: 0 } });
+    expect(tx.adminLog.create.mock.calls[1][0].data.after.values).toMatchObject({ tradeState: "FREE" });
     expect(tx.userCardOwner.create).not.toHaveBeenCalled();
   });
   it("refuse l'exemplaire d'un autre joueur et un prestige au-dessus du plafond", async () => {
     const { tx, db } = setup();
     await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "elsewhere", heritage: 1 })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    tx.userCard.findFirst.mockResolvedValue({ id: "copy", cardId: "card", heritage: 0, keptByOwner: 0, printing: 1 });
+    tx.userCard.findFirst.mockResolvedValue({ id: "copy", cardId: "card", heritage: 0, keptByOwner: 0, printing: 1, tradeState: "FREE", status: "COLLECTION" });
     tx.gameSetting.findUnique.mockResolvedValue({ value: 3 });
     await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "copy", heritage: 4 })).rejects.toMatchObject({ code: "LIMIT" });
     expect(tx.userCard.updateMany).not.toHaveBeenCalled();
@@ -285,18 +290,18 @@ describe("mutations admin atomiques", () => {
   });
   it("grave un exemplaire ordinaire du joueur et ouvre sa provenance", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue({ id: "copy", cardId: "card", heritage: 0, printing: null, serial: null, card: { rarity: "MYTHIC" } } as never);
+    tx.userCard.findFirst.mockResolvedValue({ id: "copy", cardId: "card", heritage: 0, printing: null, serial: null, tradeState: "FREE", status: "COLLECTION", card: { rarity: "MYTHIC" } } as never);
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyEngraving", userCardId: "copy", engraving: { printing: 1, serial: 3 } });
     expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player" }, data: { printing: 1, serial: 3 } });
     expect(tx.userCardOwner.create).toHaveBeenCalledWith({ data: expect.objectContaining({ userCardId: "copy", ownerId: "player", via: "GIFT" }) });
     const log = tx.adminLog.create.mock.calls[0][0].data;
     expect(log.action).toBe("USER_COPYENGRAVING");
-    expect(log.before).toEqual({ userCardId: "copy", cardId: "card", engraving: null });
-    expect(log.after.values).toEqual({ userCardId: "copy", cardId: "card", engraving: { printing: 1, serial: 3 } });
+    expect(log.before).toEqual({ userCardId: "copy", cardId: "card", engraving: null, tradeState: "FREE" });
+    expect(log.after.values).toEqual({ userCardId: "copy", cardId: "card", engraving: { printing: 1, serial: 3 }, tradeState: "FREE" });
   });
   it("change ou retire la gravure d'un exemplaire, sans rien écrire si elle ne change pas", async () => {
     const { tx, db } = setup();
-    tx.userCard.findFirst.mockResolvedValue({ id: "g", cardId: "card", heritage: 2, printing: 1, serial: 4, card: { rarity: "MYTHIC" } } as never);
+    tx.userCard.findFirst.mockResolvedValue({ id: "g", cardId: "card", heritage: 2, printing: 1, serial: 4, tradeState: "FREE", status: "COLLECTION", card: { rarity: "MYTHIC" } } as never);
     // Même tirage, même numéro : ni compteur, ni écriture
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyEngraving", userCardId: "g", engraving: { printing: 1, serial: 4 } });
     expect(tx.userCard.updateMany).not.toHaveBeenCalled();
@@ -304,9 +309,10 @@ describe("mutations admin atomiques", () => {
     // Nouveau numéro : l'ancien reste sorti
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyEngraving", userCardId: "g", engraving: { printing: 1, serial: 9 } });
     expect(tx.userCard.updateMany).toHaveBeenLastCalledWith({ where: { id: "g", ownerId: "player" }, data: { printing: 1, serial: 9 } });
-    // Retrait : l'exemplaire reste héritier, sans nouvelle provenance
+    // Retrait : l'exemplaire garde son niveau et devient une carte Prestige dormante, sans nouvelle provenance
     await mutateAdminUserWith(db, "admin", { ...base, kind: "copyEngraving", userCardId: "g", engraving: null });
     expect(tx.userCard.updateMany).toHaveBeenLastCalledWith({ where: { id: "g", ownerId: "player" }, data: { printing: null, serial: null } });
+    expect(tx.adminLog.create.mock.lastCall![0].data.after.values).toMatchObject({ engraving: null, tradeState: "DORMANT" });
     expect(tx.userCardOwner.create).not.toHaveBeenCalled();
   });
   it("empêche d'effacer les découvertes des cartes possédées", async () => {
@@ -340,6 +346,128 @@ describe("mutations admin atomiques", () => {
     // Descendre reste possible, sachet par sachet
     await mutateAdminUserWith(db, "admin", { ...base, kind: "booster", boosterTypeId: "drop", mode: "SET", amount: 0, message: null });
     expect(tx.sealedDrop.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["d1", "d2"] }, ownerId: "player", openedAt: null } });
+  });
+});
+
+describe("cartes Prestige : état, sceaux et dormantes engagées", () => {
+  type Copy = { id: string; cardId: string; heritage: number; keptByOwner: number; printing: number | null; serial?: number | null; tradeState: string; status: string; card?: { rarity: string } };
+  const prestige = (tradeState: string, status = "COLLECTION", extra: Partial<Copy> = {}): Copy =>
+    ({ id: "copy", cardId: "card", heritage: 2, keptByOwner: 1, printing: null, serial: null, tradeState, status, card: { rarity: "MYTHIC" }, ...extra });
+
+  it("change l'état d'une carte Prestige et journalise les actives, sans plafond", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findFirst.mockResolvedValue(prestige("DORMANT"));
+    // 20 actives déjà : l'admin peut en poser une 21e, le joueur rechoisira au passage suivant
+    tx.userCard.count.mockResolvedValue(20);
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "copy", tradeState: "ACTIVE" });
+    expect(tx.userCard.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "copy", ownerId: "player" } }));
+    expect(tx.userCard.count).toHaveBeenCalledWith({ where: { ownerId: "player", tradeState: "ACTIVE" } });
+    expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player" }, data: { tradeState: "ACTIVE" } });
+    const log = tx.adminLog.create.mock.calls[0][0].data;
+    expect(log.action).toBe("USER_COPYTRADESTATE");
+    expect(log.before).toEqual({ userCardId: "copy", cardId: "card", tradeState: "DORMANT", actives: 20 });
+    expect(log.after.values).toEqual({ userCardId: "copy", cardId: "card", tradeState: "ACTIVE", actives: 21 });
+  });
+
+  it("refuse l'état d'une ordinaire ou d'une gravée, même avec un niveau", async () => {
+    for (const copy of [prestige("FREE", "COLLECTION", { heritage: 0 }), prestige("FREE", "COLLECTION", { printing: 1, serial: 4 })]) {
+      const { tx, db } = setup();
+      tx.userCard.findFirst.mockResolvedValue(copy);
+      await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "copy", tradeState: "RELEASED" })).rejects.toMatchObject({ code: "NOT_PRESTIGE" });
+      expect(tx.userCard.updateMany).not.toHaveBeenCalled();
+      expect(tx.adminLog.create).not.toHaveBeenCalled();
+    }
+    const { db } = setup();
+    await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "elsewhere", tradeState: "ACTIVE" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("n'endort jamais une carte en vente ou misée ; la libérer reste possible", async () => {
+    for (const status of ["AUCTION", "CASINO"]) {
+      const { tx, db } = setup();
+      tx.userCard.findFirst.mockResolvedValue(prestige("ACTIVE", status));
+      await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "copy", tradeState: "DORMANT" })).rejects.toMatchObject({ code: "COPY_ENGAGED" });
+      expect(tx.userCard.updateMany).not.toHaveBeenCalled();
+      await mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "copy", tradeState: "RELEASED" });
+      expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player" }, data: { tradeState: "RELEASED" } });
+    }
+  });
+
+  it("endort une carte en expédition par une écriture conditionnelle, refusée si elle a été engagée entre-temps", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findFirst.mockResolvedValue(prestige("RELEASED", "EXPEDITION"));
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "copy", tradeState: "DORMANT" });
+    expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player", status: { notIn: ["AUCTION", "CASINO"] } }, data: { tradeState: "DORMANT" } });
+    tx.userCard.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyTradeState", userCardId: "copy", tradeState: "DORMANT" })).rejects.toMatchObject({ code: "COPY_CHANGED" });
+    expect(tx.adminLog.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("un niveau donné à une ordinaire en vente ou misée est refusé (elle dormirait) ; ailleurs, elle dort", async () => {
+    for (const status of ["AUCTION", "CASINO"]) {
+      const { tx, db } = setup();
+      tx.userCard.findFirst.mockResolvedValue(prestige("FREE", status, { heritage: 0, keptByOwner: 0 }));
+      await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "copy", heritage: 1 })).rejects.toMatchObject({ code: "COPY_ENGAGED" });
+      expect(tx.userCard.updateMany).not.toHaveBeenCalled();
+      expect(tx.userCardOwner.create).not.toHaveBeenCalled();
+    }
+    // Une active ou une gravée en vente peut changer de niveau : elle ne s'endort pas
+    for (const copy of [prestige("ACTIVE", "AUCTION"), prestige("FREE", "AUCTION", { heritage: 0, keptByOwner: 0, printing: 1, serial: 4 })]) {
+      const { tx, db } = setup();
+      tx.userCard.findFirst.mockResolvedValue(copy);
+      await mutateAdminUserWith(db, "admin", { ...base, kind: "copyHeritage", userCardId: "copy", heritage: 3 });
+      expect(tx.userCard.updateMany).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("retirer la gravure d'une carte qui a un niveau, en vente ou misée : refusé avant tout", async () => {
+    const { tx, db } = setup();
+    tx.userCard.findFirst.mockResolvedValue(prestige("FREE", "CASINO", { printing: 1, serial: 4 }));
+    await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "copyEngraving", userCardId: "copy", engraving: null })).rejects.toMatchObject({ code: "COPY_ENGAGED" });
+    expect(tx.userCard.updateMany).not.toHaveBeenCalled();
+    // Graver une carte Prestige en vente la rend libre : permis, et le numéro est pris dans le compteur
+    tx.userCard.findFirst.mockResolvedValue(prestige("ACTIVE", "AUCTION"));
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "copyEngraving", userCardId: "copy", engraving: { printing: 1, serial: 5 } });
+    expect(tx.userCard.updateMany).toHaveBeenCalledWith({ where: { id: "copy", ownerId: "player" }, data: { printing: 1, serial: 5 } });
+    expect(tx.adminLog.create.mock.calls[0][0].data.after.values).toMatchObject({ tradeState: "FREE" });
+  });
+
+  it("ajoute, retire ou fixe les sceaux de libération, jamais en dessous de zéro", async () => {
+    const { tx, db } = setup();
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "seals", mode: "ADD", amount: 3 });
+    expect(tx.user.update).toHaveBeenLastCalledWith({ where: { id: "player" }, data: { releaseSeals: 5 } });
+    const log = tx.adminLog.create.mock.calls[0][0].data;
+    expect(log.action).toBe("USER_SEALS");
+    expect(log.before).toEqual({ releaseSeals: 2 });
+    expect(log.after.values).toEqual({ releaseSeals: 5 });
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "seals", mode: "REMOVE", amount: 2 });
+    expect(tx.user.update).toHaveBeenLastCalledWith({ where: { id: "player" }, data: { releaseSeals: 0 } });
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "seals", mode: "SET", amount: 0 });
+    expect(tx.user.update).toHaveBeenLastCalledWith({ where: { id: "player" }, data: { releaseSeals: 0 } });
+    await expect(mutateAdminUserWith(db, "admin", { ...base, kind: "seals", mode: "REMOVE", amount: 3 })).rejects.toMatchObject({ code: "INSUFFICIENT" });
+    expect(tx.user.update).toHaveBeenCalledTimes(3);
+    // Un ajout de sceaux n'est pas un cadeau notifié
+    expect(tx.notification.create).not.toHaveBeenCalled();
+  });
+
+  it("donne des cartes Prestige dans l'état choisi, dormantes sinon", async () => {
+    const { tx, db } = setup();
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "card", cardId: "card", mode: "ADD", amount: 2, heritage: 2, tradeState: "ACTIVE", message: null });
+    expect((tx.userCard.createMany.mock.calls[0][0].data as { tradeState?: string }[]).every((c) => c.tradeState === "ACTIVE")).toBe(true);
+    expect(tx.adminLog.create.mock.calls[0][0].data.after.values).toMatchObject({ heritage: 2, tradeState: "ACTIVE" });
+    // Sans état : la colonne garde sa valeur par défaut, le déclencheur les endort
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "card", cardId: "card", mode: "ADD", amount: 1, heritage: 1, message: null });
+    expect(tx.userCard.createMany.mock.calls[1][0].data[0]).not.toHaveProperty("tradeState");
+    expect(tx.adminLog.create.mock.calls[1][0].data.after.values).toMatchObject({ heritage: 1, tradeState: "DORMANT" });
+  });
+
+  it("n'accepte un état que pour des cartes Prestige données (niveau, sans gravure, ajout)", () => {
+    const input = { ...base, kind: "card", cardId: "card", mode: "ADD", amount: 1, heritage: 2, tradeState: "RELEASED", message: "" };
+    expect(adminUserMutationSchema.safeParse(input).success).toBe(true);
+    expect(adminUserMutationSchema.safeParse({ ...input, heritage: 0 }).success).toBe(false);
+    expect(adminUserMutationSchema.safeParse({ ...input, heritage: undefined }).success).toBe(false);
+    expect(adminUserMutationSchema.safeParse({ ...input, engraving: { printing: 1, serial: null } }).success).toBe(false);
+    expect(adminUserMutationSchema.safeParse({ ...input, mode: "REMOVE" }).success).toBe(false);
+    expect(adminUserMutationSchema.safeParse({ ...input, tradeState: "FREE" }).success).toBe(false);
   });
 });
 

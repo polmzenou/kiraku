@@ -138,13 +138,13 @@ export async function getAdminUser(userId: string, locale: string) {
     id: true, username: true, email: true, emailVerified: true, isGuest: true, role: true, bannedAt: true, createdAt: true, ambassadorSince: true,
     leaderboardHiddenAt: true, leaderboardMalus: true, leaderboardMythicMalus: true, coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
     profileVisibility: true, showCollection: true, discordLinkedAt: true, referralCode: true,
-    deletionRequestedAt: true, anonymizedAt: true, termsVersion: true, incenseUsed: true, incenseBonus: true, incenseUntil: true,
+    deletionRequestedAt: true, anonymizedAt: true, termsVersion: true, incenseUsed: true, incenseBonus: true, incenseUntil: true, releaseSeals: true,
     boosterCredits: { select: { boosterTypeId: true, count: true } },
     sealedDrops: { where: { openedAt: null }, select: { boosterTypeId: true } },
     _count: { select: { cards: true, openings: true, sessions: true } },
   } });
   if (!user) return null;
-  const [discoveries, catalogTotal, uniqueCards, ownedCatalogCards, boosterTypes, ledger, openings, logs, pulled, incenseStep] = await Promise.all([
+  const [discoveries, catalogTotal, uniqueCards, ownedCatalogCards, boosterTypes, ledger, openings, logs, pulled, incenseStep, actives, activeSlots] = await Promise.all([
     prisma.discovery.count({ where: { userId, card: { status: "PUBLISHED" } } }),
     prisma.card.count({ where: { status: "PUBLISHED" } }),
     prisma.card.count({ where: { copies: { some: { ownerId: userId } } } }),
@@ -155,9 +155,13 @@ export async function getAdminUser(userId: string, locale: string) {
     prisma.adminLog.findMany({ where: { targetType: "User", targetId: userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 30, select: { id: true, action: true, before: true, after: true, createdAt: true, admin: { select: { username: true } } } }),
     cardsPulled(prisma, userId),
     getSetting("incense.cardStep"),
+    // Cartes Prestige actives : l'admin n'est pas plafonné, mais voit où en est le joueur
+    prisma.userCard.count({ where: { ownerId: userId, tradeState: "ACTIVE" } }),
+    getSetting("prestige.activeSlots"),
   ]);
   const now = new Date();
   return { user, discoveries, catalogTotal, uniqueCards, ownedCatalogCards, ledger, openings, logs,
+    prestigeCopies: { seals: user.releaseSeals, actives, activeSlots },
     incense: {
       available: incenseAvailable(pulled, incenseStep, user.incenseUsed, user.incenseBonus),
       earned: incenseEarned(pulled, incenseStep),
@@ -212,7 +216,7 @@ export async function getAdminUserCopies(userId: string, cardId: string): Promis
       where,
       orderBy: [{ heritage: "desc" }, { printing: { sort: "asc", nulls: "last" } }, { obtainedAt: "desc" }, { id: "asc" }],
       take: ADMIN_USER_COPIES_LIMIT,
-      select: { id: true, status: true, heritage: true, keptByOwner: true, printing: true, serial: true, obtainedAt: true, edition: { select: { size: true } },
+      select: { id: true, status: true, heritage: true, keptByOwner: true, printing: true, serial: true, tradeState: true, obtainedAt: true, edition: { select: { size: true } },
         auctions: { where: { status: "ACTIVE" }, select: { id: true, currentBid: true, endsAt: true, currentBidder: { select: { username: true } } } },
         _count: { select: { showcaseItems: true } } },
     }),

@@ -160,20 +160,37 @@ export async function rarityEditorDraft(key: string | null) {
 
 export const CARD_OWNERS_SHOWN = 200;
 
-/** Qui possède une carte et en combien d'exemplaires : les plus gros détenteurs d'abord. */
+/** Cartes Prestige d'un détenteur, par état (les ordinaires et les gravées, FREE, n'en ont pas). */
+export type OwnerPrestigeStates = { ACTIVE: number; DORMANT: number; RELEASED: number };
+
+/**
+ * Qui possède une carte et en combien d'exemplaires : les plus gros détenteurs d'abord, avec leurs cartes Prestige de
+ * cette carte par état.
+ */
 export async function cardOwners(cardId: string) {
   const [copies, [distinct], grouped] = await Promise.all([
     prisma.userCard.count({ where: { cardId } }),
     prisma.$queryRaw<{ owners: number }[]>`SELECT COUNT(DISTINCT "ownerId")::int AS owners FROM "UserCard" WHERE "cardId" = ${cardId}`,
     prisma.userCard.groupBy({ by: ["ownerId"], where: { cardId }, _count: { _all: true }, orderBy: [{ _count: { id: "desc" } }, { ownerId: "asc" }], take: CARD_OWNERS_SHOWN }),
   ]);
-  const users = grouped.length
-    ? await prisma.user.findMany({ where: { id: { in: grouped.map((g) => g.ownerId) } }, select: { id: true, username: true, isGuest: true } })
-    : [];
+  const ownerIds = grouped.map((g) => g.ownerId);
+  const [users, states] = grouped.length
+    ? await Promise.all([
+        prisma.user.findMany({ where: { id: { in: ownerIds } }, select: { id: true, username: true, isGuest: true } }),
+        prisma.userCard.groupBy({ by: ["ownerId", "tradeState"], where: { cardId, ownerId: { in: ownerIds }, tradeState: { not: "FREE" } }, _count: { _all: true } }),
+      ])
+    : [[], []];
   const byId = new Map(users.map((u) => [u.id, u]));
+  const prestigeOf = new Map<string, OwnerPrestigeStates>();
+  for (const s of states) {
+    if (s.tradeState === "FREE") continue;
+    const entry = prestigeOf.get(s.ownerId) ?? { ACTIVE: 0, DORMANT: 0, RELEASED: 0 };
+    entry[s.tradeState] = s._count._all;
+    prestigeOf.set(s.ownerId, entry);
+  }
   const list = grouped.flatMap((g) => {
     const user = byId.get(g.ownerId);
-    return user ? [{ userId: user.id, username: user.username, isGuest: user.isGuest, copies: g._count._all }] : [];
+    return user ? [{ userId: user.id, username: user.username, isGuest: user.isGuest, copies: g._count._all, prestige: prestigeOf.get(user.id) ?? null }] : [];
   });
   return { owners: distinct?.owners ?? 0, copies, list };
 }

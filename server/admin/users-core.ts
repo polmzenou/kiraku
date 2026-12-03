@@ -9,7 +9,7 @@ import { printingSize, type Edition } from "@/lib/prestige/printing";
 import { adjustedValue, MAX_ADMIN_QUANTITY, MAX_ADMIN_VALUE, type AdminEngraving, type AdminUserError, type AdminUserMutation } from "@/lib/admin/users";
 import { takeChosenSerial, takeSerial } from "../prestige/printing-core";
 import { computeStock, stockRulesFor, type StockSettings } from "@/lib/boosters/stock";
-import { ORDINARY_COPY } from "@/lib/collection/copies";
+import { copyStateAfter, DORMANT_FORBIDDEN_STATUSES, dormantForbidden, isPrestigeCopy, ORDINARY_COPY, type TradeMarks } from "@/lib/collection/copies";
 import { MAX_MOVEMENT } from "@/lib/economy/amount";
 import { parseSetting } from "@/lib/settings/defaults";
 import { applyEntries, type LedgerEntry } from "../economy/ledger";
@@ -72,6 +72,15 @@ async function engraveFor(tx: Tx, card: { id: string; rarity: string }, engravin
     editions.push(edition);
   }
   return editions;
+}
+
+/**
+ * Refus d'une écriture de l'admin qui laisserait une dormante en vente ou misée au casino (la CHECK
+ * UserCard_trade_state_check l'interdit) : le déclencheur endort une ordinaire qui prend un niveau, ou une carte qui
+ * perd sa gravure en gardant son niveau. Rien n'est écrit, aucun numéro de gravure n'est pris.
+ */
+function refuseEngagedDormant(next: TradeMarks, status: string) {
+  if (copyStateAfter(next) === "DORMANT" && dormantForbidden(status)) throw new AdminUserMutationError("COPY_ENGAGED");
 }
 
 /** Exemplaire ordinaire devenu spécial depuis l'admin : il ouvre sa provenance chez son propriétaire actuel (cadeau de l'équipe). */
@@ -235,7 +244,7 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
       id: true, username: true, role: true, bannedAt: true, profileVisibility: true, showCollection: true,
       coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
       ambassadorSince: true, titleId: true, frameId: true, nameColorId: true, leaderboardHiddenAt: true, leaderboardMalus: true, leaderboardMythicMalus: true,
-      incenseUsed: true, incenseBonus: true,
+      incenseUsed: true, incenseBonus: true, releaseSeals: true,
     } });
     if (!user) throw new AdminUserMutationError("NOT_FOUND");
     const userId = user.id;
@@ -355,11 +364,21 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
         }
         break;
       }
+      case "seals": {
+        // Compteur sous le verrou du joueur, comme une libération (server/prestige/release-core.ts) ; jamais négatif
+        const releaseSeals = adjust(user.releaseSeals, input.mode, input.amount);
+        before = { releaseSeals: user.releaseSeals };
+        after = { releaseSeals };
+        await tx.user.update({ where: { id: userId }, data: { releaseSeals } });
+        break;
+      }
       case "card": {
         const card = await tx.card.findUnique({ where: { id: input.cardId, status: { not: "DRAFT" } }, select: { id: true, rarity: true } });
         if (!card) throw new AdminUserMutationError("NOT_FOUND");
         const heritage = input.mode === "ADD" ? (input.heritage ?? 0) : 0;
         const engraving = input.mode === "ADD" ? (input.engraving ?? null) : null;
+        // Cartes Prestige données : état choisi, sinon dormantes (déclencheur usercard_copy_state)
+        const tradeState = heritage > 0 && !engraving ? (input.tradeState ?? null) : null;
         if (heritage > 0 && heritage > await heritageCapIn(tx)) throw new AdminUserMutationError("LIMIT");
         const copies = await tx.userCard.count({ where: { ownerId: userId, cardId: input.cardId } });
         before = { cardId: input.cardId, copies };
@@ -372,6 +391,7 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
           await tx.userCard.createMany({ data: ids.map((id, i) => ({
             id, ownerId: userId, cardId: input.cardId, obtainedAt: now, heritage,
             ...(editions[i] ? { printing: editions[i].printing, serial: editions[i].serial } : {}),
+            ...(tradeState ? { tradeState } : {}),
           })) });
           if (heritage > 0 || engraving) {
             await tx.userCardOwner.createMany({ data: ids.map((id) => ({ userCardId: id, ownerId: userId, via: "GIFT" as const, at: now })) });
@@ -394,6 +414,7 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
         after = {
           cardId: input.cardId, copies: copies + (input.mode === "ADD" ? input.amount : -input.amount),
           ...(heritage > 0 ? { heritage } : {}),
+          ...(heritage > 0 && !engraving ? { tradeState: tradeState ?? "DORMANT" } : {}),
           ...(editions.length > 0 ? { editions: editions.map((e) => ({ printing: e.printing, serial: e.serial })) } : {}),
         };
         break;
@@ -402,14 +423,18 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
         // L'exemplaire doit être au joueur : sous son verrou, aucun transfert ne peut le déplacer entre-temps
         const copy = await tx.userCard.findFirst({
           where: { id: input.userCardId, ownerId: userId },
-          select: { id: true, cardId: true, heritage: true, keptByOwner: true, printing: true },
+          select: { id: true, cardId: true, heritage: true, keptByOwner: true, printing: true, tradeState: true, status: true },
         });
         if (!copy) throw new AdminUserMutationError("NOT_FOUND");
         if (input.heritage > await heritageCapIn(tx)) throw new AdminUserMutationError("LIMIT");
+        // Une ordinaire qui prend un niveau devient une carte Prestige dormante : refusée en vente ou misée
+        const nextMarks = { heritage: input.heritage, printing: copy.printing, tradeState: copy.tradeState };
+        refuseEngagedDormant(nextMarks, copy.status);
+        const tradeState = copyStateAfter(nextMarks);
         // Sans héritage, plus de prestige « gardé par son propriétaire » (CHECK UserCard_heritage_check)
         const keptByOwner = input.heritage === 0 ? 0 : copy.keptByOwner;
-        before = { userCardId: copy.id, cardId: copy.cardId, heritage: copy.heritage, keptByOwner: copy.keptByOwner };
-        after = { userCardId: copy.id, cardId: copy.cardId, heritage: input.heritage, keptByOwner };
+        before = { userCardId: copy.id, cardId: copy.cardId, heritage: copy.heritage, keptByOwner: copy.keptByOwner, tradeState: copy.tradeState };
+        after = { userCardId: copy.id, cardId: copy.cardId, heritage: input.heritage, keptByOwner, tradeState };
         const { count } = await tx.userCard.updateMany({ where: { id: copy.id, ownerId: userId }, data: { heritage: input.heritage, keptByOwner } });
         if (count !== 1) throw new AdminUserMutationError("NOT_FOUND");
         if (copy.heritage === 0 && copy.printing === null && input.heritage > 0) await openProvenance(tx, copy.id, userId, now);
@@ -418,9 +443,13 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
       case "copyEngraving": {
         const copy = await tx.userCard.findFirst({
           where: { id: input.userCardId, ownerId: userId },
-          select: { id: true, cardId: true, heritage: true, printing: true, serial: true, card: { select: { rarity: true } } },
+          select: { id: true, cardId: true, heritage: true, printing: true, serial: true, tradeState: true, status: true, card: { select: { rarity: true } } },
         });
         if (!copy) throw new AdminUserMutationError("NOT_FOUND");
+        // Gravure retirée d'une carte qui a un niveau : elle devient une carte Prestige dormante, refusée en vente ou
+        // misée (vérifié avant de prendre un numéro)
+        const nextMarks = { heritage: copy.heritage, printing: input.engraving?.printing ?? null, tradeState: copy.tradeState };
+        refuseEngagedDormant(nextMarks, copy.status);
         const was = copy.printing !== null && copy.serial !== null ? { printing: copy.printing, serial: copy.serial } : null;
         // Même tirage et même numéro : rien à changer. Même tirage sans numéro choisi : un nouveau numéro au hasard.
         const same = input.engraving !== null && was !== null && input.engraving.printing === was.printing && input.engraving.serial === was.serial;
@@ -429,14 +458,36 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
           const [edition] = await engraveFor(tx, { id: copy.cardId, rarity: copy.card.rarity }, input.engraving, 1);
           next = { printing: edition.printing, serial: edition.serial };
         }
-        before = { userCardId: copy.id, cardId: copy.cardId, engraving: was };
-        after = { userCardId: copy.id, cardId: copy.cardId, engraving: next };
+        before = { userCardId: copy.id, cardId: copy.cardId, engraving: was, tradeState: copy.tradeState };
+        after = { userCardId: copy.id, cardId: copy.cardId, engraving: next, tradeState: copyStateAfter(nextMarks) };
         if (next?.printing !== was?.printing || next?.serial !== was?.serial) {
           // L'ancien numéro reste sorti dans son tirage (cardprinting_forward_only) : il ne ressortira jamais
           const { count } = await tx.userCard.updateMany({ where: { id: copy.id, ownerId: userId }, data: { printing: next?.printing ?? null, serial: next?.serial ?? null } });
           if (count !== 1) throw new AdminUserMutationError("NOT_FOUND");
         }
         if (copy.heritage === 0 && was === null && next !== null) await openProvenance(tx, copy.id, userId, now);
+        break;
+      }
+      case "copyTradeState": {
+        const copy = await tx.userCard.findFirst({
+          where: { id: input.userCardId, ownerId: userId },
+          select: { id: true, cardId: true, heritage: true, printing: true, tradeState: true, status: true },
+        });
+        if (!copy) throw new AdminUserMutationError("NOT_FOUND");
+        // Une ordinaire ou une gravée reste FREE : seules les cartes Prestige ont un état
+        if (!isPrestigeCopy(copy)) throw new AdminUserMutationError("NOT_PRESTIGE");
+        if (input.tradeState === "DORMANT" && dormantForbidden(copy.status)) throw new AdminUserMutationError("COPY_ENGAGED");
+        // Aucun plafond ici : au-delà de prestige.activeSlots, le joueur rechoisit ses actives au passage suivant
+        const actives = await tx.userCard.count({ where: { ownerId: userId, tradeState: "ACTIVE" } });
+        const delta = (input.tradeState === "ACTIVE" ? 1 : 0) - (copy.tradeState === "ACTIVE" ? 1 : 0);
+        before = { userCardId: copy.id, cardId: copy.cardId, tradeState: copy.tradeState, actives };
+        after = { userCardId: copy.id, cardId: copy.cardId, tradeState: input.tradeState, actives: actives + delta };
+        // Écriture conditionnelle : un exemplaire mis en vente ou misé entre-temps n'est jamais endormi
+        const { count } = await tx.userCard.updateMany({
+          where: { id: copy.id, ownerId: userId, ...(input.tradeState === "DORMANT" ? { status: { notIn: [...DORMANT_FORBIDDEN_STATUSES] } } : {}) },
+          data: { tradeState: input.tradeState },
+        });
+        if (count !== 1) throw new AdminUserMutationError("COPY_CHANGED");
         break;
       }
       case "discoveries": {
