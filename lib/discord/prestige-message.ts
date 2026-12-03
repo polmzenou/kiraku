@@ -1,10 +1,10 @@
 import { toRoman } from "@/lib/prestige/roman";
 import { absolute, discordImage, discordText, KIN, SHU, type DiscordMessageBody } from "./community";
 
-// Annonces du prestige dans le salon Discord : une renaissance, une édition gravée tirée. Pur : le serveur fournit
+// Annonces du prestige dans le salon Discord : un passage, une édition gravée tirée. Pur : le serveur fournit
 // l'origine du site, le pseudo affichable (« Un joueur » pour un profil privé) et les données déjà relues en base.
 
-const ordinal = (rank: number) => (rank === 1 ? "1re" : `${rank}ᵉ`);
+const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}ᵉ`);
 
 export type DiscordRebirth = {
   /** Pseudo affichable ; `username` seulement si le profil est public (lien vers le profil). */
@@ -12,18 +12,20 @@ export type DiscordRebirth = {
   username: string | null;
   prestige: number;
   globalRank: number;
-  heirs: number;
+  /** Cartes améliorées par le passage. */
+  upgrades: number;
 };
 
-/** Une renaissance : le chiffre romain atteint et le rang global (« 7ᵉ renaissance de Kiraku »). */
+/** Un passage : le chiffre romain atteint et le rang global (« 7ᵉ passage de prestige sur Kiraku »). */
 export function rebirthMessage(r: DiscordRebirth, origin: string): DiscordMessageBody {
   const url = absolute(r.username ? `/u/${encodeURIComponent(r.username)}` : "/prestige", origin);
   return {
-    content: `転生 **${discordText(r.name, 40)}** renaît au prestige **${toRoman(r.prestige)}**.`,
+    content: `転生 **${discordText(r.name, 40)}** passe au prestige **${toRoman(r.prestige)}**.`,
     embeds: [
       {
-        title: `Prestige ${toRoman(r.prestige)} · ${ordinal(r.globalRank)} renaissance de Kiraku`.slice(0, 256),
-        description: r.heirs > 0 ? `${r.heirs} héritière${r.heirs > 1 ? "s" : ""} gardée${r.heirs > 1 ? "s" : ""}, veinée${r.heirs > 1 ? "s" : ""} d'or.` : "Un nouveau cycle commence.",
+        title: `Prestige ${toRoman(r.prestige)} · ${ordinal(r.globalRank)} passage de prestige sur Kiraku`.slice(0, 256),
+        description:
+          r.upgrades > 0 ? `${r.upgrades} carte${r.upgrades > 1 ? "s" : ""} améliorée${r.upgrades > 1 ? "s" : ""}, veinée${r.upgrades > 1 ? "s" : ""} d'or.` : "Un nouveau cycle commence.",
         url,
         color: KIN,
       },

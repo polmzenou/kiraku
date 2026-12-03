@@ -11,7 +11,7 @@ import { discordPaused } from "./api";
 import { discordPlayerName, discordPlayerSelect } from "./labels";
 import { dropDiscordPost, publishDiscordPost } from "./posts";
 
-// Annonces du prestige dans DISCORD_PRESTIGE_CHANNEL_ID (interrupteur discord.prestigeEnabled) : chaque renaissance et
+// Annonces du prestige dans DISCORD_PRESTIGE_CHANNEL_ID (interrupteur discord.prestigeEnabled) : chaque passage et
 // chaque édition gravée tirée. Mises en file puis publiées par le cron de la minute, jamais dans la transaction de jeu.
 // Clés : prestige:rebirth:{id du cycle}, prestige:engraved:{id du gros tirage}.
 
@@ -38,7 +38,7 @@ async function publishRebirth(key: string, cycleId: string): Promise<boolean> {
     await dropDiscordPost(key);
     return false;
   }
-  const payload = rebirthMessage({ ...shown(cycle.user), prestige: cycle.number, globalRank: cycle.globalRank, heirs: readHeirs(cycle.heirs).length }, appUrl());
+  const payload = rebirthMessage({ ...shown(cycle.user), prestige: cycle.number, globalRank: cycle.globalRank, upgrades: readHeirs(cycle.heirs).length }, appUrl());
   return (await publishDiscordPost(key, payload, null)).ok;
 }
 
