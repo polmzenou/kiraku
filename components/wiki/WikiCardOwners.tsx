@@ -10,7 +10,8 @@ export { WikiCardOwnersSkeleton } from "./WikiCardOwnersList";
 
 /**
  * « Ils possèdent cette carte » : amis d'un côté, autres joueurs de l'autre, avec un bouton pour
- * demander l'échange. Personnel au lecteur, rendu sous Suspense hors de la fiche mise en cache.
+ * demander l'échange, puis ceux qui ne l'ont qu'en carte Prestige dormante (sans échange possible).
+ * Personnel au lecteur, rendu sous Suspense hors de la fiche mise en cache.
  * Le serveur revérifie tout à l'envoi (server/actions/trades.ts).
  */
 export async function WikiCardOwners({ cardId, rarity, name, locale }: { cardId: string; rarity: Rarity; name: string; locale: string }) {
@@ -43,6 +44,8 @@ export async function WikiCardOwners({ cardId, rarity, name, locale }: { cardId:
       friends={owners.friends}
       others={owners.others}
       othersTotal={owners.othersTotal}
+      dormant={owners.dormant}
+      dormantTotal={owners.dormantTotal}
       showFriends={viewer !== null && !viewer.isGuest}
       block={block}
       othersBlocked={!nonFriends}

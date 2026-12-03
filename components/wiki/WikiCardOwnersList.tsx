@@ -16,7 +16,8 @@ export type OwnersBlock = "guest" | "closed" | "rarity" | null;
 
 /**
  * Joueurs qui possèdent la carte de la fiche, amis d'abord. « Demander l'échange » ouvre le
- * composeur avec cette carte déjà choisie ; la suite est un échange ordinaire.
+ * composeur avec cette carte déjà choisie ; la suite est un échange ordinaire. Ceux qui ne l'ont qu'en carte
+ * Prestige dormante viennent à part, sans bouton (la liste n'apparaît que s'il y en a).
  */
 export function WikiCardOwnersList({
   name,
@@ -24,6 +25,8 @@ export function WikiCardOwnersList({
   friends,
   others,
   othersTotal,
+  dormant = [],
+  dormantTotal = 0,
   showFriends,
   block,
   othersBlocked,
@@ -35,6 +38,9 @@ export function WikiCardOwnersList({
   friends: PlayerRef[];
   others: PlayerRef[];
   othersTotal: number;
+  /** Joueurs qui ne l'ont qu'en carte Prestige dormante : listés sans bouton d'échange. */
+  dormant?: PlayerRef[];
+  dormantTotal?: number;
   /** Le lecteur est un joueur inscrit : il a des amis à montrer. */
   showFriends: boolean;
   block: OwnersBlock;
@@ -46,7 +52,7 @@ export function WikiCardOwnersList({
   const t = useTranslations("wiki.owners");
   const [target, setTarget] = useState<PlayerRef | null>(null);
 
-  const group = (id: string, title: string, seal: string | null, players: PlayerRef[], total: number, empty: string, canAsk: boolean) => (
+  const group = (id: string, title: string, seal: string | null, players: PlayerRef[], total: number, empty: string, canAsk: boolean, hint?: string) => (
     <section aria-labelledby={id} className="min-w-0">
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h3 id={id} className="flex items-center gap-2 font-title text-xl font-bold">
@@ -59,6 +65,7 @@ export function WikiCardOwnersList({
         </h3>
         <span className="shrink-0 text-sm tabular-nums text-text-muted">{t("count", { count: total })}</span>
       </div>
+      {hint && <p className="-mt-2 mb-4 text-sm text-text-muted">{hint}</p>}
       {players.length === 0 ? (
         <p className="rounded-control border border-dashed border-border px-4 py-6 text-center text-sm text-text-muted">{empty}</p>
       ) : (
@@ -106,6 +113,7 @@ export function WikiCardOwnersList({
         {showFriends && group("wiki-owners-friends", t("friends"), "友", friends, friends.length, t("friendsEmpty", { name }), block === null)}
         {group("wiki-owners-others", t("others"), null, others, othersTotal, t("othersEmpty", { name }), block === null && !othersBlocked)}
         {block === null && othersBlocked && others.length > 0 && <p className="-mt-4 text-xs text-text-muted">{t("othersClosed")}</p>}
+        {dormant.length > 0 && group("wiki-owners-dormant", t("dormant"), "眠", dormant, dormantTotal, "", false, t("dormantHint"))}
       </div>
 
       {target && (
