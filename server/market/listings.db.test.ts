@@ -265,6 +265,23 @@ describe.skipIf(!url)("échanges ouverts atomiques (base réelle)", () => {
       expect(await copy(engraved)).toEqual({ ownerId: bidder2, status: "COLLECTION", keptByOwner: 0, tradeState: "FREE" });
     }, 60_000);
 
+    it("une carte qu'on n'a qu'en carte Prestige ou en gravée reste demandable ; en exemplaire ordinaire, non", async () => {
+      const owner = await player();
+      const [listed, prestigeOnly, engravedOnly, second] = cards;
+      await give(owner, listed);
+      await special(owner, prestigeOnly, "DORMANT");
+      await special(owner, engravedOnly, "ENGRAVED");
+      const { listingId } = await createListingWith(prisma, { ownerId: owner, cardId: listed, wantedCardIds: [prestigeOnly, engravedOnly], rules });
+      const listing = await prisma.tradeListing.findUniqueOrThrow({ where: { id: listingId }, select: { wants: { select: { cardId: true } } } });
+      expect(listing.wants.map((w) => w.cardId).sort()).toEqual([prestigeOnly, engravedOnly].sort());
+
+      // Un exemplaire ordinaire de la carte demandée : refusée comme avant
+      await give(owner, second);
+      await give(owner, prestigeOnly);
+      await expect(createListingWith(prisma, { ownerId: owner, cardId: second, wantedCardIds: [prestigeOnly], rules })).rejects.toMatchObject({ code: "ALREADY_OWNED" });
+      expect(await prisma.tradeListing.count({ where: { ownerId: owner } })).toBe(1);
+    }, 60_000);
+
     it("une active épinglée redevenue dormante : l'annonce échoue à l'acceptation, rien ne change de main", async () => {
       const [owner, bidder] = [await player(), await player()];
       const [listed, wanted] = cards;

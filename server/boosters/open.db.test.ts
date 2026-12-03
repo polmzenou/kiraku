@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { buildRarityTables, type CardPool } from "@/lib/boosters/draw";
@@ -6,6 +6,7 @@ import { DEFAULT_RULES } from "@/lib/boosters/fixtures";
 import { seededRng } from "@/lib/boosters/rng";
 import { RARITIES, type Rarity } from "@/lib/catalog/rarity";
 import { createPgAdapter } from "@/server/pg-adapter";
+import { loadOwnedCopies } from "./duplicate-guard";
 import { OpenError, openBoostersWith, type OpenType } from "./open-core";
 
 // Test de concurrence sur une vraie base (base de test isolée) : sauté sans DATABASE_URL_TEST.
@@ -152,6 +153,46 @@ describe.skipIf(!url)("ouverture atomique (base réelle)", () => {
       expect(drawn).toHaveLength(20);
       expect(drawn.some((c) => c.cardId === mythic.id)).toBe(false);
       expect(await prisma.userCard.count({ where: { ownerId: owner.id, cardId: mythic.id } })).toBe(2);
+    } finally {
+      await prisma.$transaction([
+        prisma.userCard.deleteMany({ where: { ownerId: owner.id } }),
+        prisma.discovery.deleteMany({ where: { userId: owner.id } }),
+        prisma.boosterOpening.deleteMany({ where: { userId: owner.id } }),
+        prisma.user.delete({ where: { id: owner.id } }),
+      ]);
+    }
+  }, 120_000);
+
+  it("doublons des grandes raretés : une Mythique qu'on n'a qu'en carte Prestige ou en gravée retombe normalement", async () => {
+    const mythic = await prisma.card.findFirst({ where: { rarity: "MYTHIC", status: "PUBLISHED" }, select: { id: true } });
+    if (!mythic) return; // base de test sans Mythique : rien à vérifier
+    const owner = await prisma.user.create({ data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: true, boosterStock: 5 } });
+    try {
+      // Deux cartes Prestige (dormantes à la création, déclencheur) et une gravée : aucun exemplaire ordinaire
+      await prisma.userCard.createMany({ data: [1, 2].map((heritage) => ({ ownerId: owner.id, cardId: mythic.id, heritage })) });
+      await prisma.cardPrinting.upsert({ where: { cardId_printing: { cardId: mythic.id, printing: 1 } }, create: { cardId: mythic.id, printing: 1, size: 999 }, update: {} });
+      await prisma.userCard.create({ data: { ownerId: owner.id, cardId: mythic.id, printing: 1, serial: randomInt(1, 1_000_000_000) } });
+      const guard = { rarities: ["MYTHIC"], divisor: 10_000, blockAt: 2 };
+      const mythicPool = { ...pool, MYTHIC: [mythic.id] };
+      expect(await loadOwnedCopies(prisma, owner.id, guard, mythicPool)).toEqual(new Map());
+
+      // Le tirage ne la protège donc pas : toutes les parts sur Mythique, elle retombe (bloquée, aucune ne sortirait)
+      const onlyMythic = Object.fromEntries(Object.keys(DEFAULT_RULES.rates).map((r) => [r, r === "MYTHIC" ? 1 : 0]));
+      const draw = { ...DEFAULT_RULES, rates: onlyMythic, goldenEvery: 0, divineOdds: 0, apocalypseOdds: 0, duplicateGuard: guard };
+      const res = await openBoostersWith(prisma, {
+        userId: owner.id,
+        type: standard,
+        count: 1,
+        rules: { ...rules, draw },
+        tables: buildRarityTables(onlyMythic),
+        pool: mythicPool,
+        rng: seededRng(78),
+      });
+      expect(res.boosters.flatMap((b) => b.cards).some((c) => c.cardId === mythic.id)).toBe(true);
+      // Les ordinaires tirés comptent, eux : la carte est de nouveau protégée
+      const ordinaries = await prisma.userCard.count({ where: { ownerId: owner.id, cardId: mythic.id, heritage: 0, printing: null } });
+      expect(ordinaries).toBeGreaterThan(0);
+      expect(await loadOwnedCopies(prisma, owner.id, guard, mythicPool)).toEqual(new Map([[mythic.id, ordinaries]]));
     } finally {
       await prisma.$transaction([
         prisma.userCard.deleteMany({ where: { ownerId: owner.id } }),

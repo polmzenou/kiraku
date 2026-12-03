@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { SETTING_DEFAULTS } from "@/lib/settings/defaults";
 import { createPgAdapter } from "@/server/pg-adapter";
 import { consecrateWith, ConsecrateError } from "./consecrate-core";
-import { previewRebirthWith, rebirthWith, RebirthError, type RebirthCtx } from "./prestige-core";
+import { eligibilityWith, ordinaryCopiesWith, previewRebirthWith, rebirthWith, RebirthError, type RebirthCtx } from "./prestige-core";
 
 // Renaissance sur une vraie base (base de test isolée) : sauté sans DATABASE_URL_TEST.
 //   DATABASE_URL_TEST="postgresql://…" npx vitest run server/prestige/prestige.db.test.ts
@@ -174,6 +174,45 @@ describe.skipIf(!url)("renaissance (base réelle)", () => {
       "TOO_MANY",
     );
     expect(await prisma.userCard.count({ where: { ownerId: id } })).toBe(6);
+  });
+
+  /** Gravée du joueur (numéro tiré au hasard : l'index unique porte sur carte, tirage et numéro). */
+  async function engravedCopy(ownerId: string, cardId: string) {
+    await prisma.cardPrinting.upsert({ where: { cardId_printing: { cardId, printing: 1 } }, create: { cardId, printing: 1, size: 999 }, update: {} });
+    return prisma.userCard.create({ data: { ownerId, cardId, printing: 1, serial: randomInt(1, 1_000_000_000) }, select: { id: true } });
+  }
+
+  it("quotas du passage : une carte possédée seulement en carte Prestige ou en gravée ne compte pas", async () => {
+    const id = await player();
+    await prisma.userCard.createMany({ data: cards.slice(0, 3).map((cardId) => ({ ownerId: id, cardId })) });
+    // La quatrième carte : en carte Prestige (dormante à la création, déclencheur) et en gravée, jamais en ordinaire
+    await prisma.userCard.create({ data: { ownerId: id, cardId: cards[3], heritage: 2 } });
+    await engravedCopy(id, cards[3]);
+    const before = await eligibilityWith(prisma, id, ctx());
+    expect(before.rows).toMatchObject([{ rarity, owned: 3, required: 4, met: false }]);
+    expect(before.eligible).toBe(false);
+    expect(await code(rebirthWith(prisma, { userId: id, expectedPrestige: 0, keep: { copyIds: [], cardIds: [] }, expectedZeni: 0, sacrificedEngraved: [] }, ctx()))).toBe(
+      "NOT_ELIGIBLE",
+    );
+    // Un exemplaire ordinaire de la même carte, lui, compte
+    await prisma.userCard.create({ data: { ownerId: id, cardId: cards[3] } });
+    expect((await eligibilityWith(prisma, id, ctx())).eligible).toBe(true);
+  });
+
+  it("prestige.maxCopies ne compte que les ordinaires : cartes Prestige et gravées en plus ne donnent pas TOO_MANY", async () => {
+    const id = await collector(0);
+    await prisma.userCard.createMany({ data: Array.from({ length: 3 }, () => ({ ownerId: id, cardId: cards[0], heritage: 1 })) });
+    await engravedCopy(id, cards[1]);
+    // 8 exemplaires, dont 4 ordinaires : sous le plafond de 5
+    expect(await prisma.userCard.count({ where: { ownerId: id } })).toBe(8);
+    expect(await ordinaryCopiesWith(prisma, id)).toBe(4);
+    const run = () => rebirthWith(prisma, { userId: id, expectedPrestige: 0, keep: { copyIds: [], cardIds: [] }, expectedZeni: 0, sacrificedEngraved: [] }, ctx(undefined, { maxCopies: 5 }));
+    // Le refus vient d'ailleurs (récapitulatif à confirmer), jamais du plafond
+    expect(await code(run())).not.toBe("TOO_MANY");
+    // Deux ordinaires de plus : 6 > 5
+    await prisma.userCard.createMany({ data: [cards[2], cards[3]].map((cardId) => ({ ownerId: id, cardId })) });
+    expect(await code(run())).toBe("TOO_MANY");
+    expect(await prisma.userCard.count({ where: { ownerId: id } })).toBe(10);
   });
 
   it("deux renaissances simultanées : une seule passe, un seul booster offert", async () => {
