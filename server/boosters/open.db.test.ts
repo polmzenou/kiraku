@@ -36,7 +36,9 @@ describe.skipIf(!url)("ouverture atomique (base réelle)", () => {
   const rare: OpenType = { ...standard, id: "test-rare", slug: "rare", usesFreeStock: false, priceZeni: 300, countsForPity: false, bonusEligible: false };
 
   beforeAll(async () => {
-    const cards = await prisma.card.findMany({ where: { rank: { not: null } }, select: { id: true, rarity: true } });
+    // Raretés de base seulement : les autres fichiers, lancés en parallèle sur la même base, créent des cartes de
+    // variantes (AR, Gold, MR…) que ce pool ne connaît pas
+    const cards = await prisma.card.findMany({ where: { rank: { not: null }, rarity: { in: [...RARITIES] } }, select: { id: true, rarity: true } });
     const byRarity = {} as Record<Rarity, string[]>;
     for (const r of RARITIES) byRarity[r] = [];
     for (const c of cards) byRarity[c.rarity as Rarity].push(c.id);
