@@ -183,15 +183,16 @@ Les messages viennent de `lib/discord/casino-message.ts` ; les images (`public/c
    `bash deploy/deploy.sh`.
 3. Dans `/admin/discord`, activer **Annonces du prestige sur Discord** (coupé par défaut), puis enregistrer.
 4. Le cron minute (`/api/cron/discord`) relaie alors, dans la minute :
-   - chaque renaissance (`prestige:rebirth:<cycle>`) : chiffre romain atteint, rang global (« 7ᵉ renaissance de
-     Kiraku »), nombre d'héritières, lien vers le profil s'il est public ;
+   - chaque passage (`prestige:rebirth:<cycle>`) : chiffre romain atteint (« X passe au prestige III »), rang global
+     (« 7ᵉ passage de prestige sur Kiraku »), nombre de cartes améliorées, lien vers le profil s'il est public ;
    - chaque édition gravée tirée (`prestige:engraved:<gros tirage>`) : carte, sceau du tirage, « n° 17 / 25 », lien
      vers le registre des gravées de la fiche wiki ; sans illustration pour une carte qui spoile.
    Un profil privé ou réservé aux amis est annoncé « Un joueur ». Sans mention de rôle. Une annonce de plus de 6 h
    n'est pas reprise rétroactivement (bot coupé, réglage allumé tard).
 
 Les messages viennent de `lib/discord/prestige-message.ts`, la file et la publication de `server/discord/prestige.ts`.
-Le Marché et le casino annoncent aussi l'exemplaire quand il est spécial (« Gravée 初摺 n° 17 / 25 · héritage 3 »).
+Le Marché et le casino annoncent aussi l'exemplaire quand il est spécial (« Carte Prestige, niveau 3 », « Gravée 初摺
+n° 17 / 25 », `lib/discord/copy-label.ts`).
 
 ### Activer le fil du parrainage (salon privé de l'équipe)
 

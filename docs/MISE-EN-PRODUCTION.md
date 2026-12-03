@@ -321,6 +321,12 @@ propre : tout s'applique à la bascule, derrière `prestige.enabled` comme avant
 - [ ] `/admin/prestige` : relire les seuils `prestige.requiredCount` avec l'aperçu d'équilibrage. Les cartes Prestige et
   les gravées ne comptent plus dans les quotas : le nombre de joueurs éligibles change. Vérifier `prestige.upgradeSlots`
   (20), `prestige.activeSlots` (20) et `prestige.releaseSealsPerPass` (2).
+- [ ] Vocabulaire des textes en base, que le déploiement ne touche pas. L'installation des cosmétiques du prestige ne
+  modifie jamais un cosmétique présent : dans `/admin/cosmetiques`, l'indice du titre `prestige-gardien-sanctuaire`
+  (« Gardien du sanctuaire ») devient « Consacrer une carte au sanctuaire. » / « Consecrate a card to the sanctuary. »
+  (au lieu de « Consacrer une héritière… » / « …an heirloom… ») ; renommer aussi les titres `prestige-rene` et
+  `prestige-trois-vies` si Tristan en décide ainsi. Relire les bannières de `/admin/nouveautes` qui parlent du
+  prestige.
 - [ ] Annonce publiée.
 
 **Retour arrière :**

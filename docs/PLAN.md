@@ -844,7 +844,7 @@ Fin de partie pour les joueurs qui approchent la fin du catalogue (étape 16, re
 
 ### Vocabulaire
 
-Les textes du joueur disent « carte Prestige », « niveau » et « passage » (en anglais « Prestige card », « level », « Prestige pass »), à la place d'« héritière », « héritage » et « renaissance ». Le code garde ses noms (`heritage`, `rebirth`, `heirs`, `keptByOwner`).
+Les textes du joueur disent « carte Prestige », « niveau » et « passage » (en anglais « Prestige card », « level », « Prestige pass »), à la place d'« héritière », « héritage » et « renaissance ». Le code garde ses noms (`heritage`, `rebirth`, `heirs`, `keptByOwner`). Le test `messages/prestige-vocabulary.test.ts` refuse un ancien mot dans les messages fr et en, les cosmétiques installables et l'exemplaire annoncé sur Discord, sauf exceptions listées et commentées (passive de combat « Renaissance », noms de récompenses en attente de décision). Une gravée qui a un niveau reste une gravée : elle se lit « Niveau 3 » (`fuda.level`), pas « carte Prestige ».
 
 | Notion | Porté par | Évolution |
 | --- | --- | --- |
@@ -961,7 +961,7 @@ Les versions visuelles du prestige sont arrêtées dans des ateliers de maquette
 - **Page `/prestige`** : bloc « Tes cartes Prestige » (`PrestigeCards` : actives x / 20, dormantes, libérées, sceaux, lien « Voir mes cartes dormantes » vers le filtre).
 - **Combat** : `FighterSetup.copy` (optionnel, absent des anciennes parties) garde l'habillage sur le plateau et dans les replays.
 - **Images générées** : les fonds et les effets (sanctuaire et sa boucle vidéo, rite d'encre, en-tête de `/prestige`, autels, rouleaux, nuées, poudre d'or, baren…) sont produits par une IA d'après un prompt unique, puis convertis par `npm run prestige:assets` dans `public/prestige/` : WebP, boucles traitées comme celles des vitrines, effets livrés sur fond noir ou blanc rendus transparents. Noms versionnés (`…-v1.webp`), mis en cache une semaine.
-- **Textes** : clés `prestige.*` (dont `prestige.copies` pour les états et la libération), `fuda.printing`, `fuda.heritage` dans `messages/fr.json` et `messages/en.json` ; sous-espaces client du prestige dans `i18n/client-messages.ts`. Kanji des sceaux (転生, 奉納, 初摺, 眠…) dans `lib/seal-glyphs.ts`, puis `npm run fonts:subset` et `npm run fonts:og`.
+- **Textes** : clés `prestige.*` (dont `prestige.copies` pour les états et la libération), `fuda.printing`, `fuda.heritage`, `fuda.level` dans `messages/fr.json` et `messages/en.json` ; sous-espaces client du prestige dans `i18n/client-messages.ts`. Kanji des sceaux (転生, 奉納, 初摺, 眠…) dans `lib/seal-glyphs.ts`, puis `npm run fonts:subset` et `npm run fonts:og`.
 
 ### Animations
 
