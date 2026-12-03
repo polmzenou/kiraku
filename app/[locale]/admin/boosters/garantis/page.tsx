@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { BoosterArt } from "@/components/boosters/BoosterArt";
 import { GuaranteedGrantForm, type GuaranteedOption } from "@/components/admin/GuaranteedGrantForm";
+import { RevokeSpecialButton, SpecialGrantForm } from "@/components/admin/SpecialGrantForm";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Link } from "@/i18n/navigation";
 import { contentsLabel } from "@/lib/boosters/catalog";
@@ -8,7 +9,9 @@ import { effectiveSlotFloors, localize, SLUG_PATTERN } from "@/lib/boosters/type
 import { rarityColor } from "@/lib/catalog/appearance";
 import { orderedKeys } from "@/lib/catalog/definitions";
 import { requireAdmin } from "@/server/admin";
-import { adminGuaranteedBoosters } from "@/server/admin-boosters";
+import { adminGuaranteedBoosters, adminSpecialBoosters } from "@/server/admin-boosters";
+import { heritageCap } from "@/lib/prestige/heritage";
+import { getSetting } from "@/server/settings";
 import { getBoosterRules } from "@/server/boosters/rules";
 import { getRarityDefinitions } from "@/server/catalog/rarities";
 
@@ -18,13 +21,17 @@ import { getRarityDefinitions } from "@/server/catalog/rarities";
  */
 export default async function AdminGuaranteedBoostersPage({ searchParams }: PageProps<"/[locale]/admin/boosters/garantis">) {
   await requireAdmin();
-  const [t, locale, items, definitions, rules, sp] = await Promise.all([
+  const [t, tSpecial, locale, items, definitions, rules, sp, specials, heritageMax, currentPrinting] = await Promise.all([
     getTranslations("admin.guaranteed"),
+    getTranslations("admin.special"),
     getLocale(),
     adminGuaranteedBoosters(),
     getRarityDefinitions(),
     getBoosterRules(),
     searchParams,
+    adminSpecialBoosters(),
+    getSetting("prestige.heritageMax"),
+    getSetting("prestige.printing.current"),
   ]);
   const order = orderedKeys(definitions);
   const byKey = new Map(definitions.map((d) => [d.key, d]));
@@ -104,6 +111,51 @@ export default async function AdminGuaranteedBoostersPage({ searchParams }: Page
             })}
           </ul>
           <GuaranteedGrantForm key={initial ?? "first"} options={options} initial={initial} />
+
+          {/* Boosters prestige / gravés : même tirage que le garanti, dernière carte avec prestige et gravure choisis */}
+          <SpecialGrantForm options={options} heritageMax={heritageCap({ heritageMax })} currentPrinting={currentPrinting} />
+          <section aria-labelledby="special-pending" className="flex flex-col gap-3">
+            <h3 id="special-pending" className="font-title text-lg font-bold">
+              {tSpecial("pendingTitle", { count: specials.length })}
+            </h3>
+            {specials.length === 0 ? (
+              <p className="text-sm text-text-muted">{tSpecial("pendingEmpty")}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border rounded-card border border-border">
+                {specials.map((b) => {
+                  const type = sorted.find((i) => i.type.id === b.boosterTypeId)?.type;
+                  const r = rarityOf(type?.guaranteed ?? null);
+                  const promise = tSpecial("promise", {
+                    heritage: b.heritage,
+                    printing: b.printing ?? 0,
+                    serial: b.serial ?? 0,
+                    engraved: b.printing === null ? "none" : b.serial === null ? "random" : "chosen",
+                  });
+                  const label = `${b.owner.username} · ${r.name} · ${promise}`;
+                  return (
+                    <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Link href={`/admin/utilisateurs?q=${encodeURIComponent(b.owner.username)}`} className="font-bold text-link underline underline-offset-4">
+                          {b.owner.username}
+                        </Link>
+                        <span className="flex items-center gap-1 font-bold" style={{ color: r.color }}>
+                          <span aria-hidden="true" lang="ja" className="font-seal">
+                            {r.seal}
+                          </span>
+                          {r.name}
+                        </span>
+                        <span className="text-kin">{promise}</span>
+                        <time dateTime={b.createdAt.toISOString()} className="text-xs text-text-muted">
+                          {b.createdAt.toLocaleDateString(locale)}
+                        </time>
+                      </span>
+                      <RevokeSpecialButton id={b.id} label={label} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
         </>
       )}
     </div>

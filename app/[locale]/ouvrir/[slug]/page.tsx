@@ -13,7 +13,7 @@ import { getBoosterOffers } from "@/server/boosters/pools";
 import { getBoosterRules } from "@/server/boosters/rules";
 import { boosterStateFrom } from "@/server/boosters/state";
 import { getBoosterCredits, hadBoosterCredit } from "@/server/economy/queries";
-import { findOwnSealed } from "@/server/boosters/open";
+import { findOwnSealed, findOwnSpecial } from "@/server/boosters/open";
 import { getSealedDisplays } from "@/server/boosters/sealed";
 import { guestInviteOf } from "@/server/referral/invite";
 import { getSetting } from "@/server/settings";
@@ -68,13 +68,22 @@ export default async function OpenBoosterPage({ params, searchParams }: PageProp
       : null;
   const ownSachet = sachet && sachet.kind === type.slug ? sachet : null;
   const sealed = ownSachet && !ownSachet.opened ? { id: ownSachet.id, kind: ownSachet.kind } : null;
+  // Booster prestige / gravé donné par l'équipe (?special=…) : il s'ouvre sur la page de son type garanti, caché
+  // pour les autres. Déjà ouvert, il garde la page pendant le récap, comme un sachet.
+  const found =
+    typeof sp.special === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(sp.special)
+      ? await findOwnSpecial(user.id, sp.special, { includeOpened: true })
+      : null;
+  const ownSpecial = found && found.slug === type.slug ? found : null;
+  const special =
+    ownSpecial && !ownSpecial.opened ? { id: ownSpecial.id, heritage: ownSpecial.heritage, printing: ownSpecial.printing, serial: ownSpecial.serial } : null;
   // Type caché dont le dernier crédit vient de s'ouvrir : le refresh() re-rend la page pendant le récap.
   // Lu seulement dans ce cas, la ligne du crédit reste à 0.
   const hadCredit =
-    wantsCredit && credits === 0 && offer.availability === "hidden" && !ownSachet
+    wantsCredit && credits === 0 && offer.availability === "hidden" && !ownSachet && !ownSpecial
       ? await hadBoosterCredit(user.id, type.id)
       : false;
-  const mode = creditPageMode({ availability: offer.availability, credits, hadCredit, ownSachet: ownSachet !== null });
+  const mode = creditPageMode({ availability: offer.availability, credits, hadCredit, ownSachet: ownSachet !== null || ownSpecial !== null });
   if (!mode.show) notFound();
   const [sealedTypes, karmaThreshold] = await Promise.all([getSealedDisplays(locale), getSetting("booster.apocalypseKarma")]);
   const name = localize(type.name, locale);
@@ -116,6 +125,7 @@ export default async function OpenBoosterPage({ params, searchParams }: PageProp
         initialCount={askedCount}
         sealedTypes={sealedTypes}
         sealed={sealed}
+        special={special}
         karma={{ current: user.apocalypseKarma, threshold: karmaThreshold }}
       />
     </PageShell>

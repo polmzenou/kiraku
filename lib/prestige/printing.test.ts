@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seededRng, type Rng } from "@/lib/rng";
-import { engravable, fudaCopyOf, ONE_OF_ONE_PRINTING, pickFreeSerial, printingSize, readEditions, rollEngravings, sealOf, type PrintingRules } from "./printing";
+import { engravable, fudaCopyOf, ONE_OF_ONE_PRINTING, pickFreeSerial, printingSize, readEditions, readHeritages, rollEngravings, sealOf, type PrintingRules } from "./printing";
 
 const ORDER = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "XR"];
 const RULES: PrintingRules = { minPrestige: 1, chanceBp: { MYTHIC: 200, XR: 10_000, LEGENDARY: 10_000 }, sizes: { MYTHIC: 25 }, current: 1 };
@@ -105,5 +105,14 @@ describe("affichage d'une édition", () => {
     expect([...editions]).toEqual([[2, { printing: 1, serial: 17, size: 25 }]]);
     expect(readEditions(null).size).toBe(0);
     expect(readEditions({ position: 1 }).size).toBe(0);
+  });
+});
+
+describe("readHeritages", () => {
+  it("lit le prestige rangé avec les éditions, que readEditions ignore sans gravure", () => {
+    const raw = [{ position: 3, heritage: 4 }, { position: 2, printing: 1, serial: 17, size: 25 }, { position: 1, printing: 1, serial: 2, size: 25, heritage: 2 }, { position: 0, heritage: 9 }];
+    expect([...readHeritages(raw)]).toEqual([[3, 4], [1, 2]]);
+    expect([...readEditions(raw).keys()]).toEqual([2, 1]);
+    expect(readHeritages(null).size).toBe(0);
   });
 });

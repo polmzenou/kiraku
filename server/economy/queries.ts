@@ -42,6 +42,16 @@ export const getSealedDrops = cache(async (userId: string): Promise<SealedDropVi
   });
 });
 
+/** Boosters prestige / gravés à ouvrir du joueur, du plus ancien au plus récent. Lu une fois par requête. */
+export const getSpecialBoosters = cache(async (userId: string) =>
+  prisma.specialBooster.findMany({
+    where: { ownerId: userId, openedAt: null },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 50,
+    select: { id: true, boosterTypeId: true, heritage: true, printing: true, serial: true },
+  }),
+);
+
 export type LedgerRow = {
   id: string;
   amount: number;

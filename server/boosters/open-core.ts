@@ -24,6 +24,8 @@ import { computeStock, consumeStock, stockRulesFor, type StockSettings, type Sto
 import { bonusesFor, creditBonuses, priceFor, type BoosterTypeView } from "@/lib/boosters/types";
 import type { Rarity } from "@/lib/catalog/rarity";
 import { isNotablePull } from "@/lib/home/notable-pulls";
+import { cardsWithFreeSerial } from "@/lib/boosters/special";
+import { parseSetting } from "@/lib/settings/defaults";
 import { printingSize, rollEngravings, type Edition, type PrintingRules } from "@/lib/prestige/printing";
 import type { OpeningSource } from "@/lib/referral/steps";
 import { consumeBoosters, CreditError } from "../economy/credits";
@@ -33,7 +35,7 @@ import type { Tx } from "../social/lock";
 import { notify, notifyingTransaction, type OnNotified } from "../social/notify";
 import { loadOwnedCopies } from "./duplicate-guard";
 import { recordDiscoveries } from "../collection/discovery";
-import { takeSerial } from "../prestige/printing-core";
+import { takeChosenSerial, takeSerial } from "../prestige/printing-core";
 import { awardFrescoPieces, coinsAfter, grantFrescoLots, type AwardedFresco, type FrescoDropInput, type FrescoGrant } from "../fresco/award-core";
 
 export type OpenErrorCode =
@@ -45,7 +47,9 @@ export type OpenErrorCode =
   | "PRICE_CHANGED"
   | "NOT_ENOUGH_ZENI"
   | "NOT_FOR_SALE"
-  | "GUARANTEE_EMPTY";
+  | "GUARANTEE_EMPTY"
+  // Booster gravé : le numéro promis n'est plus libre sur aucune carte de sa rareté
+  | "SERIAL_UNAVAILABLE";
 
 export class OpenError extends Error {
   constructor(readonly code: OpenErrorCode) {
@@ -143,6 +147,8 @@ export type OpenedBoosterRow = {
     wished: boolean;
     /** Édition gravée tirée (prestige), ou null pour un exemplaire ordinaire. */
     edition: Edition | null;
+    /** Prestige de l'exemplaire (heritage) : 0, sauf la dernière carte d'un booster prestige donné par l'équipe. */
+    heritage: number;
   }[];
   /** Fragment de fresque glissé dans ce booster, et ses récompenses inscrites. */
   fresco?: AwardedFresco | null;
@@ -201,6 +207,9 @@ export function readBannerPity(raw: unknown): Record<string, number> {
 
 type DrawnRow = Omit<OpenedBoosterRow, "cards"> & { cards: DrawnCard[] };
 
+/** Dernière carte d'un booster prestige / gravé : prestige, gravure promise, taille d'un tirage neuf pour sa rareté. */
+export type ForcedCopy = { heritage: number; engraving: { printing: number; serial: number | null } | null; size: number; rng: Rng };
+
 /**
  * Enregistre des boosters tirés : cartes revérifiées (publiées, rareté et poids inchangés), éditions gravées,
  * exemplaires, découvertes, liste de souhaits, lignes BoosterOpening et gros tirages du carrousel.
@@ -223,6 +232,11 @@ async function persistDraw(
     engrave?: { rules: PrintingRules; rng: Rng } | null;
     /** Fresques : un jet par booster enregistré, après les cartes. */
     fresco?: FrescoDropInput | null;
+    /**
+     * Booster prestige / gravé : la dernière carte du dernier booster sort avec ce prestige et cette gravure (numéro
+     * choisi, ou libre au hasard ; taille d'un tirage neuf `size`). Un numéro qui n'est plus libre annule l'ouverture.
+     */
+    forced?: ForcedCopy | null;
   },
 ): Promise<OpenedBoosterRow[]> {
   const { userId, type, rules, now } = input;
@@ -266,6 +280,7 @@ async function persistDraw(
         featured: c.featured === true,
         wished: wished.delete(c.cardId),
         edition: null as Edition | null,
+        heritage: 0,
       };
     }),
   }));
@@ -274,16 +289,39 @@ async function persistDraw(
   // libre au hasard dans le tirage en cours. Compteurs pris dans l'ordre des ids de carte : deux ouvertures qui
   // gravent les mêmes cartes ne s'interbloquent pas. Un tirage épuisé laisse la carte ordinaire.
   const rarityOrder = rules.rarities ?? Object.keys(rules.rates);
+  const flat = boosters.flatMap((b) => b.cards);
+  // Carte promise d'un booster prestige / gravé : la dernière, jamais regravée au hasard
+  const forcedAt = input.forced ? flat.length - 1 : -1;
+  const forcedEngraving = input.forced?.engraving ?? null;
+  const toEngrave: { index: number; take: () => Promise<Edition | null> }[] = [];
   if (input.engrave) {
     const { rules: printing, rng } = input.engrave;
-    const flat = boosters.flatMap((b) => b.cards);
-    const picked = rollEngravings(rng, flat, { prestige: input.prestige, order: rarityOrder, rules: printing });
-    picked.sort((a, b) => (flat[a].cardId < flat[b].cardId ? -1 : flat[a].cardId > flat[b].cardId ? 1 : a - b));
-    for (const i of picked) {
+    for (const i of rollEngravings(rng, flat, { prestige: input.prestige, order: rarityOrder, rules: printing })) {
+      if (i === forcedAt && forcedEngraving) continue;
       const card = flat[i];
-      card.edition = await takeSerial(tx, { cardId: card.cardId, printing: printing.current, size: printingSize(card.rarity, printing), rng });
+      toEngrave.push({ index: i, take: () => takeSerial(tx, { cardId: card.cardId, printing: printing.current, size: printingSize(card.rarity, printing), rng }) });
     }
   }
+  if (forcedAt >= 0 && input.forced) {
+    const { engraving, size, rng } = input.forced;
+    const card = flat[forcedAt];
+    card.heritage = input.forced.heritage;
+    if (engraving) {
+      toEngrave.push({
+        index: forcedAt,
+        take: async () => {
+          const edition = engraving.serial !== null
+            ? await takeChosenSerial(tx, { cardId: card.cardId, printing: engraving.printing, size, serial: engraving.serial })
+            : await takeSerial(tx, { cardId: card.cardId, printing: engraving.printing, size, rng });
+          if (!edition) throw new OpenError("SERIAL_UNAVAILABLE");
+          return edition;
+        },
+      });
+    }
+  }
+  // Compteurs pris dans l'ordre des ids de carte (puis des positions) : pas d'interblocage entre deux ouvertures
+  toEngrave.sort((a, b) => (flat[a.index].cardId < flat[b.index].cardId ? -1 : flat[a.index].cardId > flat[b.index].cardId ? 1 : a.index - b.index));
+  for (const e of toEngrave) flat[e.index].edition = await e.take();
 
   await tx.userCard.createMany({
     data: boosters.flatMap((b) =>
@@ -293,13 +331,14 @@ async function persistDraw(
         cardId: c.cardId,
         obtainedAt: now,
         ...(c.edition && { printing: c.edition.printing, serial: c.edition.serial }),
+        ...(c.heritage > 0 && { heritage: c.heritage }),
       })),
     ),
   });
-  // Provenance d'une gravée : son premier propriétaire, sorti du booster
-  const engraved = boosters.flatMap((b) => b.cards.filter((c) => c.edition !== null));
-  if (engraved.length > 0) {
-    await tx.userCardOwner.createMany({ data: engraved.map((c) => ({ userCardId: c.userCardId, ownerId: userId, via: "DRAW" as const, at: now })) });
+  // Provenance d'une pièce spéciale (gravée ou de prestige) : son premier propriétaire, sorti du booster
+  const special = boosters.flatMap((b) => b.cards.filter((c) => c.edition !== null || c.heritage > 0));
+  if (special.length > 0) {
+    await tx.userCardOwner.createMany({ data: special.map((c) => ({ userCardId: c.userCardId, ownerId: userId, via: "DRAW" as const, at: now })) });
   }
   // Un tirage sans nouveauté n'écrit rien
   await recordDiscoveries(tx, toRecord.map((cardId) => ({ userId, cardId })), now);
@@ -319,8 +358,11 @@ async function persistDraw(
       source: input.source,
       apocalypse: b.apocalypse,
       // Le lien de partage montre la gravée même après sa vente : édition copiée à sa place dans le booster
-      ...(b.cards.some((c) => c.edition) && {
-        editions: b.cards.flatMap((c, position) => (c.edition ? [{ position, ...c.edition }] : [])),
+      // Prestige donné par l'équipe : rangé au même endroit (une entrée sans édition est ignorée par readEditions)
+      ...(b.cards.some((c) => c.edition || c.heritage > 0) && {
+        editions: b.cards.flatMap((c, position) =>
+          c.edition || c.heritage > 0 ? [{ position, ...c.edition, ...(c.heritage > 0 && { heritage: c.heritage }) }] : [],
+        ),
       }),
       createdAt: now,
     })),
@@ -632,4 +674,123 @@ export async function openSealedWith(db: PrismaClient, input: OpenSealedInput, o
     const frescoGrants = input.fresco ? await grantFrescoLots(tx, userId, [booster.fresco ?? null], input.fresco.lotDeps, now) : [];
     return { booster, karma: sealed.karma, incenseActive: incense !== null, superIncenseActive: boost?.super ?? false, frescoGrants };
   }, TX, onNotified);
+}
+
+export type OpenSpecialInput = {
+  userId: string;
+  specialId: string;
+  /** Type garanti du booster (kind GUARANTEED, sa rareté sert la dernière carte). */
+  type: OpenType;
+  rules: { draw: DrawRules };
+  tables: RarityTables;
+  pool: CardPool;
+  incense?: IncenseDraw;
+  superIncense?: SuperIncenseDraw;
+  /** Éditions gravées au hasard des autres cartes ; absent ou null quand le prestige est coupé. */
+  printing?: PrintingRules | null;
+  rng: Rng;
+};
+
+export type OpenSpecialOutcome = {
+  booster: OpenedBoosterRow;
+  pityCount: number;
+  incenseActive: boolean;
+  superIncenseActive: boolean;
+};
+
+/**
+ * Ouvre un booster prestige / gravé donné par l'équipe (SpecialBooster). Le booster est réclamé par un UPDATE
+ * conditionnel (deux clics ne l'ouvrent pas deux fois), puis tiré comme un crédit du garanti de sa rareté. Sa dernière
+ * carte est prise parmi les cartes de la rareté où la gravure promise est encore libre, et sort avec le prestige et la
+ * gravure du don. Aucune carte libre : SERIAL_UNAVAILABLE, rien n'est écrit et le booster reste au joueur.
+ */
+export async function openSpecialWith(db: PrismaClient, input: OpenSpecialInput): Promise<OpenSpecialOutcome> {
+  const { userId, type, rules } = input;
+  if (type.kind !== "GUARANTEED" || !type.guaranteed) throw new OpenError("NOT_FOR_SALE");
+  const rarity = type.guaranteed;
+  if (Object.values(input.pool).every((ids) => ids.length === 0)) throw new OpenError("EMPTY_POOL");
+
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(740_210_001)`;
+      const [user] = await tx.$queryRaw<
+        { pityCount: number; standardCount: number; bannedAt: Date | null; incenseUntil: Date | null; superIncenseUntil: Date | null; prestige: number }[]
+      >`
+        SELECT "pityCount", "standardCount", "bannedAt", "incenseUntil", "superIncenseUntil", "prestige" FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      if (!user) throw new OpenError("NO_USER");
+      if (user.bannedAt) throw new OpenError("BANNED");
+
+      const now = new Date();
+      const claimed = await tx.specialBooster.updateMany({
+        where: { id: input.specialId, ownerId: userId, boosterTypeId: type.id, openedAt: null },
+        data: { openedAt: now },
+      });
+      if (claimed.count !== 1) throw new OpenError("NO_BOOSTER");
+      const special = await tx.specialBooster.findUniqueOrThrow({ where: { id: input.specialId }, select: { heritage: true, printing: true, serial: true } });
+      const engraving = special.printing !== null ? { printing: special.printing, serial: special.serial } : null;
+
+      // Taille d'un tirage neuf pour la rareté, lue en base (le prestige coupé n'empêche pas une gravure promise)
+      const sizesRow = await tx.gameSetting.findUnique({ where: { key: "prestige.printing.sizes" }, select: { value: true } });
+      const size = printingSize(rarity, { sizes: parseSetting("prestige.printing.sizes", sizesRow?.value) });
+      let guaranteedIds: string[] | null = null;
+      if (engraving) {
+        const ids = input.pool[rarity] ?? [];
+        const counters = await tx.cardPrinting.findMany({ where: { cardId: { in: [...ids] }, printing: engraving.printing }, select: { cardId: true, size: true, taken: true } });
+        guaranteedIds = cardsWithFreeSerial(ids, engraving, counters, () => size);
+        if (guaranteedIds.length === 0) throw new OpenError("SERIAL_UNAVAILABLE");
+      }
+
+      const boost = activeIncense(input, user, now);
+      const incense = boost?.draw ?? null;
+      const drawRules = incense?.draw ?? rules.draw;
+      const owned = await loadOwnedCopies(tx, userId, drawRules.duplicateGuard, input.pool);
+      const drawn = drawGuarded(() => drawBoosters(input.rng, {
+        pool: input.pool,
+        rules: { ...drawRules, divineOdds: 0, apocalypseOdds: 0 },
+        tables: incense?.tables ?? input.tables,
+        bonuses: creditBonuses(type),
+        state: { pityCount: user.pityCount, standardCount: user.standardCount },
+        count: 1,
+        owned,
+        guaranteed: rarity,
+        guaranteedIds,
+      }));
+      const [b] = drawn.boosters;
+      if (!b || b.drop || b.cards.length === 0) throw new OpenError("EMPTY_POOL");
+
+      const [booster] = await persistDraw(tx, {
+        userId,
+        type,
+        rules: rules.draw,
+        pool: input.pool,
+        now,
+        prestige: user.prestige,
+        source: "CREDIT",
+        engrave: input.printing ? { rules: input.printing, rng: input.rng } : null,
+        forced: { heritage: special.heritage, engraving, size, rng: input.rng },
+        drawn: [{
+          id: randomUUID(),
+          golden: b.golden,
+          divine: false,
+          sealed: null,
+          apocalypse: null,
+          pityTriggered: b.pityTriggered,
+          featuredHit: false,
+          featuredPityTriggered: false,
+          zeniSpent: 0,
+          cards: b.cards,
+        }],
+      });
+      if (!booster) throw new OpenError("EMPTY_POOL");
+
+      await tx.specialBooster.update({ where: { id: input.specialId }, data: { openingId: booster.id }, select: { id: true } });
+      await tx.user.update({
+        where: { id: userId },
+        data: { pityCount: drawn.state.pityCount, standardCount: drawn.state.standardCount },
+        select: { id: true },
+      });
+      return { booster, pityCount: drawn.state.pityCount, incenseActive: incense !== null, superIncenseActive: boost?.super ?? false };
+    },
+    TX,
+  );
 }

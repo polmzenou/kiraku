@@ -182,6 +182,23 @@ présence en 1,6 s depuis des volutes, pendant que la carte vacille et se pose. 
 Hors de la pile (récap à plusieurs boosters, aperçu de l'admin), une carte spectrale se forme aussi dans son canvas
 quand elle se retourne. Le banc `/admin/test-ouverture` a un scénario « Esprit ».
 
+## Boosters prestige / gravés
+
+`/admin/boosters/garantis` donne aussi des boosters **prestige / gravés**. Seul l'admin peut les
+donner : ils ne sont ni proposés ni vendus. Chacun est une ligne `SpecialBooster` (migration
+`20261203140000_boosters_speciaux`). L'admin choisit :
+
+- la rareté, c'est-à-dire le booster garanti `garanti-<rareté>` qui sert de tirage ;
+- un prestige de 0 au plafond `prestige.heritageMax` ;
+- s'il le souhaite, une gravure : un tirage et un numéro, choisi ou libre au hasard.
+
+À l'ouverture, la dernière carte du booster sort dans cette rareté avec ce prestige (`UserCard.heritage`)
+et cette gravure. Un numéro est unique par carte et ne ressort jamais. La carte est donc tirée
+**seulement parmi celles où ce tirage et ce numéro sont encore libres**. Si aucune ne l'est plus, le
+don est refusé, ou l'ouverture échoue (`SERIAL_UNAVAILABLE`) et le booster reste au joueur. Le joueur
+reçoit un cadeau de l'équipe avec la promesse et ouvre ce booster depuis son inventaire
+(`/ouvrir/garanti-<rareté>?special=<id>`). Un booster pas encore ouvert se retire depuis la même page.
+
 ## Liste, actions groupées et suppression
 
 La liste se trie (modification, nom, rareté, puissance, numéro), se filtre par type (bases ou

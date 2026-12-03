@@ -51,7 +51,7 @@ async function stockSettings(tx: Tx): Promise<StockSettings> {
 }
 
 /** Héritage le plus haut qu'un admin peut poser (prestige.heritageMax, 5 au plus), lu dans la transaction. */
-async function heritageCapIn(tx: Tx): Promise<number> {
+export async function heritageCapIn(tx: Tx): Promise<number> {
   const row = await tx.gameSetting.findUnique({ where: { key: "prestige.heritageMax" }, select: { value: true } });
   return heritageCap({ heritageMax: parseSetting("prestige.heritageMax", row?.value) });
 }
@@ -93,11 +93,12 @@ async function superIncenseEvery(tx: Tx): Promise<number> {
 }
 
 /** Cadeau de l'équipe : le joueur est notifié, l'admin n'est jamais nommé. */
-async function giftFromTeam(
+export async function giftFromTeam(
   tx: Tx,
   gift: { userId: string; adminId: string; quantity: number; message: string | null; now: Date } & (
     | { kind: "CARD"; cardId: string }
-    | { kind: "BOOSTER"; boosterTypeId: string }
+    // `special` : booster prestige / gravé (SpecialBooster), sa promesse dans la notification
+    | { kind: "BOOSTER"; boosterTypeId: string; special?: { heritage: number; printing: number | null; serial: number | null } }
     | { kind: "INCENSE" }
   ),
 ) {
@@ -123,7 +124,7 @@ async function giftFromTeam(
       gift.kind === "CARD"
         ? { kind: "CARD", cardId: gift.cardId, quantity: gift.quantity }
         : gift.kind === "BOOSTER"
-          ? { kind: "BOOSTER", boosterTypeId: gift.boosterTypeId, quantity: gift.quantity }
+          ? { kind: "BOOSTER", boosterTypeId: gift.boosterTypeId, quantity: gift.quantity, ...(gift.special && { special: gift.special }) }
           : { kind: "INCENSE", quantity: gift.quantity },
     now: gift.now,
   });

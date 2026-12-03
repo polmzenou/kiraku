@@ -147,8 +147,21 @@ export function parseListingPayload(raw: unknown): ListingPayload | null {
  */
 export type TeamGiftPayload =
   | { kind: "CARD"; cardId: string; quantity: number }
-  | { kind: "BOOSTER"; boosterTypeId: string; quantity: number }
+  // `special` : boosters prestige / gravés (prestige, tirage et numéro promis à la dernière carte)
+  | { kind: "BOOSTER"; boosterTypeId: string; quantity: number; special?: TeamGiftSpecial }
   | { kind: "INCENSE"; quantity: number };
+
+export type TeamGiftSpecial = { heritage: number; printing: number | null; serial: number | null };
+
+function parseSpecial(raw: unknown): TeamGiftSpecial | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const int = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+  if (!int(r.heritage, 0, 5)) return null;
+  if (r.printing !== null && !int(r.printing, 1, 1000)) return null;
+  if (r.serial !== null && !int(r.serial, 1, 10_000)) return null;
+  return { heritage: r.heritage as number, printing: r.printing as number | null, serial: r.printing === null ? null : (r.serial as number | null) };
+}
 
 /** Retrait par l'équipe : `count` exemplaires de la carte (1 avant le retrait de tous les exemplaires d'une carte). */
 export type TeamCardRemovedPayload = {
@@ -173,7 +186,10 @@ export function parseTeamGiftPayload(raw: unknown): TeamGiftPayload | null {
   const quantity = Number.isSafeInteger(r.quantity) && (r.quantity as number) > 0 ? (r.quantity as number) : null;
   if (quantity === null) return null;
   if (r.kind === "CARD" && id(r.cardId)) return { kind: "CARD", cardId: r.cardId, quantity };
-  if (r.kind === "BOOSTER" && id(r.boosterTypeId)) return { kind: "BOOSTER", boosterTypeId: r.boosterTypeId, quantity };
+  if (r.kind === "BOOSTER" && id(r.boosterTypeId)) {
+    const special = parseSpecial(r.special);
+    return { kind: "BOOSTER", boosterTypeId: r.boosterTypeId, quantity, ...(special && { special }) };
+  }
   if (r.kind === "INCENSE") return { kind: "INCENSE", quantity };
   return null;
 }

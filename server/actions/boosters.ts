@@ -10,7 +10,7 @@ import { isFrozen } from "@/lib/account/deletion";
 import { fudaCopyOf } from "@/lib/prestige/printing";
 import { boosterStateFrom, type BoosterState } from "../boosters/state";
 import { cardViews } from "../boosters/display";
-import { openBoosters, openSealed } from "../boosters/open";
+import { openBoosters, openSealed, openSpecial } from "../boosters/open";
 import { OpenError, type OpenedBoosterRow, type OpenErrorCode } from "../boosters/open-core";
 import { pushLater } from "../market/queries";
 import { qualifyLater } from "../economy/referral";
@@ -34,6 +34,7 @@ export type OpenBoosterError =
   | "NOT_ENOUGH_ZENI"
   | "NOT_FOR_SALE"
   | "GUARANTEE_EMPTY"
+  | "SERIAL_UNAVAILABLE"
   | "UNAVAILABLE";
 
 export type OpenBoosterResult =
@@ -68,6 +69,7 @@ const PUBLIC_ERRORS: Partial<Record<OpenErrorCode, OpenBoosterError>> = {
   NOT_ENOUGH_ZENI: "NOT_ENOUGH_ZENI",
   NOT_FOR_SALE: "NOT_FOR_SALE",
   GUARANTEE_EMPTY: "GUARANTEE_EMPTY",
+  SERIAL_UNAVAILABLE: "SERIAL_UNAVAILABLE",
 };
 
 export async function openBoosterAction(input: unknown): Promise<OpenBoosterResult> {
@@ -149,8 +151,8 @@ function toView(b: OpenedBoosterRow, views: Awaited<ReturnType<typeof cardViews>
       regained: c.regained,
       featured: c.featured,
       wished: c.wished,
-      // Gravée : cartouche vermillon et révélation à la baren
-      copy: c.edition ? fudaCopyOf({ heritage: 0, ...c.edition }, seals) : null,
+      // Gravée : cartouche vermillon et révélation à la baren ; prestige d'un booster donné par l'équipe
+      copy: c.edition || c.heritage > 0 ? fudaCopyOf({ heritage: c.heritage, printing: null, serial: null, ...c.edition }, seals) : null,
     })),
   };
 }
@@ -193,4 +195,41 @@ export async function openSealedAction(input: unknown): Promise<OpenSealedResult
   ]);
   refresh();
   return { ok: true, booster: { ...toView(booster, views, seals), fresco }, karma };
+}
+
+export type OpenSpecialResult =
+  | { ok: true; booster: OpenedBoosterView; state: BoosterState }
+  | { ok: false; error: OpenBoosterError };
+
+const openSpecialSchema = z.object({ special: z.string().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/) });
+
+/** Ouvre un booster prestige / gravé donné par l'équipe : la dernière carte sort avec le prestige et la gravure promis. */
+export async function openSpecialAction(input: unknown): Promise<OpenSpecialResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "NO_SESSION" };
+
+  const parsed = openSpecialSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+
+  // Propriété : le booster est cherché parmi ceux du compte de la session, puis réclamé sous verrou
+  if (user.bannedAt || isFrozen(user)) return { ok: false, error: "UNAVAILABLE" };
+
+  if (!(await rateLimit(`open:${user.id}`, { limit: 20, windowSeconds: 10 })).success) {
+    return { ok: false, error: "RATE_LIMITED" };
+  }
+
+  let opened: Awaited<ReturnType<typeof openSpecial>>;
+  try {
+    opened = await openSpecial(user.id, parsed.data.special);
+  } catch (e) {
+    if (e instanceof OpenError) return { ok: false, error: PUBLIC_ERRORS[e.code] ?? "UNAVAILABLE" };
+    console.error("[boosters] ouverture d'un booster prestige / gravé impossible", e);
+    return { ok: false, error: "UNAVAILABLE" };
+  }
+  const { outcome, rules } = opened;
+  const locale = await getLocale();
+  const [views, seals] = await Promise.all([cardViews(outcome.booster.cards.map((c) => c.cardId), locale), getPrintingSeals()]);
+  const state = boosterStateFrom({ ...user, pityCount: outcome.pityCount }, rules);
+  refresh();
+  return { ok: true, booster: toView(outcome.booster, views, seals), state };
 }
