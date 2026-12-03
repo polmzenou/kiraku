@@ -5025,7 +5025,7 @@
           "chanceBp": "Per 10,000 cards drawn: 200 = 2%. Empty: the rarity is never engraved. Mythic and above only.",
           "sizes": "Numbers in a printing, fixed when it opens: changing the size only affects printings not started yet.",
           "current": "Raising this number opens a new printing for every card: numbers start again from 1, with the printing's seal.",
-          "recycleMultiplier": "A recycled engraved copy is worth this multiple of an ordinary copy, at rebirth as when recycling."
+          "recycleMultiplier": "An engraved copy recycled on its own, from its copy row, is worth this multiple of an ordinary copy. It never leaves at a Prestige pass."
         },
         "seals": "Two to four kanji per printing, from the seal font (lib/seal-glyphs.ts): any other kanji is refused.",
         "riteStyle": "Cinematic: the screen fades to black, recycled cards stream as light to the centre, a burst and a gold plate, then the boxes. Ink: inkstone, golden petals, cycle scroll. Try both in the “Rebirth rites” bench above.",

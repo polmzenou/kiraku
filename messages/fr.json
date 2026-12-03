@@ -5025,7 +5025,7 @@
           "chanceBp": "Pour 10 000 cartes tirées : 200 = 2 %. Vide : la rareté n'est jamais gravée. Réservé aux Mythiques et au-dessus.",
           "sizes": "Nombre de numéros d'un tirage, figé à son ouverture : changer la taille ne touche que les tirages pas encore commencés.",
           "current": "Monter ce numéro ouvre un nouveau tirage pour toutes les cartes : les numéros repartent de 1, avec le sceau du tirage.",
-          "recycleMultiplier": "Une gravée recyclée vaut ce multiple d'un exemplaire ordinaire, à la renaissance comme au recyclage."
+          "recycleMultiplier": "Une gravée recyclée seule, depuis sa ligne d'exemplaire, vaut ce multiple d'un exemplaire ordinaire. Elle ne part jamais au passage."
         },
         "seals": "Deux à quatre kanji par tirage, pris dans la police des sceaux (lib/seal-glyphs.ts) : un autre kanji est refusé.",
         "riteStyle": "Cinématique : l'écran passe au noir, les cartes recyclées filent en lumière vers le centre, éclat et plaque d'or, puis les box. Encre : pierre à encre, pétales dorés, rouleau du cycle. Essaie les deux depuis le banc « Rites de renaissance » plus haut.",
