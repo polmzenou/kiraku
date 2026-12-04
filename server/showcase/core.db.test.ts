@@ -32,7 +32,7 @@ describe.skipIf(!url)("vitrines multiples (base réelle)", () => {
     return user.id;
   }
 
-  async function give(userId: string, cardId: string, status: "COLLECTION" | "BATTLE" | "AUCTION" = "COLLECTION") {
+  async function give(userId: string, cardId: string, status: "COLLECTION" | "BATTLE" | "AUCTION" | "EXPEDITION" | "CASINO" = "COLLECTION") {
     return (await prisma.userCard.create({ data: { ownerId: userId, cardId, status }, select: { id: true } })).id;
   }
 
@@ -111,6 +111,23 @@ describe.skipIf(!url)("vitrines multiples (base réelle)", () => {
     await give(a, cards[2], "AUCTION");
     expect(await code(setShowcaseCardsWith(prisma, a, id, [cards[2]]))).toBe("NOT_OWNED");
     expect(recent).not.toBe(old);
+  }, 60_000);
+
+  it("expose une carte dont le seul exemplaire est en expédition, en combat ou au casino, et préfère un exemplaire libre", async () => {
+    const a = await player();
+    const away = await give(a, cards[1], "EXPEDITION");
+    const fighting = await give(a, cards[2], "BATTLE");
+    const staked = await give(a, cards[3], "CASINO");
+    const id = await createShowcaseWith(prisma, a, { ...blank, layout: "GRID_2X2" }, 6);
+    await setShowcaseCardsWith(prisma, a, id, [cards[1], cards[2], cards[3]]);
+    const shown = await prisma.showcaseItem.findMany({ where: { showcaseId: id }, orderBy: { position: "asc" } });
+    expect(shown.map((i) => i.userCardId)).toEqual([away, fighting, staked]);
+    // Un exemplaire en collection passe avant un exemplaire engagé
+    const other = await createShowcaseWith(prisma, a, { ...blank, layout: "GRID_2X2" }, 6);
+    const free = await give(a, cards[4]);
+    await give(a, cards[4], "EXPEDITION");
+    await setShowcaseCardsWith(prisma, a, other, [cards[4]]);
+    expect((await prisma.showcaseItem.findFirstOrThrow({ where: { showcaseId: other } })).userCardId).toBe(free);
   }, 60_000);
 
   it("resserre les cartes quand la disposition rétrécit", async () => {

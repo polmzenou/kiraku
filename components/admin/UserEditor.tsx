@@ -160,6 +160,30 @@ function IncenseForm({ incense }: { incense: Incense }) {
   );
 }
 
+type SuperIncense = Incense & { eligible: boolean; minPrestige: number };
+
+/** Super Encens disponibles : réglage silencieux (pas de notification), activable dès le prestige requis. */
+function SuperIncenseForm({ superIncense }: { superIncense: SuperIncense }) {
+  const t = useTranslations("admin.users");
+  const format = useFormatter();
+  const [mode, setMode] = useState<Mode>("ADD");
+  const [amount, setAmount] = useState(1);
+  let next: number | null = null;
+  try { next = adjustedValue(superIncense.available, mode, amount); } catch { /* Quantité refusée. */ }
+  return (
+    <MutationForm title={t("superIncense")} change={{ kind: "superIncense", mode, amount }} disabled={next === null}>
+      <p className="text-sm">{t("incenseAvailable", { count: superIncense.available })}</p>
+      <p className="text-xs text-text-muted">{t("superIncenseDetail", { earned: superIncense.earned, bonus: format.number(superIncense.bonus, { signDisplay: "exceptZero" }), used: superIncense.used })}</p>
+      {!superIncense.eligible && <p className="text-xs text-shu">{t("superIncenseLocked", { prestige: superIncense.minPrestige })}</p>}
+      {superIncense.activeUntil && <p className="text-xs text-kin">{t("incenseActiveUntil", { date: format.dateTime(superIncense.activeUntil, { dateStyle: "short", timeStyle: "short" }) })}</p>}
+      <ModeField value={mode} onChange={(v) => { setMode(v); setAmount(v === "SET" ? Math.min(superIncense.available, MAX_ADMIN_QUANTITY) : 1); }} />
+      <NumberField label={t("quantity")} min={mode === "SET" ? 0 : 1} max={MAX_ADMIN_QUANTITY} value={amount} onChange={setAmount} />
+      <p className="text-sm font-bold">{t("after")} {next === null ? "—" : format.number(next)}</p>
+      <p className="text-xs text-text-muted">{t("superIncenseHint")}</p>
+    </MutationForm>
+  );
+}
+
 /** Sceaux de libération : chacun rend une carte Prestige dormante cessible pour de bon. Jamais négatifs. */
 function SealsForm({ prestige }: { prestige: PrestigeCopies }) {
   const t = useTranslations("admin.users");
@@ -361,10 +385,11 @@ function CopyCard({ copy, max, printings, newSize, current, prestige }: { copy: 
       <CopyHeritageForm copy={copy} max={max} />
       <CopyEngravingForm copy={copy} printings={printings} newSize={newSize} current={current} />
       {isPrestigeCopy(copy) && <CopyTradeStateForm copy={copy} prestige={prestige} />}
-      {copy.status === "BATTLE" ? <p className="text-xs text-text-muted">{t("errors.COPY_IN_BATTLE")}</p> : <ConfirmAction
+      <ConfirmAction
         label={t("copyDelete")} title={t("copyDelete")} confirmLabel={t("copyDelete")}
         description={<>
           <p>{t("copyDeleteConfirm")}</p>
+          {copy.status === "BATTLE" && <p>{t("copyDeleteBattle")}</p>}
           {copy.auction && <p>{t("copyDeleteAuction", { amount: format.number(copy.auction.bid ?? 0), name: copy.auction.bidder ?? "—", date: format.dateTime(copy.auction.endsAt, { dateStyle: "short", timeStyle: "short" }) })}</p>}
           {copy.expedition && <p>{t("copyDeleteExpedition", { id: copy.expedition.id })}</p>}
           {copy.casino && <p>{t("copyDeleteCasino")}</p>}
@@ -376,18 +401,37 @@ function CopyCard({ copy, max, printings, newSize, current, prestige }: { copy: 
           const result = await mutateAdminUserAction(input);
           context.report(result);
           return result.ok ? null : t(`errors.${result.error}`);
-        }} />}
+        }} />
     </div>
   );
 }
 
-function CopyList({ copies, max, newSize, current, prestige }: { copies: Copies; max: number; newSize: number; current: number; prestige: PrestigeCopies }) {
+/** Tous les exemplaires de la carte chez le joueur, quel que soit leur état (vente, vitrine, expédition, casino, combat). */
+function CardPurge({ card, count }: { card: AdminCardCandidate; count: number }) {
+  const t = useTranslations("admin.users");
+  const context = useContext(EditorContext);
+  return (
+    <ConfirmAction
+      label={t("cardPurge")} title={t("cardPurge")} confirmLabel={t("cardPurge")} variant="danger"
+      description={<p>{t("cardPurgeConfirm", { count, card: card.name })}</p>}
+      onConfirm={async () => {
+        const input = { kind: "cardPurge", cardId: card.id, userId: context.userId, reason: context.reason };
+        if (!adminUserMutationSchema.safeParse(input).success) return t("errors.INVALID");
+        const result = await mutateAdminUserAction(input);
+        context.report(result);
+        return result.ok ? null : t(`errors.${result.error}`);
+      }} />
+  );
+}
+
+function CopyList({ card, copies, max, newSize, current, prestige }: { card: AdminCardCandidate; copies: Copies; max: number; newSize: number; current: number; prestige: PrestigeCopies }) {
   const t = useTranslations("admin.users");
   return (
     <section className={panel} aria-labelledby="admin-user-copies">
       <h3 id="admin-user-copies" className="font-title text-lg font-bold">{t("copiesTitle", { count: copies.total })}</h3>
       <p className="text-xs text-text-muted">{t("copiesHint", { max })}</p>
       <p className="text-xs text-text-muted">{t("activesCount", { count: prestige.actives, slots: prestige.activeSlots })}</p>
+      {copies.total > 0 && <div><CardPurge card={card} count={copies.total} /></div>}
       {copies.total === 0 ? <p className="text-sm text-text-muted">{t("copiesEmpty")}</p> : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {copies.copies.map((c) => <li key={`${c.id}:${c.heritage}:${c.printing}:${c.serial}:${c.tradeState}`}>
@@ -464,7 +508,7 @@ function CardForm({ initial, copies, heritageMax, printing, prestige }: { initia
         {mode === "ADD" && <NoteField label={t("giftMessage")} placeholder={t("giftMessagePlaceholder")} value={message} onChange={setMessage} />}
       </MutationForm>
       {/* Exemplaires du joueur : seulement pour la carte ouverte depuis sa collection (lus côté serveur) */}
-      {opened ? <CopyList copies={copies} max={heritageMax} newSize={newSize} current={printing.current} prestige={prestige} /> : selected && <p className="text-xs text-text-muted">{t("copiesFromCollection")}</p>}
+      {opened ? <CopyList card={initial} copies={copies} max={heritageMax} newSize={newSize} current={printing.current} prestige={prestige} /> : selected && <p className="text-xs text-text-muted">{t("copiesFromCollection")}</p>}
     </section>
   );
 }
@@ -479,8 +523,8 @@ function DiscoveryForm({ count, total, minimum }: { count: number; total: number
   </MutationForm>;
 }
 
-export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, prestige, sessions }: {
-  userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: LeaderboardMalus; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense;
+export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, superIncense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, prestige, sessions }: {
+  userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: LeaderboardMalus; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense; superIncense: SuperIncense;
   boosters: Booster[]; discoveries: number; catalogTotal: number; ownedCatalogCards: number; selectedCard: AdminCardCandidate | null; selectedCopies: Copies | null; heritageMax: number;
   printing: PrintingSettings; prestige: PrestigeCopies; sessions: number;
 }) {
@@ -499,6 +543,7 @@ export function UserEditor({ userId, account, ambassadorSince, leaderboardHidden
       <LeaderboardMalusForm key={`${leaderboardMalus.cards}:${leaderboardMalus.mythics}`} initial={leaderboardMalus} />
       <BalanceForm key={coins} coins={coins} />
       <IncenseForm key={`incense:${incense.available}:${incense.bonus}`} incense={incense} />
+      <SuperIncenseForm key={`superIncense:${superIncense.available}:${superIncense.bonus}`} superIncense={superIncense} />
       <SealsForm key={`seals:${prestige.seals}`} prestige={prestige} />
       {USER_STATS.map((field) => <StatForm key={`${field}:${stats[field]}`} field={field} initial={stats[field]} />)}
       <DiscoveryForm key={discoveries} count={discoveries} total={catalogTotal} minimum={ownedCatalogCards} />

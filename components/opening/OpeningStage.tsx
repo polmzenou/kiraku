@@ -13,7 +13,7 @@ import type { DroppedSealedView, OpenedBoosterView, SealedDisplay } from "@/lib/
 import type { EventKind, Rarity } from "@/lib/catalog/rarity";
 import { useRarities } from "@/lib/catalog/use-rarities";
 import { hasPrism, PRISM } from "@/lib/opening/prism";
-import { openBoosterAction, openSealedAction, type OpenBoosterError } from "@/server/actions/boosters";
+import { openBoosterAction, openSealedAction, openSpecialAction, type OpenBoosterError } from "@/server/actions/boosters";
 import type { BoosterState } from "@/server/boosters/state";
 import { NextFreeIn } from "../boosters/NextFreeIn";
 import { CARD_BACKS } from "../fuda/CardBack";
@@ -47,6 +47,9 @@ type Stage = "ready" | "opening" | "transform" | "omen" | "reveal" | "recap";
 
 /** Sachet scellé à ouvrir sur cette scène. */
 type SealedTarget = { id: string; kind: SealedKind };
+
+/** Booster prestige / gravé donné par l'équipe : sa dernière carte sort avec ce prestige et cette gravure. */
+export type SpecialTarget = { id: string; heritage: number; printing: number | null; serial: number | null };
 
 export type OpeningType = {
   slug: string;
@@ -95,6 +98,8 @@ type Props = {
   openSealed?: typeof openSealedAction;
   /** Liens « Offrir » vers /amis (absents sur le banc de test). */
   giftLinks?: boolean;
+  /** Booster prestige / gravé à ouvrir d'abord (lien ?special=… de l'accueil ou de l'inventaire). */
+  special?: SpecialTarget | null;
 };
 
 /** Meilleure carte du tirage, dans l'ordre du registre (AR et Gold au-dessus de Mythique). */
@@ -131,6 +136,7 @@ export function OpeningStage({
   karma: initialKarma = { current: 0, threshold: 0 },
   openSealed = openSealedAction,
   giftLinks = true,
+  special = null,
 }: Props) {
   const rarities = useRarities();
   const t = useTranslations("opening");
@@ -165,6 +171,8 @@ export function OpeningStage({
   // Sachets scellés : celui qu'on ouvre sur cette scène, ceux tombés à l'instant, karma et issue
   const [sealedOpen, setSealedOpen] = useState<SealedTarget | null>(sealed && sealedTypes[sealed.kind] ? sealed : null);
   const [openedSealed, setOpenedSealed] = useState<SealedKind | null>(null);
+  // Booster prestige / gravé sur la scène : un seul, déjà donné, ouvert sans compteur ni prix
+  const [specialOpen, setSpecialOpen] = useState<SpecialTarget | null>(special);
   const [drops, setDrops] = useState<DroppedSealedView[]>([]);
   const [karma, setKarma] = useState(initialKarma.current);
   const [outcome, setOutcome] = useState<ApocalypseOutcome | null>(null);
@@ -203,14 +211,16 @@ export function OpeningStage({
   // Sachet scellé sur la scène : un seul, déjà payé (tombé d'un booster), dessiné à son thème
   const sealedDisplay = sealedOpen ? sealedTypes[sealedOpen.kind] : undefined;
   const shown = sealedDisplay ?? type;
-  const creditMode = !sealedOpen && creditLeft > 0;
-  const maxCount = sealedOpen ? 1 : creditMode ? (OPEN_COUNTS.filter((n) => n <= creditLeft).at(-1) ?? 1) : maxOpenable(type, state);
+  // Sachet scellé ou booster prestige / gravé : un seul booster, déjà à soi
+  const single = sealedOpen !== null || specialOpen !== null;
+  const creditMode = !single && creditLeft > 0;
+  const maxCount = single ? 1 : creditMode ? (OPEN_COUNTS.filter((n) => n <= creditLeft).at(-1) ?? 1) : maxOpenable(type, state);
   // « Tous » : le reste des crédits, ou tout le stock gratuit (jamais payant)
-  const allCount = sealedOpen ? 0 : openAllCount(creditMode ? creditLeft : type.usesFreeStock ? state.stock : 0);
-  const choice: OpenChoice = sealedOpen ? 1 : effectiveChoice(count, maxCount, allCount);
+  const allCount = single ? 0 : openAllCount(creditMode ? creditLeft : type.usesFreeStock ? state.stock : 0);
+  const choice: OpenChoice = single ? 1 : effectiveChoice(count, maxCount, allCount);
   const effectiveCount = choiceCount(choice, allCount);
-  const showPicker = maxCount > 1 || allCount > 0;
-  const price: Price = sealedOpen || creditMode ? { kind: "free" } : priceFor(type, state.stock, effectiveCount);
+  const showPicker = !single && (maxCount > 1 || allCount > 0);
+  const price: Price = single || creditMode ? { kind: "free" } : priceFor(type, state.stock, effectiveCount);
   const unaffordable = price.kind === "zeni" && price.amount > state.coins;
   const needsConfirm = price.kind === "zeni" && !unaffordable && confirmed !== price.amount;
   const armed = stage === "ready" && !unaffordable && price.kind !== "unavailable" && !needsConfirm;
@@ -261,6 +271,19 @@ export function OpeningStage({
     setStage("opening");
     setDepth(0.15);
     result.current = null;
+    if (specialOpen) {
+      const res = await openSpecialAction({ special: specialOpen.id }).catch(() => ({ ok: false as const, error: "UNAVAILABLE" as const }));
+      if (!res.ok) return fail(res.error);
+      setZeniSpent(0);
+      setLatest(res.state);
+      setOpenedSealed(null);
+      // Comme un crédit : ni doré, ni stock gratuit dans le récap
+      setOpenedCredit(true);
+      setBoosters([res.booster]);
+      result.current = [res.booster];
+      goReveal();
+      return;
+    }
     if (sealedOpen) {
       // Action qui lève (serveur injoignable, panne) : la scène revient au booster intact
       const res = await openSealed({ drop: sealedOpen.id }).catch(() => ({ ok: false as const, error: "UNAVAILABLE" as const }));
@@ -370,6 +393,7 @@ export function OpeningStage({
     setConfirmed(null);
     setOutcome(null);
     setSealedOpen(next);
+    setSpecialOpen(null);
     setAttempt((a) => a + 1);
     setStage("ready");
   };
@@ -438,7 +462,7 @@ export function OpeningStage({
   const firstDrop = drops[0];
   const dropDisplay = firstDrop ? sealedTypes[firstDrop.kind] : undefined;
   // Après un sachet, « Ouvrir un autre » revient au booster de la page
-  const nextPrice: Price = sealedOpen ? (creditLeft > 0 ? { kind: "free" } : priceFor(type, state.stock, 1)) : unaffordable ? { kind: "unavailable" } : price;
+  const nextPrice: Price = single ? (creditLeft > 0 ? { kind: "free" } : priceFor(type, state.stock, 1)) : unaffordable ? { kind: "unavailable" } : price;
 
   return (
     <LazyMotion features={domMax} strict>
@@ -558,13 +582,25 @@ export function OpeningStage({
                       disabled={!armed}
                       className="w-full"
                       // Bouton scindé : l'action, puis le stock gratuit restant
-                      meta={price.kind === "free" && !creditMode && !sealedOpen ? t("stockLeft", { count: state.stock }) : undefined}
+                      meta={price.kind === "free" && !creditMode && !single ? t("stockLeft", { count: state.stock }) : undefined}
                     >
                       {shown.shape === "SACHET" ? t("tear") : t("lift")}
                     </Button>
                   )}
 
-                  {sealedOpen ? (
+                  {specialOpen ? (
+                    <p className="flex items-center gap-1.5 text-center text-sm font-bold text-kin">
+                      <span aria-hidden="true" lang="ja" className="font-seal">
+                        贈
+                      </span>
+                      {t("specialReady", {
+                        heritage: specialOpen.heritage,
+                        printing: specialOpen.printing ?? 0,
+                        serial: specialOpen.serial ?? 0,
+                        engraved: specialOpen.printing === null ? "none" : specialOpen.serial === null ? "random" : "chosen",
+                      })}
+                    </p>
+                  ) : sealedOpen ? (
                     <p className={`flex items-center gap-1.5 text-center text-sm font-bold ${sealedOpen.kind === "divin" || blessed ? "text-kin" : "text-shu"}`}>
                       <span aria-hidden="true" lang="ja" className="font-seal">
                         {sealedGlyph(sealedOpen.kind)}
@@ -587,7 +623,7 @@ export function OpeningStage({
                   ) : (
                     price.kind !== "free" && <PriceLine price={price} unaffordable={unaffordable} coins={state.coins} stock={state.stock} />
                   )}
-                  {type.usesFreeStock && !creditMode && !sealedOpen && <NextFreeIn nextAt={state.nextAt} serverNow={state.serverNow} />}
+                  {type.usesFreeStock && !creditMode && !single && <NextFreeIn nextAt={state.nextAt} serverNow={state.serverNow} />}
                 </div>
               )}
               {stage === "opening" && !boosters && (
@@ -748,7 +784,7 @@ export function OpeningStage({
       )}
       {stage === "recap" && boosters && (
         <RecapActionBar
-          count={sealedOpen ? 1 : effectiveCount}
+          count={single ? 1 : effectiveCount}
           nextPrice={nextPrice}
           stock={creditMode || creditLeft > 0 ? null : state.stock}
           onAgain={pageOpenable ? () => again() : undefined}

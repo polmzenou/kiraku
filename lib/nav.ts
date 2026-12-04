@@ -20,10 +20,12 @@ export type NavKey =
   | "social"
   | "event"
   | "expedition"
+  | "story"
   | "casino";
 
-// `event` : event en cours (/event), affiché seulement quand l'admin l'allume ; `expedition` : idem pour /expedition
-export type NavFeature = "casino" | "event" | "expedition";
+// `event` : event en cours (/event), affiché seulement quand l'admin l'allume ; `expedition` et `story` : idem pour
+// /expedition et /histoire
+export type NavFeature = "casino" | "event" | "expedition" | "story";
 /** Entrées qui attendent une action du joueur (pastille rouge), ex. une mission à réclamer. */
 export type NavAlerts = Partial<Record<NavKey, boolean>>;
 export type NavFeatures = Record<NavFeature, boolean>;
@@ -52,6 +54,7 @@ const ENTRIES: Record<NavKey, NavItem> = {
   social: { key: "social", href: "/social", ready: true },
   event: { key: "event", href: "/event", ready: true, feature: "event" },
   expedition: { key: "expedition", href: "/expedition", ready: true, feature: "expedition" },
+  story: { key: "story", href: "/histoire", ready: true, feature: "story" },
   casino: { key: "casino", href: "/casino", ready: true, feature: "casino" },
 };
 
@@ -62,6 +65,7 @@ export const NAV_KANJI: Record<NavKey, string> = {
   missions: "任",
   combat: "戦",
   expedition: "遠",
+  story: "旅",
   casino: "賭",
   shop: "店",
   market: "売",
@@ -80,7 +84,7 @@ export const NAV_ITEMS: readonly NavItem[] = [ENTRIES.boosters, ENTRIES.collecti
 
 /** …puis un menu par intention : jouer, échanger, retrouver les autres joueurs. */
 export const NAV_GROUPS: readonly NavGroup[] = [
-  { key: "play", kanji: "楽", items: [ENTRIES.combat, ENTRIES.expedition, ENTRIES.missions, ENTRIES.casino] },
+  { key: "play", kanji: "楽", items: [ENTRIES.combat, ENTRIES.story, ENTRIES.expedition, ENTRIES.missions, ENTRIES.casino] },
   { key: "trade", kanji: "商", items: [ENTRIES.shop, ENTRIES.market] },
   { key: "community", kanji: "和", items: [ENTRIES.event, ENTRIES.friends, ENTRIES.social, ENTRIES.referral, ENTRIES.wiki] },
 ];
@@ -88,7 +92,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 /** Barre latérale : toutes les entrées à plat, en blocs séparés par un filet. */
 export const RAIL_GROUPS: readonly (readonly NavItem[])[] = [
   [ENTRIES.boosters, ENTRIES.collection, ENTRIES.missions],
-  [ENTRIES.combat, ENTRIES.expedition, ENTRIES.casino],
+  [ENTRIES.combat, ENTRIES.story, ENTRIES.expedition, ENTRIES.casino],
   [ENTRIES.shop, ENTRIES.market],
   [ENTRIES.event, ENTRIES.friends, ENTRIES.social, ENTRIES.referral, ENTRIES.wiki],
 ];
@@ -98,7 +102,7 @@ export const MOBILE_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export const MOBILE_NAV_MORE: readonly NavItem[] = [
-  ENTRIES.event, ENTRIES.expedition, ENTRIES.missions, ENTRIES.shop, ENTRIES.friends, ENTRIES.referral, ENTRIES.wiki, ENTRIES.social, ENTRIES.casino,
+  ENTRIES.event, ENTRIES.story, ENTRIES.expedition, ENTRIES.missions, ENTRIES.shop, ENTRIES.friends, ENTRIES.referral, ENTRIES.wiki, ENTRIES.social, ENTRIES.casino,
 ];
 
 /** Entrées dont l'interrupteur est allumé (ou qui n'en ont pas). */

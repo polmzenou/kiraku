@@ -43,7 +43,7 @@ export default async function AdminUserPage({ params, searchParams }: PageProps<
     getTranslations("admin.multiAccounts"),
   ]);
   if (!data) notFound();
-  const { user, discoveries, catalogTotal, ownedCatalogCards, uniqueCards, boosterTypes, ledger, openings, logs, incense, prestigeCopies } = data;
+  const { user, discoveries, catalogTotal, ownedCatalogCards, uniqueCards, boosterTypes, ledger, openings, logs, incense, superIncense, prestigeCopies } = data;
   const stock = computeStock(user.boosterStock, user.boosterAnchor, new Date(), stockRulesFor(rules.stock, user.ambassadorSince !== null));
   const pity = readBannerPity(user.bannerPity);
   const cardHref = (page: number, card?: string) => ({ pathname: `/admin/utilisateurs/${userId}`, query: { cardQuery: cardParams.query, cardPage: page, ...(card ? { card } : {}) }, hash: card ? "admin-card-form" : "user-collection" });
@@ -77,7 +77,7 @@ export default async function AdminUserPage({ params, searchParams }: PageProps<
       </dl>
       <ReadOnly when={readOnly}>
       <UserEditor userId={userId} account={{ username: user.username, role: user.role, banned: !!user.bannedAt, profileVisibility: user.profileVisibility, showCollection: user.showCollection }} ambassadorSince={user.ambassadorSince} leaderboardHiddenAt={user.leaderboardHiddenAt} leaderboardMalus={{ cards: user.leaderboardMalus, mythics: user.leaderboardMythicMalus }} self={admin.id === userId}
-        coins={user.coins} incense={incense} stats={{ boosterStock: stock.stock, rankPoints: user.rankPoints, pityCount: user.pityCount, standardCount: user.standardCount }}
+        coins={user.coins} incense={incense} superIncense={superIncense} stats={{ boosterStock: stock.stock, rankPoints: user.rankPoints, pityCount: user.pityCount, standardCount: user.standardCount }}
         boosters={boosterTypes.map((b) => ({ ...b, pity: pity[b.id] ?? 0 }))} discoveries={discoveries} catalogTotal={catalogTotal} ownedCatalogCards={ownedCatalogCards} selectedCard={selectedCard} selectedCopies={selectedCard ? selectedCopies : null} heritageMax={heritageCap({ heritageMax })} printing={{ sizes: printingSizes, current: currentPrinting }} prestige={prestigeCopies} sessions={user._count.sessions} />
       </ReadOnly>
 

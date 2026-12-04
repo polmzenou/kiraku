@@ -149,7 +149,8 @@ export function BattleReplay({ view }: { view: BattleView & { setup: BattleSetup
           rewardZeni={view.rewardZeni}
           onReplay={restart}
           onDismiss={() => setResultHidden(true)}
-          requeueId={view.mode === "FRIEND" ? undefined : view.id}
+          requeueId={view.mode === "FRIEND" || view.mode === "STORY" ? undefined : view.id}
+          storySlug={view.story?.slug}
           ranked={
             rankedSide && view.ladder ? (
               <RankedResult

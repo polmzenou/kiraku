@@ -3,7 +3,7 @@ import { BASE_DEFINITIONS, orderedKeys } from "@/lib/catalog/definitions";
 import { isEventRarity } from "@/lib/catalog/rarity";
 import { computePoolCards } from "@/server/boosters/type-store";
 import { stillDrawable } from "./drawable";
-import { drawBoosters, featuredFromPool, groupByRarity, poolCounts } from "./draw";
+import { drawBoosters, featuredFromPool, groupByRarity, poolCounts, resetsMythicPity } from "./draw";
 import { DEFAULT_RULES, NO_BONUS } from "./fixtures";
 import { admitsRarity, awaitsEventCards, drawFeaturedIds, parseRateOverrides, withOverrides } from "./events";
 import { rarityBoosterChance } from "./odds";
@@ -63,5 +63,19 @@ describe("cartes des fêtes : isolation et pitié", () => {
     const together = drawBoosters(() => 0, { pool, rules, featured, state: { pityCount: rules.pityThreshold - 1, standardCount: 0, featuredCount: 59 }, count: 1 });
     expect(together.boosters[0]).toMatchObject({ pityTriggered: true, featuredPityTriggered: true });
     expect(together.boosters[0].cards.map((c) => c.rarity)).toEqual(["COMMON", "COMMON", "NOEL", "MYTHIC"]);
+  });
+
+  it("une carte de fête ne remet jamais la pitié Mythique à zéro, même rangée au-dessus de la Mythique", () => {
+    const overrides = { NOEL: 165 };
+    const pool = groupByRarity(computePoolCards({ ...base, rateOverrides: overrides }, all, ctx));
+    // L'admin range Noël au-dessus de toutes les raretés : la règle ne dépend pas de l'ordre du registre
+    const above = [...order.filter((r) => r !== "NOEL"), "NOEL"];
+    const featured = featuredFromPool(drawFeaturedIds([], overrides, pool), pool, { rate: 0, pityThreshold: 10 });
+    const rules = { ...DEFAULT_RULES, ...NO_BONUS, rates: withOverrides(rates, overrides), rarities: above };
+    const result = drawBoosters(() => 0, { pool, rules, featured, state: { pityCount: 0, standardCount: 0 }, count: 30 });
+    expect(result.boosters.filter((b) => b.featuredHit).length).toBeGreaterThan(0);
+    expect(result.state.pityCount).toBe(30);
+    expect(resetsMythicPity("NOEL", above)).toBe(false);
+    expect(resetsMythicPity("MYTHIC", above)).toBe(true);
   });
 });

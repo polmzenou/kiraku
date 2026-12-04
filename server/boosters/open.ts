@@ -2,12 +2,12 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { buildRarityTables, featuredFromPool, SEALED_KINDS, type DrawRules, type SealedKind } from "@/lib/boosters/draw";
 import { drawFeaturedIds } from "@/lib/boosters/events";
-import { incenseDrawRules } from "@/lib/boosters/incense";
+import { incenseDrawRules, superIncenseDrawRules } from "@/lib/boosters/incense";
 import { featuredIdsOf, typeDrawRules } from "@/lib/boosters/types";
 import { prisma } from "../db";
 import type { OnNotified } from "../social/notify";
-import { getIncenseSettings } from "./incense";
-import { OpenError, openBoostersWith, openSealedWith, type IncenseDraw } from "./open-core";
+import { getIncenseSettings, getSuperIncenseSettings } from "./incense";
+import { OpenError, openBoostersWith, openSealedWith, openSpecialWith, type IncenseDraw, type SuperIncenseDraw } from "./open-core";
 import { getBoosterOffers, getBoosterPool, getBoosterTypeEntry, type BoosterTypeEntry } from "./pools";
 import { getBoosterRules } from "./rules";
 import { getPrintingRules } from "../prestige/rules";
@@ -24,10 +24,19 @@ async function sealedEntries(): Promise<Partial<Record<SealedKind, BoosterTypeEn
   );
 }
 
-/** Règles sous Encens d'un type (le boost s'ajoute à celui du type), appliquées si le joueur en a un actif. */
-async function incenseFor(draw: DrawRules): Promise<IncenseDraw> {
-  const boosted = incenseDrawRules(draw, await getIncenseSettings());
-  return { draw: boosted, tables: buildRarityTables(boosted.rates) };
+/**
+ * Règles sous Encens et sous Super Encens d'un type (le boost s'ajoute à celui du type), appliquées si le
+ * joueur en a un actif (lu sous verrou par open-core).
+ */
+async function incenseFor(draw: DrawRules): Promise<{ incense: IncenseDraw; superIncense: SuperIncenseDraw }> {
+  const [settings, superSettings] = await Promise.all([getIncenseSettings(), getSuperIncenseSettings()]);
+  const boosted = incenseDrawRules(draw, settings);
+  const superBoosted = superIncenseDrawRules(draw, settings, superSettings);
+  return {
+    incense: { draw: boosted, tables: buildRarityTables(boosted.rates) },
+    // Mêmes taux que l'Encens : mêmes tables
+    superIncense: { draw: superBoosted, tables: buildRarityTables(superBoosted.rates), minPrestige: superSettings.minPrestige },
+  };
 }
 
 /**
@@ -54,7 +63,7 @@ export async function openBoosters(userId: string, slug: string, count: number, 
   const { type } = entry;
   const pool = await getBoosterPool(entry);
   const draw = typeDrawRules(type, rules.draw);
-  const incense = await incenseFor(draw);
+  const boosts = await incenseFor(draw);
   const outcome = await openBoostersWith(prisma, {
     userId,
     type,
@@ -69,7 +78,7 @@ export async function openBoosters(userId: string, slug: string, count: number, 
     featured: featuredFromPool(drawFeaturedIds(featuredIdsOf(type), type.rateOverrides, pool), pool, { rate: type.featuredRate, pityThreshold: type.featuredPity }),
     // Un sachet dont le type est absent ou désactivé ne peut pas tomber
     sealedTypes: Object.fromEntries(Object.entries(sealed).map(([kind, e]) => [kind, e.type.id])),
-    incense,
+    ...boosts,
     printing,
     fresco,
     rng: (max) => randomInt(0, max),
@@ -100,7 +109,7 @@ export async function openSealed(userId: string, dropId: string, onNotified?: On
 
   const pool = await getBoosterPool(entry);
   const draw = typeDrawRules(entry.type, rules.draw);
-  const incense = await incenseFor(draw);
+  const boosts = await incenseFor(draw);
   const outcome = await openSealedWith(prisma, {
     userId,
     dropId: found.id,
@@ -109,10 +118,47 @@ export async function openSealed(userId: string, dropId: string, onNotified?: On
     rules: { draw, ruin: rules.ruin },
     tables: buildRarityTables(draw.rates),
     pool,
-    incense,
+    ...boosts,
     printing,
     fresco,
     rng: (max) => randomInt(0, max),
   }, onNotified);
+  return { outcome, rules, type: entry.type };
+}
+
+/**
+ * Booster prestige / gravé du joueur, avec le slug de son type garanti ; null s'il n'existe pas ou n'est pas à lui.
+ * `includeOpened` : aussi un booster déjà ouvert (la page d'ouverture re-rendue juste après).
+ */
+export async function findOwnSpecial(userId: string, specialId: string, { includeOpened = false } = {}) {
+  const row = await prisma.specialBooster.findFirst({
+    where: { id: specialId, ownerId: userId, ...(includeOpened ? {} : { openedAt: null }) },
+    select: { id: true, heritage: true, printing: true, serial: true, openedAt: true, boosterType: { select: { slug: true } } },
+  });
+  if (!row) return null;
+  return { id: row.id, slug: row.boosterType.slug, heritage: row.heritage, printing: row.printing, serial: row.serial, opened: row.openedAt !== null };
+}
+
+/** Ouvre un booster prestige / gravé du joueur : tirage de son booster garanti, dernière carte réglée par le don. */
+export async function openSpecial(userId: string, specialId: string) {
+  const found = await findOwnSpecial(userId, specialId);
+  if (!found) throw new OpenError("NO_BOOSTER");
+  const [entry, rules, printing] = await Promise.all([getBoosterTypeEntry(found.slug), getBoosterRules(), getPrintingRules()]);
+  if (!entry || entry.type.filter === null || entry.type.kind !== "GUARANTEED") throw new OpenError("NOT_FOR_SALE");
+
+  const pool = await getBoosterPool(entry);
+  const draw = typeDrawRules(entry.type, rules.draw);
+  const boosts = await incenseFor(draw);
+  const outcome = await openSpecialWith(prisma, {
+    userId,
+    specialId: found.id,
+    type: entry.type,
+    rules: { draw },
+    tables: buildRarityTables(draw.rates),
+    pool,
+    ...boosts,
+    printing,
+    rng: (max) => randomInt(0, max),
+  });
   return { outcome, rules, type: entry.type };
 }

@@ -25,6 +25,10 @@ export const appearanceSchema = z.object({
   spectralGrain: z.number().min(0).max(1).optional(),
   /** Souffle au repos : les bords ondulent même immobiles. */
   spectralIdle: z.number().min(0).max(1).optional(),
+  /** Pellicule (Kinema) : perforations 35 mm, grain, fuite de lumière et nom en intertitre. */
+  kinema: z.boolean().optional(),
+  /** Boucle vidéo MP4 de la carte (Kinema), muette ; l'image de la carte sert d'image fixe. */
+  videoUrl: z.string().max(2048).optional(),
 }).strict();
 export type CardAppearance = z.infer<typeof appearanceSchema>;
 export function parseAppearance(raw: unknown): CardAppearance {
@@ -56,15 +60,17 @@ export function resolveAppearance(base: unknown, card: unknown): ResolvedAppeara
   return value;
 }
 
-const MATERIAL_COLORS: Record<string, string> = { COMMON: "#897e6d", UNCOMMON: "#618d68", RARE: "#557ca5", EPIC: "#9872bc", LEGENDARY: "#c8a140", NOEL: "#b33944", HALLOWEEN: "#d98636", PAQUES: "#c7a6bb", MYTHIC: "#d4a9c8", AR: "#f08ab0", GOLD: "#d9b556", MR: "#d8d3c8", VR: "#a98be0", SR: "#7fc8d6", XR: "#e0609f", BR: "#a8a5a3" };
+const MATERIAL_COLORS: Record<string, string> = { COMMON: "#897e6d", UNCOMMON: "#618d68", RARE: "#557ca5", EPIC: "#9872bc", LEGENDARY: "#c8a140", NOEL: "#b33944", HALLOWEEN: "#d98636", PAQUES: "#c7a6bb", MYTHIC: "#d4a9c8", AR: "#f08ab0", GOLD: "#d9b556", MR: "#d8d3c8", VR: "#a98be0", SR: "#7fc8d6", KR: "#e8964a", XR: "#e0609f", BR: "#a8a5a3" };
 
-/** Préréglages des raretés visuelles : mêmes valeurs que les migrations raretes_visuelles et rarete_esprit. */
+/** Préréglages des raretés visuelles : mêmes valeurs que les migrations raretes_visuelles, rarete_esprit et rarete_kinema. */
 export const VISUAL_PRESETS = {
   MR: { effects: ["holographic"], intensity: 0.25 },
   VR: { effects: ["holographic"], intensity: 0.25 },
   XR: { fullArt: true, effects: ["holographic"], intensity: 0.25 },
   // Esprit : pleine carte, sans reflet ni laque (aucun effet) ; la matière est le brouillard du canvas spectral
   SR: { fullArt: true, spectral: true, effects: [] },
+  // Kinema : pleine carte en pellicule, sans reflet (la matière est la vidéo, le grain et la fuite de lumière)
+  KR: { fullArt: true, kinema: true, effects: [] },
   BR: { effects: ["holographic"], intensity: 0.25 },
 } satisfies Record<string, CardAppearance>;
 

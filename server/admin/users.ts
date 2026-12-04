@@ -2,7 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { ADMIN_USER_PAGE_SIZE, type AdminPrinting, type AdminUserCopy, type SortDir, type UserListParams, type UserSort } from "@/lib/admin/users";
 import { localize, parseLocalized } from "@/lib/boosters/types";
-import { incenseAvailable, incenseEarned, isIncenseActive } from "@/lib/boosters/incense";
+import { incenseAvailable, incenseEarned, isIncenseActive, superIncenseEarned } from "@/lib/boosters/incense";
 import { normalizeSearch } from "@/lib/catalog/search";
 import { cardsPulled } from "../boosters/incense-core";
 import { prisma } from "../db";
@@ -139,12 +139,13 @@ export async function getAdminUser(userId: string, locale: string) {
     leaderboardHiddenAt: true, leaderboardMalus: true, leaderboardMythicMalus: true, coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
     profileVisibility: true, showCollection: true, discordLinkedAt: true, referralCode: true,
     deletionRequestedAt: true, anonymizedAt: true, termsVersion: true, incenseUsed: true, incenseBonus: true, incenseUntil: true, releaseSeals: true,
+    prestige: true, superIncenseUsed: true, superIncenseBonus: true, superIncenseUntil: true,
     boosterCredits: { select: { boosterTypeId: true, count: true } },
     sealedDrops: { where: { openedAt: null }, select: { boosterTypeId: true } },
     _count: { select: { cards: true, openings: true, sessions: true } },
   } });
   if (!user) return null;
-  const [discoveries, catalogTotal, uniqueCards, ownedCatalogCards, boosterTypes, ledger, openings, logs, pulled, incenseStep, actives, activeSlots] = await Promise.all([
+  const [discoveries, catalogTotal, uniqueCards, ownedCatalogCards, boosterTypes, ledger, openings, logs, pulled, incenseStep, superEvery, superMinPrestige, actives, activeSlots] = await Promise.all([
     prisma.discovery.count({ where: { userId, card: { status: "PUBLISHED" } } }),
     prisma.card.count({ where: { status: "PUBLISHED" } }),
     prisma.card.count({ where: { copies: { some: { ownerId: userId } } } }),
@@ -155,6 +156,8 @@ export async function getAdminUser(userId: string, locale: string) {
     prisma.adminLog.findMany({ where: { targetType: "User", targetId: userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 30, select: { id: true, action: true, before: true, after: true, createdAt: true, admin: { select: { username: true } } } }),
     cardsPulled(prisma, userId),
     getSetting("incense.cardStep"),
+    getSetting("incense.super.every"),
+    getSetting("incense.super.minPrestige"),
     // Cartes Prestige actives : l'admin n'est pas plafonné, mais voit où en est le joueur
     prisma.userCard.count({ where: { ownerId: userId, tradeState: "ACTIVE" } }),
     getSetting("prestige.activeSlots"),
@@ -168,6 +171,16 @@ export async function getAdminUser(userId: string, locale: string) {
       bonus: user.incenseBonus,
       used: user.incenseUsed,
       activeUntil: isIncenseActive(user.incenseUntil, now) ? user.incenseUntil : null,
+    },
+    superIncense: {
+      available: Math.max(0, superIncenseEarned(pulled, incenseStep, superEvery) + user.superIncenseBonus - user.superIncenseUsed),
+      earned: superIncenseEarned(pulled, incenseStep, superEvery),
+      bonus: user.superIncenseBonus,
+      used: user.superIncenseUsed,
+      activeUntil: isIncenseActive(user.superIncenseUntil, now) ? user.superIncenseUntil : null,
+      /** Le joueur peut l'activer (prestige suffisant). */
+      eligible: user.prestige >= superMinPrestige,
+      minPrestige: superMinPrestige,
     },
     // Sachets scellés : nombre de sachets non ouverts ; autres types : boosters crédités
     boosterTypes: boosterTypes.map((b) => ({

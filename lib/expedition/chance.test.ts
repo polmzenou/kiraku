@@ -11,24 +11,26 @@ const rules = (minRarity: string, base: number, max: number, triumph = 10) => ({
 
 describe("paliers de rareté", () => {
   it("regroupe les raretés de même rang", () => {
-    expect(tierLevels(defs)).toEqual([0, 100, 200, 300, 400, 450, 500, 600, 700, 750, 800]);
+    expect(tierLevels(defs)).toEqual([0, 100, 200, 300, 400, 450, 500, 600, 700, 750, 775, 800]);
     expect(tierOf("MYTHIC", defs)).toBe(tierOf("BR", defs));
     expect(tierOf("AR", defs)).toBe(tierOf("VR", defs));
     expect(tierOf("GOLD", defs)).toBe(tierOf("MR", defs));
-    // L'Esprit est seul à son rang, entre Gold/MR et XR
+    // L'Esprit puis la Kinema, chacune seule à son rang, entre Gold/MR et XR
     expect(tierOf("SR", defs)).toBe(9);
-    expect(tierOf("XR", defs)).toBe(10);
+    expect(tierOf("KR", defs)).toBe(10);
+    expect(tierOf("XR", defs)).toBe(11);
     expect(tierOf("INCONNUE", defs)).toBeNull();
   });
 
   it("mesure l'écart avec la rareté exigée", () => {
-    expect(tierDelta("XR", "GOLD", defs)).toBe(2);
+    expect(tierDelta("XR", "GOLD", defs)).toBe(3);
+    expect(tierDelta("KR", "GOLD", defs)).toBe(2);
     expect(tierDelta("SR", "GOLD", defs)).toBe(1);
     expect(tierDelta("MR", "GOLD", defs)).toBe(0);
-    expect(tierDelta("COMMON", "XR", defs)).toBe(-10);
+    expect(tierDelta("COMMON", "XR", defs)).toBe(-11);
     expect(tierDelta("INCONNUE", "EPIC", defs)).toBe(Number.NEGATIVE_INFINITY);
     expect(headroom("XR", defs)).toBe(0);
-    expect(headroom("EPIC", defs)).toBe(7);
+    expect(headroom("EPIC", defs)).toBe(8);
   });
 });
 
@@ -40,10 +42,11 @@ describe("chances d'une équipe", () => {
   it("XR périlleuse : plus il y a de XR, plus les chances montent (exemples du plan)", () => {
     const xr = rules("XR", 20, 80);
     expect(teamChances(team("XR", "COMMON", "COMMON"), xr, bonus, defs).success).toBe(30);
-    // Gold et MR sont deux paliers sous XR depuis l'Esprit (2 points chacune), une Esprit un seul (4 points)
-    expect(teamChances(team("XR", "GOLD", "MR"), xr, bonus, defs).success).toBe(34);
-    expect(teamChances(team("XR", "SR", "MR"), xr, bonus, defs).success).toBe(36);
-    expect(teamChances(team("XR", "XR", "GOLD"), xr, bonus, defs).success).toBe(42);
+    // Depuis la Kinema, Gold et MR sont trois paliers sous XR (plus rien), une Esprit deux (2 points), une Kinema un (4 points)
+    expect(teamChances(team("XR", "GOLD", "MR"), xr, bonus, defs).success).toBe(30);
+    expect(teamChances(team("XR", "SR", "MR"), xr, bonus, defs).success).toBe(32);
+    expect(teamChances(team("XR", "KR", "SR"), xr, bonus, defs).success).toBe(36);
+    expect(teamChances(team("XR", "XR", "GOLD"), xr, bonus, defs).success).toBe(40);
     expect(teamChances(team("XR", "XR", "XR"), xr, bonus, defs).success).toBe(50);
   });
 

@@ -83,17 +83,23 @@ describe.skipIf(!url)("économie atomique (base réelle)", () => {
       },
     });
     lotId = lot.id;
-    missionId = (await prisma.mission.create({ data: { key: `test-${tag}`, period: "DAILY", metric: "VISIT", goal: 1, lotId } })).id;
-    const candidates = await prisma.mission.findMany({ where: { active: true } });
-    // La mission jetable doit appartenir à la rotation testée, sans changer les autres missions.
-    for (let day = 0; day < 365; day++) {
-      const at = new Date(Date.now() + day * 86_400_000);
-      if (selectMissionRotation(candidates, at, TZ).some((m) => m.id === missionId)) {
-        missionNow = at;
-        break;
+    // La mission jetable doit appartenir à la rotation testée, sans changer les autres missions. La rotation trie par clé
+    // et avance d'un pas fixe : selon le nombre de missions semées, une clé peut ne jamais sortir (et une mission VISIT
+    // placée juste après celle du catalogue est écartée au profit d'une autre activité). On essaie donc plusieurs clés,
+    // réparties dans l'ordre de tri, et on garde la première qui sort un jour de l'année à venir.
+    const active = await prisma.mission.findMany({ where: { active: true } });
+    const draft = { id: "test-mission", period: "DAILY" as const, metric: "VISIT" as const, goal: 1, rarity: null };
+    let key: string | null = null;
+    for (const prefix of ["0", "a", "jour-a", "jour-p", "jour-u", "test", "zz"]) {
+      const candidates = [...active, { ...draft, key: `${prefix}-test-${tag}` }];
+      for (let day = 0; day < 365 && !missionNow; day++) {
+        const at = new Date(Date.now() + day * 86_400_000);
+        if (selectMissionRotation(candidates, at, TZ).some((m) => m.id === draft.id)) missionNow = at;
       }
+      if (missionNow) { key = `${prefix}-test-${tag}`; break; }
     }
-    if (!missionNow) throw new Error("La mission de test n'a jamais été sélectionnée");
+    if (!key || !missionNow) throw new Error("La mission de test n'a jamais été sélectionnée");
+    missionId = (await prisma.mission.create({ data: { key, period: "DAILY", metric: "VISIT", goal: 1, lotId } })).id;
     shopItemId = (
       await prisma.shopItem.create({
         data: {

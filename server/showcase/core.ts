@@ -131,9 +131,10 @@ function importanceIds(items: readonly Item[]): string[] {
 }
 
 /**
- * Exemplaire de chaque carte : celui déjà exposé dans une vitrine du joueur (un exemplaire en combat
- * ou misé au casino, ou en expédition, y reste jusqu'à son retour ou son transfert), sinon une pièce spéciale
- * (héritière ou gravée : une vitrine sert à la montrer), sinon le plus ancien en collection.
+ * Exemplaire de chaque carte, en collection ou engagé (en combat, misé au casino ou en expédition : il reste exposé
+ * jusqu'à son retour ou son transfert), jamais en vente (la mise en vente le retire de toutes les vitrines) : celui déjà
+ * exposé dans une vitrine du joueur, sinon une pièce spéciale (héritière ou gravée : une vitrine sert à la montrer),
+ * sinon un exemplaire libre plutôt qu'engagé, et le plus ancien à rang égal.
  * NOT_OWNED (avec les cartes manquantes) si une carte n'en a aucun.
  */
 export async function pickCopies(tx: Tx, userId: string, cardIds: readonly string[]): Promise<Map<string, string>> {
@@ -142,16 +143,17 @@ export async function pickCopies(tx: Tx, userId: string, cardIds: readonly strin
     where: {
       ownerId: userId,
       cardId: { in: [...cardIds] },
-      OR: [{ status: "COLLECTION" }, { status: { in: ["BATTLE", "CASINO", "EXPEDITION"] }, showcaseItems: { some: {} } }],
+      status: { not: "AUCTION" },
     },
     orderBy: [{ obtainedAt: "asc" }, { id: "asc" }],
     // Vitrines de ces exemplaires (index userCardId) : un `_count` agrégeait toutes les cartes en vitrine de tous les joueurs
-    select: { id: true, cardId: true, ...COPY_MARKS, showcaseItems: { select: { showcaseId: true } } },
+    select: { id: true, cardId: true, status: true, ...COPY_MARKS, showcaseItems: { select: { showcaseId: true } } },
   });
-  // Rang : déjà exposé (2), pièce spéciale (1), ordinaire (0) ; à rang égal, le plus ancien (ordre de lecture)
+  // Rang : déjà exposé (4), pièce spéciale (2), puis en collection plutôt qu'engagé (+1) ; à rang égal, le plus ancien
+  // (ordre de lecture)
   const chosen = new Map<string, { id: string; rank: number }>();
   for (const c of copies) {
-    const rank = c.showcaseItems.length > 0 ? 2 : isSpecialCopy(c) ? 1 : 0;
+    const rank = (c.showcaseItems.length > 0 ? 4 : isSpecialCopy(c) ? 2 : 0) + (c.status === "COLLECTION" ? 1 : 0);
     const current = chosen.get(c.cardId);
     if (!current || rank > current.rank) chosen.set(c.cardId, { id: c.id, rank });
   }

@@ -1,4 +1,4 @@
-// Catalogue des succès (honorifiques, sans récompense). Les textes sont dans messages/{fr,en}.json
+// Catalogue des succès (récompense selon le rang : réglage achievements.rewards, lib/achievements/rewards.ts). Les textes sont dans messages/{fr,en}.json
 // (achievements.items.<key>.name et .desc, avec {count}) ; les seuils se règlent dans l'admin (achievements.goals)
 // et un succès s'y désactive (achievements.disabled). Fonctions pures : importable côté client.
 

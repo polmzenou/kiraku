@@ -55,7 +55,7 @@ export async function AppHeader({ theme }: { theme: Theme }) {
     if (!socialOn || !chatOn) return null;
     return { initialUnread: await unreadChatCount(id, visibleSince(retentionHours)), pollSeconds: chatPoll, maxLength, retentionHours };
   };
-  const [unread, pollSeconds, safetySeconds, casino, boosterRules, guestDays, missionReady, chatBase, event, expedition, expeditionReady] = await Promise.all([
+  const [unread, pollSeconds, safetySeconds, casino, boosterRules, guestDays, missionReady, chatBase, event, expedition, expeditionReady, story] = await Promise.all([
     user ? unreadNotifications(user.id) : 0,
     user ? getSetting("notifications.pollSeconds") : 0,
     user ? getSetting("realtime.safetyPollSeconds") : 0,
@@ -71,9 +71,10 @@ export async function AppHeader({ theme }: { theme: Theme }) {
     user && !user.bannedAt
       ? getSetting("expedition.enabled").then((on) => (on ? hasExpeditionToReveal(user.id) : false))
       : false,
+    getSetting("story.enabled"),
   ]);
   const state = user && boosterRules ? boosterStateFrom(user, boosterRules) : null;
-  const features = { casino: casino.visible, event, expedition };
+  const features = { casino: casino.visible, event, expedition, story };
   const alerts = { missions: missionReady, expedition: expeditionReady };
   // Casino : « Bientôt » au teaser, « Nouveau » pendant les jours qui suivent l'ouverture
   const badges: NavBadges = casino.badge ? { casino: casino.badge } : {};

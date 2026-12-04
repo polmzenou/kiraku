@@ -2,7 +2,7 @@
 // à ces seuls caractères par scripts/subset-seal-font.mts : ajoute ici tout
 // nouveau kanji de sceau, puis relance `npm run fonts:subset`.
 export const SEAL_GLYPHS = [
-  "並良稀秀金神異煌漫彩闇霊聖卵", // raretés (dont AR, Gold, MR, VR, BR, Esprit, Noël 聖 et Pâques 卵 ; le 極 de XR et le 魔 d'Halloween sont plus bas)
+  "並良稀秀金神異煌漫彩闇霊映聖卵", // raretés (dont AR, Gold, MR, VR, BR, Esprit, Kinema, Noël 聖 et Pâques 卵 ; le 極 de XR et le 魔 d'Halloween sont plus bas)
   "気楽", // logo
   "新", // nouvelle carte
   "銭", // Zeni
@@ -41,5 +41,6 @@ export const SEAL_GLYPHS = [
   "唯", // sceau des éditions 1/1 (lib/prestige/printing.ts)
   "注望香話消全年約菓宝賞謝今近推", // alerte, souhaits, encens, chat, album complet, Wrapped, CGU, cookies, sanctuaire, saison, accueil, emblème d'un Focus
   "絵片完", // fresques : sceau, fragment, tampon « complète »
+  "友達蔵持ち相刻誉", // page Amis (友達), inventaire de l'accueil (蔵, 持ち物), règles du marché (相場 ; facteurs : gravure 刻, prestige 誉)
   "愛夢魂勇誠義絆運幸静武忍剣龍虎鬼狐猫鶴空光水雷雪美王永春", // vitrine libre : kanji des sceaux posés en ornement (SEAL_ORNAMENT_KANJI, les autres sont plus haut)
 ].join("");

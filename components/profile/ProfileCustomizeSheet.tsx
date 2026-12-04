@@ -10,11 +10,15 @@ import type { CosmeticOption } from "@/server/profile/progress";
 import { PlayerAvatar } from "../social/PlayerAvatar";
 import { PlayerName } from "../social/PlayerName";
 import { Button } from "../ui/Button";
-import { segmentedFillClass, segmentedItemClass, segmentedTrackClass } from "../ui/Segmented";
+import { segmentedCompactItemClass, segmentedFillClass, segmentedItemClass, segmentedTrackClass } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
 import { AppearOfflineToggle } from "./AppearOfflineToggle";
 import { BadgeRow } from "./BadgeRow";
 import { PrivacyForm } from "./PrivacyForm";
+
+// Onglets des objets à choisir, sous l'accord des titres
+const PICKER_TABS = ["title", "badge", "frame", "nameColor"] as const;
+type PickerTab = (typeof PICKER_TABS)[number];
 
 export type ProfileChoices = {
   bio: string;
@@ -63,11 +67,13 @@ export function ProfileCustomizeButton(props: Props) {
 function ProfileCustomizeSheet({ username, image, initial, options, badges, discoveredPercent, privacy, appearOffline, onClose }: Props & { onClose: () => void }) {
   const t = useTranslations("profile.customize");
   const [tab, setTab] = useState<"look" | "privacy">("look");
+  const [picker, setPicker] = useState<PickerTab>("title");
   const [draft, setDraft] = useState(initial);
   const [focused, setFocused] = useState<CosmeticOption | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const bioId = useId();
+  const pickerPanelId = useId();
   const titles = options.filter((o) => o.kind === "TITLE");
   const frames = options.filter((o) => o.kind === "FRAME");
   const colors = options.filter((o) => o.kind === "NAME_COLOR");
@@ -81,6 +87,12 @@ function ProfileCustomizeSheet({ username, image, initial, options, badges, disc
   const set = (patch: Partial<ProfileChoices>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setError(null);
+  };
+
+  // Un autre onglet : l'explication d'un objet verrouillé de l'onglet quitté disparaît
+  const showPicker = (k: PickerTab) => {
+    setPicker(k);
+    setFocused(null);
   };
 
   const toggleBadge = (b: Badge) =>
@@ -162,122 +174,150 @@ function ProfileCustomizeSheet({ username, image, initial, options, badges, disc
             </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 font-title text-base font-bold">
-              {t("titleLabel")} <span className="text-xs font-normal text-text-muted">{t("unlocked", { count: unlockedTitles, total: titles.length })}</span>
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              <Chip selected={draft.titleId === null} onClick={() => set({ titleId: null })}>
-                {t("none")}
-              </Chip>
-              {titles.map((o) => (
-                <Chip
-                  key={o.id}
-                  selected={draft.titleId === o.id}
-                  locked={!o.progress.unlocked}
-                  hint={o.hint}
-                  onClick={() => (o.progress.unlocked ? set({ titleId: o.id }) : setFocused(o))}
+          <div className="flex flex-col gap-4">
+            <div role="tablist" aria-label={t("pickerTabsLabel")} className={`${segmentedTrackClass} ${segmentedFillClass}`}>
+              {PICKER_TABS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={picker === k}
+                  aria-controls={pickerPanelId}
+                  onClick={() => showPicker(k)}
+                  className={segmentedCompactItemClass}
                 >
-                  {o.labels[draft.titleAgreement]}
-                </Chip>
+                  {t(`pickerTabs.${k}`)}
+                </button>
               ))}
             </div>
-            {focused?.kind === "TITLE" && <LockedHint option={focused} agreement={draft.titleAgreement} />}
-          </fieldset>
 
-          {badges.length > 0 && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 font-title text-base font-bold">
-                {t("badges")} <span className="text-xs font-normal text-text-muted">{t("badgesHint")}</span>
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {badges.map((b) => {
-                  const position = draft.badgeOrder.indexOf(b);
-                  return (
-                    <Chip key={b} selected={position >= 0} onClick={() => toggleBadge(b)}>
-                      <span aria-hidden="true" lang="ja" className={`font-seal ${BADGE_CLASS[b].kanji}`}>
-                        {BADGE_KANJI[b]}
-                      </span>
-                      {t(`badgeNames.${b}`)}
-                      {position >= 0 && <span className="text-xs tabular-nums opacity-70">{position + 1}</span>}
+            <div id={pickerPanelId} role="tabpanel" aria-label={t(`pickerTabs.${picker}`)} className="flex flex-col gap-4">
+              {picker === "title" && (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1 font-title text-base font-bold">
+                    {t("titleLabel")} <span className="text-xs font-normal text-text-muted">{t("unlocked", { count: unlockedTitles, total: titles.length })}</span>
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    <Chip selected={draft.titleId === null} onClick={() => set({ titleId: null })}>
+                      {t("none")}
                     </Chip>
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
-
-          <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="text-xs font-bold tracking-wider text-text-muted uppercase">{t("discovered")}</p>
-              <p className="font-title text-lg font-extrabold tabular-nums">{t("percent", { value: discoveredPercent })}</p>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={t("discovered")}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={discoveredPercent}
-              className="h-2 overflow-hidden rounded-pill bg-surface-2"
-            >
-              <div className="h-full origin-left rounded-pill bg-shu" style={{ transform: `scaleX(${Math.min(discoveredPercent, 100) / 100})` }} />
-            </div>
-            <p className="text-xs text-text-muted">{t("discoveredHint")}</p>
-          </div>
-
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 font-title text-base font-bold">
-              {t("frame")} <span className="text-xs font-normal text-text-muted">{t("unlocked", { count: unlockedFrames, total: frames.length })}</span>
-            </legend>
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-              <li>
-                <FrameTile label={t("none")} selected={draft.frameId === null} onClick={() => set({ frameId: null })}>
-                  <PlayerAvatar username={username} image={image} size={48} />
-                </FrameTile>
-              </li>
-              {frames.map((o) => (
-                <li key={o.id}>
-                  <FrameTile
-                    label={o.labels[draft.titleAgreement]}
-                    selected={draft.frameId === o.id}
-                    locked={!o.progress.unlocked}
-                    detail={o.progress.unlocked || o.progress.goal <= 1 ? null : `${o.progress.current}/${o.progress.goal}`}
-                    hint={o.hint}
-                    onClick={() => (o.progress.unlocked ? set({ frameId: o.id }) : setFocused(o))}
-                  >
-                    <PlayerAvatar username={username} image={image} size={48} frame={o.frameStyle} />
-                  </FrameTile>
-                </li>
-              ))}
-            </ul>
-            {focused?.kind === "FRAME" && <LockedHint option={focused} agreement={draft.titleAgreement} />}
-          </fieldset>
-
-          {colors.length > 0 && (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 font-title text-base font-bold">
-                {t("nameColor")} <span className="text-xs font-normal text-text-muted">{t("unlocked", { count: unlockedColors, total: colors.length })}</span>
-              </legend>
-              <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                <li>
-                  <ColorTile selected={draft.nameColorId === null} onClick={() => set({ nameColorId: null })} name={username} label={t("nameColorDefault")} />
-                </li>
-                {colors.map((o) => (
-                  <li key={o.id}>
-                    <ColorTile
-                      name={username}
-                      color={o}
-                      label={o.labels[draft.titleAgreement]}
-                      selected={draft.nameColorId === o.id}
-                      locked={!o.progress.unlocked}
-                      onClick={() => (o.progress.unlocked ? set({ nameColorId: o.id }) : setFocused(o))}
-                    />
-                  </li>
+                    {titles.map((o) => (
+                      <Chip
+                        key={o.id}
+                        selected={draft.titleId === o.id}
+                        locked={!o.progress.unlocked}
+                        hint={o.hint}
+                        onClick={() => (o.progress.unlocked ? set({ titleId: o.id }) : setFocused(o))}
+                      >
+                        {o.labels[draft.titleAgreement]}
+                      </Chip>
+                    ))}
+                  </div>
+                  {focused?.kind === "TITLE" && <LockedHint option={focused} agreement={draft.titleAgreement} />}
+                </fieldset>
+              )}
+              {picker === "badge" &&
+                (badges.length > 0 ? (
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 font-title text-base font-bold">
+                      {t("badges")} <span className="text-xs font-normal text-text-muted">{t("badgesHint")}</span>
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {badges.map((b) => {
+                        const position = draft.badgeOrder.indexOf(b);
+                        return (
+                          <Chip key={b} selected={position >= 0} onClick={() => toggleBadge(b)}>
+                            <span aria-hidden="true" lang="ja" className={`font-seal ${BADGE_CLASS[b].kanji}`}>
+                              {BADGE_KANJI[b]}
+                            </span>
+                            {t(`badgeNames.${b}`)}
+                            {position >= 0 && <span className="text-xs tabular-nums opacity-70">{position + 1}</span>}
+                          </Chip>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ) : (
+                  <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">{t("emptyBadges")}</p>
                 ))}
-              </ul>
-              {focused?.kind === "NAME_COLOR" && <LockedHint option={focused} agreement={draft.titleAgreement} />}
-            </fieldset>
-          )}
+              {picker === "frame" && (
+                <>
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 font-title text-base font-bold">
+                      {t("frame")} <span className="text-xs font-normal text-text-muted">{t("unlocked", { count: unlockedFrames, total: frames.length })}</span>
+                    </legend>
+                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                      <li>
+                        <FrameTile label={t("none")} selected={draft.frameId === null} onClick={() => set({ frameId: null })}>
+                          <PlayerAvatar username={username} image={image} size={48} />
+                        </FrameTile>
+                      </li>
+                      {frames.map((o) => (
+                        <li key={o.id}>
+                          <FrameTile
+                            label={o.labels[draft.titleAgreement]}
+                            selected={draft.frameId === o.id}
+                            locked={!o.progress.unlocked}
+                            detail={o.progress.unlocked || o.progress.goal <= 1 ? null : `${o.progress.current}/${o.progress.goal}`}
+                            hint={o.hint}
+                            onClick={() => (o.progress.unlocked ? set({ frameId: o.id }) : setFocused(o))}
+                          >
+                            <PlayerAvatar username={username} image={image} size={48} frame={o.frameStyle} />
+                          </FrameTile>
+                        </li>
+                      ))}
+                    </ul>
+                    {focused?.kind === "FRAME" && <LockedHint option={focused} agreement={draft.titleAgreement} />}
+                  </fieldset>
+                  <div className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="text-xs font-bold tracking-wider text-text-muted uppercase">{t("discovered")}</p>
+                      <p className="font-title text-lg font-extrabold tabular-nums">{t("percent", { value: discoveredPercent })}</p>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label={t("discovered")}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={discoveredPercent}
+                      className="h-2 overflow-hidden rounded-pill bg-surface-2"
+                    >
+                      <div className="h-full origin-left rounded-pill bg-shu" style={{ transform: `scaleX(${Math.min(discoveredPercent, 100) / 100})` }} />
+                    </div>
+                    <p className="text-xs text-text-muted">{t("discoveredHint")}</p>
+                  </div>
+                </>
+              )}
+              {picker === "nameColor" &&
+                (colors.length > 0 ? (
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-1 font-title text-base font-bold">
+                      {t("nameColor")} <span className="text-xs font-normal text-text-muted">{t("unlocked", { count: unlockedColors, total: colors.length })}</span>
+                    </legend>
+                    <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                      <li>
+                        <ColorTile selected={draft.nameColorId === null} onClick={() => set({ nameColorId: null })} name={username} label={t("nameColorDefault")} />
+                      </li>
+                      {colors.map((o) => (
+                        <li key={o.id}>
+                          <ColorTile
+                            name={username}
+                            color={o}
+                            label={o.labels[draft.titleAgreement]}
+                            selected={draft.nameColorId === o.id}
+                            locked={!o.progress.unlocked}
+                            onClick={() => (o.progress.unlocked ? set({ nameColorId: o.id }) : setFocused(o))}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                    {focused?.kind === "NAME_COLOR" && <LockedHint option={focused} agreement={draft.titleAgreement} />}
+                  </fieldset>
+                ) : (
+                  <p className="rounded-card border border-dashed border-border p-4 text-sm text-text-muted">{t("emptyColors")}</p>
+                ))}
+            </div>
+          </div>
 
           {error && (
             <p role="alert" className="text-sm text-shu">

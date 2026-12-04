@@ -7,6 +7,7 @@ import {
   drawSealed,
   poolCounts,
   rarityIndex,
+  resetsMythicPity,
   type CardPool,
   type DrawBonuses,
   type DrawRules,
@@ -87,7 +88,7 @@ export function simulate(
         counts[b.drop] += 1;
         if (sealed.outcome === "SPARED") counts.spared += 1;
       }
-      const hasMythic = cards.some((c) => rarityIndex(c.rarity, order) >= rarityIndex("MYTHIC", order));
+      const hasMythic = cards.some((c) => resetsMythicPity(c.rarity, order));
       // Un sachet compte pour le taux de Mythiques, mais pas pour la pitié : la série sans Mythique
       // (bornée par la pitié) ne suit que les boosters à cartes
       if (b.drop) {

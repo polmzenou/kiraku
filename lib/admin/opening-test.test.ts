@@ -33,15 +33,17 @@ describe("testBoosters", () => {
     expect(cards.filter((c) => ["MYTHIC", "AR", "GOLD"].includes(c.rarity))).toHaveLength(3);
   });
   it("teste chaque rareté visuelle, même sans carte publiée (une autre carte réétiquetée)", () => {
-    for (const [scenario, rarity] of [["br", "BR"], ["vr", "VR"], ["mr", "MR"], ["xr", "XR"]] as const) {
+    for (const [scenario, rarity] of [["br", "BR"], ["vr", "VR"], ["mr", "MR"], ["sr", "SR"], ["kr", "KR"], ["xr", "XR"]] as const) {
       const cards = testBoosters({ pool, scenario, count: 1, cardsPerBooster: 5, run: 4 }).flatMap((b) => b.cards);
       expect(cards).toHaveLength(5);
       expect(revealOrder(cards, order).at(-1)?.rarity).toBe(rarity);
     }
   });
-  it("réunit les cinq dans un seul booster, XR en dernier", () => {
-    const cards = testBoosters({ pool, scenario: "visual", count: 1, cardsPerBooster: 5, run: 5 }).flatMap((b) => b.cards);
-    expect(revealOrder(cards, order).slice(-5).map((c) => c.rarity)).toEqual(["BR", "VR", "MR", "SR", "XR"]);
+  it("réunit les six dans un seul booster, XR en dernier ; à cinq cartes, les plus rares restent", () => {
+    const six = testBoosters({ pool, scenario: "visual", count: 1, cardsPerBooster: 6, run: 5 }).flatMap((b) => b.cards);
+    expect(revealOrder(six, order).map((c) => c.rarity)).toEqual(["BR", "VR", "MR", "SR", "KR", "XR"]);
+    const five = testBoosters({ pool, scenario: "visual", count: 1, cardsPerBooster: 5, run: 5 }).flatMap((b) => b.cards);
+    expect(revealOrder(five, order).map((c) => c.rarity)).toEqual(["VR", "MR", "SR", "KR", "XR"]);
   });
   it("propose chaque scénario dans les deux langues", () => {
     for (const scenario of OPENING_TEST_SCENARIOS) {

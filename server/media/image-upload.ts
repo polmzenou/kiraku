@@ -2,22 +2,25 @@ import "server-only";
 import { CARD_IMAGE_LIMIT, CARD_IMAGE_TYPES, imageSignature } from "@/lib/catalog/media";
 import { loadSharp } from "./sharp";
 
-// Téléversements d'images de l'admin (cartes du catalogue, bannières Nouveautés) : lecture bornée du
-// corps, contrôle du type et de la signature, puis WebP redimensionné par sharp.
+// Téléversements de l'admin (images des cartes, bannières Nouveautés, vidéos Kinema) : lecture bornée du corps,
+// contrôle du type et de la signature, puis, pour les images, WebP redimensionné par sharp.
 
-export type ImageUpload =
+/** Fichier du champ « file » d'un envoi multipart, contrôlé : limite, types annoncés acceptés et signature des octets. */
+export type UploadRule = { limit: number; types: readonly string[]; signature: (bytes: Uint8Array) => string | null };
+export type MediaUpload<E extends string> =
   | { ok: true; bytes: Uint8Array; type: string; size: number }
-  | { ok: false; status: 400 | 413 | 500; error: "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "UPLOAD_FAILED" };
+  | { ok: false; status: 400 | 413 | 500; error: E | "UPLOAD_FAILED" };
 
 /**
- * Image du champ « file » d'un envoi multipart. Le corps est lu par morceaux et borné avant l'analyse,
- * requêtes découpées comprises ; le type annoncé doit correspondre à la signature du fichier.
+ * Le corps est lu par morceaux et borné avant l'analyse, requêtes découpées comprises ; le type annoncé doit
+ * correspondre à la signature du fichier. `invalid` et `tooLarge` sont les codes d'erreur renvoyés au client.
  */
-export async function readImageUpload(request: Request, limit = CARD_IMAGE_LIMIT): Promise<ImageUpload> {
+export async function readUpload<E extends string>(request: Request, rule: UploadRule, invalid: E, tooLarge: E): Promise<MediaUpload<E>> {
+  const { limit } = rule;
   const length = Number(request.headers.get("content-length"));
-  if (length > limit + 20_000) return { ok: false, status: 413, error: "IMAGE_TOO_LARGE" };
+  if (length > limit + 20_000) return { ok: false, status: 413, error: tooLarge };
   const reader = request.body?.getReader();
-  if (!reader) return { ok: false, status: 400, error: "IMAGE_INVALID" };
+  if (!reader) return { ok: false, status: 400, error: invalid };
   const chunks: Uint8Array[] = [];
   let size = 0;
   while (true) {
@@ -26,21 +29,28 @@ export async function readImageUpload(request: Request, limit = CARD_IMAGE_LIMIT
     size += value.byteLength;
     if (size > limit + 20_000) {
       await reader.cancel();
-      return { ok: false, status: 413, error: "IMAGE_TOO_LARGE" };
+      return { ok: false, status: 413, error: tooLarge };
     }
     chunks.push(value);
   }
   try {
     const form = await new Response(Buffer.concat(chunks), { headers: { "content-type": request.headers.get("content-type") || "" } }).formData();
     const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0 || file.size > limit || !CARD_IMAGE_TYPES.includes(file.type)) return { ok: false, status: 400, error: "IMAGE_INVALID" };
+    if (!(file instanceof File) || file.size === 0 || file.size > limit || !rule.types.includes(file.type)) return { ok: false, status: 400, error: invalid };
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (imageSignature(bytes) !== file.type) return { ok: false, status: 400, error: "IMAGE_INVALID" };
+    if (rule.signature(bytes) !== file.type) return { ok: false, status: 400, error: invalid };
     return { ok: true, bytes, type: file.type, size: file.size };
   } catch (error) {
-    console.error("[image-upload] corps illisible", error);
+    console.error("[upload] corps illisible", error);
     return { ok: false, status: 500, error: "UPLOAD_FAILED" };
   }
+}
+
+export type ImageUpload = MediaUpload<"IMAGE_INVALID" | "IMAGE_TOO_LARGE">;
+
+/** Image du champ « file » d'un envoi multipart (JPEG, PNG ou WebP). */
+export function readImageUpload(request: Request, limit = CARD_IMAGE_LIMIT): Promise<ImageUpload> {
+  return readUpload(request, { limit, types: CARD_IMAGE_TYPES, signature: imageSignature }, "IMAGE_INVALID", "IMAGE_TOO_LARGE");
 }
 
 /** WebP orienté, sans métadonnées, au plus `width` px de large. Sans sharp (binaire absent), l'original est gardé. */

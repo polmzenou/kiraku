@@ -248,7 +248,7 @@ export async function CardDetail({
               <ShowcaseToggle
                 cardId={card.id}
                 inShowcase={inShowcase}
-                available={inCollection > 0}
+                available={copies.some((c) => c.status !== "AUCTION")}
                 profileHref={`/u/${username}`}
               />
               <SellButton cardId={card.id} cardName={card.name} available={tradableInCollection} dormant={dormantInCollection} info={sellInfo} />

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { CardView } from "@/lib/boosters/view";
-import { fudaCopyOf, readEditions } from "@/lib/prestige/printing";
+import { fudaCopyOf, readEditions, readHeritages } from "@/lib/prestige/printing";
 import { guestCode } from "@/lib/username";
 import { prisma } from "../db";
 import { namedPlayerSelect, publicNamesFor } from "../collection/public-names";
@@ -45,11 +45,15 @@ export const getPublicOpening = cache(async (id: string, locale: string, viewerI
   // Ids de Card copiés au tirage : les cartes restent visibles même recyclées ou vendues depuis, et une gravée
   // garde son édition (copiée à sa place dans le booster)
   const editions = readEditions(opening.editions);
+  // Prestige d'une carte d'un booster prestige donné par l'équipe, rangé avec les éditions
+  const heritages = readHeritages(opening.editions);
   const [views, seals] = await Promise.all([cardViews(opening.catalogCardIds, locale), getPrintingSeals()]);
   const cards = opening.catalogCardIds.flatMap((cardId, position) => {
     const view = views.get(cardId);
     const edition = editions.get(position);
-    return view ? [edition ? { ...view, copy: fudaCopyOf({ heritage: 0, ...edition }, seals) } : view] : [];
+    const heritage = heritages.get(position) ?? 0;
+    if (!view) return [];
+    return [edition || heritage > 0 ? { ...view, copy: fudaCopyOf({ heritage, printing: null, serial: null, ...edition }, seals) } : view];
   });
 
   const { name, revealed } = (await publicNamesFor(viewerId, [opening.user]))(opening.user);

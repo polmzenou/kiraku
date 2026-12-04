@@ -46,6 +46,17 @@ describe("buildCsp", () => {
     ]);
   });
 
+  it("lit les vidéos du site, de l'aperçu local et du stockage des cartes seulement", () => {
+    vi.stubEnv("BLOB_PUBLIC_HOST", "");
+    expect(directives(buildCsp("n", false)).get("media-src")).toEqual(["'self'", "blob:"]);
+    vi.stubEnv("BLOB_PUBLIC_HOST", "abc-1.public.blob.vercel-storage.com");
+    expect(directives(buildCsp("n", false)).get("media-src")).toEqual(["'self'", "blob:", "https://abc-1.public.blob.vercel-storage.com"]);
+    // Un hôte mal formé n'ouvre rien
+    vi.stubEnv("BLOB_PUBLIC_HOST", "evil.com; script-src *");
+    expect(directives(buildCsp("n", false)).get("media-src")).toEqual(["'self'", "blob:"]);
+    vi.unstubAllEnvs();
+  });
+
   it("n'ouvre les connexions qu'au site et à Ably (temps réel du combat)", () => {
     const d = directives(buildCsp("n", false));
     expect(d.get("connect-src")).toEqual([

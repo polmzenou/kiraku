@@ -207,6 +207,27 @@ function XrOver({ lite, box }: { lite: boolean; box: SceneBox }) {
   </div>;
 }
 
+/* ---------- KR ---------- */
+/** Amorce de film : un chiffre par battement de 750 ms, la trotteuse fait un tour par chiffre. */
+const KR_COUNT = [[3, 300], [2, 1050], [1, 1800]] as const;
+
+function KrOver({ lite }: { lite: boolean }) {
+  return <>
+    <div className="rv-at-center rv-kr-leader">
+      <i className="rv-kr-ring" />
+      <i className="rv-kr-cross" />
+      {!lite && <i className="rv-kr-sweep" />}
+      {KR_COUNT.map(([n, at]) => <b key={n} className="rv-kr-num font-title" style={v({ "--d": `${at}ms` })}>{n}</b>)}
+    </div>
+    {!lite && <>
+      <div className="rv-kr-perf rv-kr-perf-l" />
+      <div className="rv-kr-perf rv-kr-perf-r" />
+      <div className="rv-kr-grain" />
+    </>}
+    <div className="rv-kr-flash" />
+  </>;
+}
+
 /**
  * Mise en scène plein écran d'une carte qui se révèle : montée au début de la charge, elle se joue d'une traite
  * et reste jusqu'à ce que la carte quitte la pile.
@@ -260,6 +281,11 @@ export function RevealScene({ scene, box, lite, seal }: { scene: RevealSceneKey;
           <div className="rv-at-center rv-sr-moon" />
           <div className="rv-sr-mist" />
         </>}
+        {scene === "KR" && <>
+          <div className="rv-kr-hall" />
+          <div className="rv-kr-beam" />
+          <div className="rv-at-center rv-kr-glow" />
+        </>}
         {scene === "XR" && <XrUnder lite={lite} seal={seal} />}
       </div>,
       under,
@@ -274,6 +300,7 @@ export function RevealScene({ scene, box, lite, seal }: { scene: RevealSceneKey;
         </>}
         {scene === "VR" && <VrOver lite={lite} />}
         {scene === "SR" && <SrOver lite={lite} />}
+        {scene === "KR" && <KrOver lite={lite} />}
         {scene === "XR" && <XrOver lite={lite} box={box} />}
       </div>,
       document.body,

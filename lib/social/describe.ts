@@ -83,8 +83,11 @@ export type DescribeTranslators = {
       | "removedAuction"
       | "removedExpedition"
       | "removedCasino"
+      | "removedBattle"
+      | "teamCardsRemoved"
       | "teamGiftCards"
       | "teamGiftBoosters"
+      | "teamGiftSpecial"
       | "teamGiftIncense"
       | "tradeProposed"
       | "tradeAccepted"
@@ -172,13 +175,30 @@ export function describeNotification(n: DescribableNotification, tr: DescribeTra
       // Cadeau de l'équipe : l'admin qui l'envoie n'est jamais nommé
       return { text: t("teamGift"), href: "/compte/historique" };
     case "TEAM_CARD_REMOVED":
-      return { text: [t("teamCardRemoved", { card: n.card?.name ?? t("aCard") }),
+      return { text: [(n.removed?.count ?? 1) > 1
+        ? t("teamCardsRemoved", { card: n.card?.name ?? t("aCard"), count: n.removed!.count })
+        : t("teamCardRemoved", { card: n.card?.name ?? t("aCard") }),
         n.removed?.auctionCancelled ? t("removedAuction") : "",
         n.removed?.expeditionRemoved ? t("removedExpedition") : "",
-        n.removed?.casinoCancelled ? t("removedCasino") : ""].filter(Boolean).join(" "), href: "/collection" };
+        n.removed?.casinoCancelled ? t("removedCasino") : "",
+        n.removed?.battleLeft ? t("removedBattle") : ""].filter(Boolean).join(" "), href: "/collection" };
     case "TEAM_GIFT":
       if (n.team?.kind === "BOOSTER") {
         const slug = n.team.boosterSlug;
+        // Booster prestige / gravé : un par ligne, ouverts depuis l'inventaire de l'accueil
+        const special = n.team.special;
+        if (special) {
+          return {
+            text: t("teamGiftSpecial", {
+              count: n.team.quantity,
+              heritage: special.heritage,
+              printing: special.printing ?? 0,
+              serial: special.serial ?? 0,
+              engraved: special.printing === null ? "none" : special.serial === null ? "random" : "chosen",
+            }),
+            href: "/",
+          };
+        }
         return { text: t("teamGiftBoosters", { count: n.team.quantity }), href: slug && !SEALED_SLUGS.has(slug) ? `/ouvrir/${slug}?credit=1` : "/" };
       }
       // Le panneau de l'Encens est sur l'accueil

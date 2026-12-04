@@ -103,3 +103,17 @@ export function readEditions(raw: unknown): Map<number, Edition> {
   }
   return out;
 }
+
+/** Prestige des cartes d'une ouverture (entrées `heritage` de BoosterOpening.editions : booster prestige de l'équipe). */
+export function readHeritages(raw: unknown): Map<number, number> {
+  const out = new Map<number, number>();
+  if (!Array.isArray(raw)) return out;
+  for (const e of raw) {
+    if (!e || typeof e !== "object") continue;
+    const { position, heritage } = e as Record<string, unknown>;
+    if (typeof position === "number" && Number.isInteger(position) && position >= 0 && typeof heritage === "number" && Number.isInteger(heritage) && heritage >= 1 && heritage <= 5) {
+      out.set(position, heritage);
+    }
+  }
+  return out;
+}

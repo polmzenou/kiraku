@@ -350,6 +350,7 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
     achievements,
     chatMessages,
     sealedDrops,
+    specialBoosters,
     vouchers,
     lotGrants,
     teamGifts,
@@ -375,6 +376,12 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
       where: { ownerId: userId },
       orderBy: { createdAt: "asc" },
       select: { id: true, boosterTypeId: true, source: true, giftable: true, createdAt: true, openedAt: true },
+    }),
+    // Boosters prestige / gravés donnés par l'équipe (jamais l'admin qui les a donnés)
+    db.specialBooster.findMany({
+      where: { ownerId: userId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, boosterTypeId: true, heritage: true, printing: true, serial: true, createdAt: true, openedAt: true },
     }),
     db.voucher.findMany({ where: { userId }, orderBy: { createdAt: "asc" }, select: { kind: true, createdAt: true, usedAt: true, cardId: true } }),
     // Le motif saisi par l'équipe (reason) reste interne, comme celui d'un ban réseau
@@ -509,6 +516,7 @@ export async function collectExportWith(db: PrismaClient, userId: string, now: D
       };
     }),
     sealedDrops,
+    specialBoosters,
     vouchers,
     lotGrants,
     teamGifts,

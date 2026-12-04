@@ -4,6 +4,12 @@ import { ADS_CSP, adsEnabled } from "./ads/config";
 
 export const IMAGE_HOSTS = ["https://s4.anilist.co", "https://cdn.discordapp.com"] as const;
 
+/** Stockage Blob public des médias de cartes (images téléversées, vidéos Kinema), s'il est configuré et bien formé. */
+function blobOrigin(): string[] {
+  const host = process.env.BLOB_PUBLIC_HOST;
+  return host && /^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/.test(host) ? [`https://${host}`] : [];
+}
+
 export function buildCsp(nonce: string, isDev: boolean): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -12,7 +18,9 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     "style-src-elem": ["'self'", `'nonce-${nonce}'`],
     // Motion et les composants utilisent des attributs style ; les balises restent protégées.
     "style-src-attr": ["'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", ...IMAGE_HOSTS, ...(process.env.BLOB_PUBLIC_HOST && /^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/.test(process.env.BLOB_PUBLIC_HOST) ? [`https://${process.env.BLOB_PUBLIC_HOST}`] : [])],
+    "img-src": ["'self'", "data:", "blob:", ...IMAGE_HOSTS, ...blobOrigin()],
+    // Vidéos : fonds de thème servis par le site, boucles des cartes Kinema sur le stockage, aperçu local dans l'admin (blob:)
+    "media-src": ["'self'", "blob:", ...blobOrigin()],
     "font-src": ["'self'"],
     // Ably : temps réel (WebSocket, et repli HTTP vers ses hôtes de secours) ; ably-js v2 passe par *.ably.net
     "connect-src": ["'self'", "wss://*.ably.net", "https://*.ably.net", "wss://*.ably.io", "https://*.ably.io", "https://*.ably-realtime.com", "wss://*.ably-realtime.com"],

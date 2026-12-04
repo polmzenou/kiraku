@@ -18,6 +18,7 @@ type NumKey = Exclude<
   | "market.orderAlertRarityRef"
   | "market.durationsHours"
   | "market.maxPriceByRarity"
+  | "market.priceGuide"
   | "listings.enabled"
   | "listings.allowOther"
   | "listings.allowedRarities"
@@ -204,6 +205,61 @@ export function MarketSettingsForm({ initial }: { initial: MarketSettings }) {
                   />
                 )}
               </Field>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3 lacquer rounded-card p-4">
+        <legend className="px-1 font-bold">{t("priceGuide")}</legend>
+        <p className="text-xs text-text-muted">{t("priceGuideHint")}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {rarities.map((r) => {
+            const guide = draft["market.priceGuide"];
+            const row = guide[r];
+            const set = (next: { min: number; max: number | null } | null) => {
+              const rest = Object.fromEntries(Object.entries(guide).filter(([k]) => k !== r));
+              update("market.priceGuide", next ? { ...rest, [r]: next } : rest);
+            };
+            const invalid = row !== undefined && (!Number.isSafeInteger(row.min) || row.min < 0 || (row.max !== null && (!Number.isSafeInteger(row.max) || row.max < row.min)));
+            return (
+              <div key={r} className="flex items-end gap-2">
+                <span className="flex min-h-11 w-28 shrink-0 items-center gap-1 text-sm">
+                  <span aria-hidden="true" lang="ja" className="font-seal">
+                    {seals[r]}
+                  </span>
+                  {tRarity.has(r) ? tRarity(r as "COMMON") : r}
+                </span>
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
+                  {t("priceMin")}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    value={row?.min ?? ""}
+                    placeholder={t("rarityCapNone")}
+                    aria-invalid={invalid || undefined}
+                    onChange={(e) => set(e.target.value === "" ? null : { min: e.target.valueAsNumber, max: row?.max ?? e.target.valueAsNumber })}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </label>
+                <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
+                  {t("priceMax")}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    disabled={row === undefined}
+                    value={row?.max ?? ""}
+                    placeholder={t("priceOpen")}
+                    aria-invalid={invalid || undefined}
+                    onChange={(e) => row && set({ min: row.min, max: e.target.value === "" ? null : e.target.valueAsNumber })}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </label>
+              </div>
             );
           })}
         </div>

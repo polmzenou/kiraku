@@ -6,7 +6,7 @@ export const BASE_RARITIES = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY",
 export const RARITIES: readonly string[] = BASE_RARITIES;
 export type BaseRarity = (typeof BASE_RARITIES)[number];
 /** Raretés de variantes au-dessus de Mythique, jamais attribuées par l'import AniList. */
-export const VARIANT_RARITIES = ["BR", "AR", "VR", "GOLD", "MR", "SR", "XR"] as const;
+export const VARIANT_RARITIES = ["BR", "AR", "VR", "GOLD", "MR", "SR", "KR", "XR"] as const;
 export type Rarity = string;
 
 /**
@@ -113,6 +113,7 @@ export const RARITY_SEAL: Record<Rarity, string> = {
   MR: "漫",
   VR: "彩",
   SR: "霊",
+  KR: "映",
   XR: "極",
   BR: "闇",
   NOEL: "聖",

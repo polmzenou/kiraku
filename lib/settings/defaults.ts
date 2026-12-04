@@ -263,6 +263,20 @@ const achievementDisabled = z.preprocess(
   z.array(z.string()).max(ACHIEVEMENTS.length),
 );
 
+// Récompense d'un succès par rang (1 à 6) : Zeni et boosters du type achievements.rewardBoosterSlug. Rang absent = rien.
+const achievementRewards = z.partialRecord(
+  z.enum(["1", "2", "3", "4", "5", "6"]),
+  z.object({ zeni: z.number().int().min(0).max(1_000_000), boosters: z.number().int().min(0).max(20) }).strict(),
+);
+// Guide des prix du Marché (modale « Règles du marché ») : fourchette indicative par rareté, max null = « ou plus »
+const priceGuide = z.record(
+  rarityKeySchema,
+  z
+    .object({ min: z.number().int().min(0).max(100_000_000), max: z.number().int().min(0).max(100_000_000).nullable() })
+    .strict()
+    .refine((r) => r.max === null || r.max >= r.min, { message: "Prix maximal < prix minimal" }),
+);
+
 // Réglages de jeu modifiables depuis /admin (table GameSetting).
 // Le code ne garde que les valeurs par défaut ; chaque clé a son schéma Zod.
 export const SETTING_SCHEMAS = {
@@ -308,6 +322,12 @@ export const SETTING_SCHEMAS = {
   "incense.durationHours": z.number().int().min(1).max(24 * 7),
   "incense.rateBoost": z.number().int().min(10_000).max(100_000),
   "incense.boostFrom": rarity,
+  // Super Encens : un tous les `every` Encens gagnés, à partir de minPrestige prestiges ; boost des raretés
+  // comme l'Encens, et cotes des drops Divin / Apocalyptique divisées par dropBoost (points de base)
+  "incense.super.every": z.number().int().min(1).max(1_000),
+  "incense.super.minPrestige": z.number().int().min(0).max(100),
+  "incense.super.durationHours": z.number().int().min(1).max(24 * 7),
+  "incense.super.dropBoost": z.number().int().min(10_000).max(1_000_000),
   // Fuseau du jeu : « aujourd'hui » (anniversaires) et saison AniList en cours
   "game.timeZone": z.string().min(1).max(64).refine(isTimeZone, { message: "Fuseau horaire inconnu" }),
   // Bonnet de Noël sur le logo : auto = tout le mois de décembre (fuseau du jeu), on = toujours, off = jamais
@@ -343,6 +363,8 @@ export const SETTING_SCHEMAS = {
   // Offres par jour et par joueur, attente après un abandon, bonus de chance de chaque carte selon son écart
   // de palier avec la rareté exigée, gains du triomphe et consolation d'un échec (en % des gains de réussite)
   "expedition.enabled": z.boolean(),
+  // Mode histoire (/histoire) : caché tant que l'admin ne l'allume pas (aperçu pour les admins)
+  "story.enabled": z.boolean(),
   "expedition.offersPerDay": z.number().int().min(1).max(MAX_OFFERS_PER_DAY),
   "expedition.abandonCooldownHours": z.number().int().min(0).max(72),
   "expedition.cardBonus": expeditionCardBonus,
@@ -391,10 +413,13 @@ export const SETTING_SCHEMAS = {
   "profile.sponsorReferrals": z.number().int().min(0).max(1_000),
   // Badge Recruteur : à partir de ce nombre de filleuls qualifiés (0 = jamais)
   "profile.recruiterReferrals": z.number().int().min(0).max(1_000),
-  // Succès (honorifiques) : interrupteur, seuils réglés dans l'admin et succès désactivés (lib/achievements/catalog.ts)
+  // Succès : interrupteur, seuils réglés dans l'admin et succès désactivés (lib/achievements/catalog.ts) ; récompenses
+  // par rang (réclamées sur /succes) et type des boosters donnés
   "achievements.enabled": z.boolean(),
   "achievements.goals": achievementGoals,
   "achievements.disabled": achievementDisabled,
+  "achievements.rewards": achievementRewards,
+  "achievements.rewardBoosterSlug": slugSchema,
   // Rôle Ambassadeur (donné par l'admin) : stock de boosters gratuits et pack hebdomadaire (0 = aucun pack)
   "ambassador.maxStock": z.number().int().min(1).max(100),
   "ambassador.weeklyBoosters": z.number().int().min(0).max(50),
@@ -489,6 +514,7 @@ export const SETTING_SCHEMAS = {
   "market.maxPrice": z.number().int().min(1).max(100_000_000),
   // Plafond de prix par rareté (départ, achat immédiat et mises) ; rareté absente = plafond global seul
   "market.maxPriceByRarity": z.record(rarityKeySchema, z.number().int().min(1).max(100_000_000)),
+  "market.priceGuide": priceGuide,
   "market.pollSeconds": z.number().int().min(2).max(120),
   // Cote des cartes (lib/market/quotes.ts) : médiane des ventes de la fenêtre, à partir de quoteMinSales ventes
   "market.quoteWindowDays": z.number().int().min(7).max(180),
@@ -800,7 +826,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   // reste à 0,025 %, et sans carte AR/Gold publiée le tirage retombe sur Mythique.
   // Raretés d'événement (Noël, Halloween, Pâques) toujours à 0 ici : elles ne sortent que des sachets qui leur donnent un
   // poids (BoosterType.rateOverrides), jamais du Standard, des sachets scellés ni de la pitié
-  "booster.rates": { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 15, BR: 0, AR: 8, VR: 0, GOLD: 2, MR: 0, SR: 0, XR: 0 },
+  "booster.rates": { COMMON: 62_000, UNCOMMON: 25_000, RARE: 11_400, EPIC: 1_400, LEGENDARY: 150, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 15, BR: 0, AR: 8, VR: 0, GOLD: 2, MR: 0, SR: 0, KR: 0, XR: 0 },
   "booster.slotFloors": ["COMMON", "COMMON", "UNCOMMON", "RARE"],
   "booster.pityThreshold": 250,
   "booster.goldenEvery": 10,
@@ -813,7 +839,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "booster.apocalypseKarma": 2,
   "booster.apocalypseRuinFloors": ["COMMON", "COMMON", "COMMON", "UNCOMMON"],
   "booster.apocalypseRuinCeiling": "UNCOMMON",
-  "booster.duplicateGuardRarities": ["HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "XR"], // liste vide = règle coupée
+  "booster.duplicateGuardRarities": ["HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "BR", "AR", "VR", "GOLD", "MR", "SR", "KR", "XR"], // liste vide = règle coupée
   "booster.duplicateGuardDivisor": 10_000, // déjà possédée : 1 chance sur 10 000
   "booster.duplicateGuardBlockAt": 2, // en double : plus aucune chance
   "booster.minPool": 100,
@@ -825,10 +851,14 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "incense.durationHours": 6,
   "incense.rateBoost": 30_000,
   "incense.boostFrom": "LEGENDARY",
+  "incense.super.every": 5,
+  "incense.super.minPrestige": 1,
+  "incense.super.durationHours": 6,
+  "incense.super.dropBoost": 30_000, // drops Divin et Apocalyptique ×3
   "game.timeZone": "Europe/Paris",
   "decor.christmasHat": "auto",
   // Valeurs de Kyara : 1 · 1 · 3 · 10 · 40 · 150 Zeni
-  "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, HALLOWEEN: 95, NOEL: 95, PAQUES: 95, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, XR: 2250 },
+  "collection.recycleValues": { COMMON: 1, UNCOMMON: 1, RARE: 3, EPIC: 10, LEGENDARY: 40, HALLOWEEN: 95, NOEL: 95, PAQUES: 95, MYTHIC: 150, BR: 150, AR: 450, VR: 450, GOLD: 1050, MR: 1050, SR: 1650, KR: 1950, XR: 2250 },
   "showcase.maxPerPlayer": 6,
   "showcase.themes": THEMES_DEFAULT,
   "showcase.free.enabled": false, // cachée tant que l'admin ne l'allume pas (quand : deploy/README.md, « Vitrine libre »)
@@ -849,6 +879,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "event.showcase.pageSize": 10,
   "event.showcase.voteMinAccountAgeHours": 0, // 0 : tout compte inscrit vote dès son inscription
   "expedition.enabled": false, // caché tant que l'admin ne l'allume pas
+  "story.enabled": false, // mode histoire en préparation : aperçu admin seulement
   "expedition.offersPerDay": 3,
   "expedition.abandonCooldownHours": 3,
   "expedition.cardBonus": { below2: 2, below1: 4, same: 10, above1: 14, above2: 17, above3: 20 },
@@ -890,6 +921,13 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "achievements.enabled": true,
   "achievements.goals": {}, // seuils du catalogue
   "achievements.disabled": [],
+  "achievements.rewards": {
+    "3": { zeni: 500, boosters: 0 }, // bleu
+    "4": { zeni: 1_000, boosters: 0 }, // violet
+    "5": { zeni: 1_500, boosters: 2 }, // or
+    "6": { zeni: 2_500, boosters: 3 }, // nacre
+  },
+  "achievements.rewardBoosterSlug": "legendaire",
   "ambassador.maxStock": 15,
   "ambassador.weeklyBoosters": 5,
   "ambassador.weeklyBoosterSlug": "standard", // Tout anime
@@ -985,6 +1023,23 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "market.minStartPrice": 1,
   "market.maxPrice": 10_000_000,
   "market.maxPriceByRarity": {},
+  // Prix moyens constatés par rareté : un ordre d'idée, jamais un prix imposé
+  "market.priceGuide": {
+    COMMON: { min: 10, max: 10 },
+    UNCOMMON: { min: 50, max: 50 },
+    RARE: { min: 100, max: 100 },
+    EPIC: { min: 250, max: 250 },
+    LEGENDARY: { min: 500, max: 1_000 },
+    MYTHIC: { min: 1_000, max: 3_000 },
+    BR: { min: 3_000, max: 4_000 },
+    AR: { min: 4_000, max: 7_000 },
+    VR: { min: 7_000, max: 8_500 },
+    GOLD: { min: 9_000, max: 9_000 },
+    MR: { min: 8_000, max: 10_000 },
+    SR: { min: 15_000, max: 15_000 },
+    KR: { min: 16_000, max: 16_000 },
+    XR: { min: 17_000, max: null },
+  },
   "market.pollSeconds": 15, // rafraîchissement du prix d'une vente ouverte
   "market.quoteWindowDays": 30, // cote = médiane des ventes des 30 derniers jours…
   "market.quoteMinSales": 3, // …à partir de 3 ventes (une vente arrangée ne suffit pas)
@@ -1009,7 +1064,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "battle.damage": { critPermille: 100, critPct: 150, varianceMinPct: 90, varianceMaxPct: 110 },
   "battle.orbs": { start: 1, perTurn: 1, max: 5, secondBonus: 1 },
   "battle.firstTurnActions": 2, // ~53 % de victoires pour le premier joueur en simulation (65 % sans limite)
-  "battle.keywordsByRarity": { COMMON: 0, UNCOMMON: 0, RARE: 1, EPIC: 1, LEGENDARY: 2, HALLOWEEN: 2, NOEL: 2, PAQUES: 2, MYTHIC: 2, BR: 2, AR: 2, VR: 2, GOLD: 3, MR: 3, SR: 3, XR: 4 },
+  "battle.keywordsByRarity": { COMMON: 0, UNCOMMON: 0, RARE: 1, EPIC: 1, LEGENDARY: 2, HALLOWEEN: 2, NOEL: 2, PAQUES: 2, MYTHIC: 2, BR: 2, AR: 2, VR: 2, GOLD: 3, MR: 3, SR: 3, KR: 3, XR: 4 },
   "battle.keywordValues": {
     poisonPct: 8,
     poisonTurns: 2,
@@ -1089,7 +1144,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
       MEISO: 450, // 44,9 %
     },
   },
-  "battle.ultimateRarities": ["GOLD", "MR", "SR", "XR"],
+  "battle.ultimateRarities": ["GOLD", "MR", "SR", "KR", "XR"],
   // +50 par action, et la jauge entière pour la moitié des PV perdue : prête au 3e tour de la carte au plus
   // tard, plus tôt si elle encaisse. À +25 et +25, une partie (4 tours par camp) finissait avant : 0 à 14 % d'ultis lancés.
   "battle.ultimateCharge": { perAction: 50, damagePct: 200 },
@@ -1153,10 +1208,10 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "prestige.enabled": false, // caché tant que l'admin ne l'allume pas
   "prestige.staffLiveWhenDisabled": true, // comme avant : les essais de l'équipe sont réels (choix à trancher)
   // Nombres de cartes distinctes, proches des anciens 85 % / 80 % / 70 % d'un catalogue de 6 736 cartes ; variantes
-  // basses : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR, SR et XR jamais).
+  // basses : le booster standard n'en donne presque pas (Gold 2 sur 100 000, BR, VR, MR, SR, KR et XR jamais).
   // La migration 20261130120000_prestige_seuil_en_cartes a converti le réglage de la prod au déploiement.
   // Éditions des fêtes à 0 : elles ne s'obtiennent que le temps d'un événement
-  "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, XR: 10 },
+  "prestige.requiredCount": { COMMON: 1400, UNCOMMON: 1400, RARE: 1400, EPIC: 800, LEGENDARY: 375, HALLOWEEN: 0, NOEL: 0, PAQUES: 0, MYTHIC: 140, BR: 10, AR: 10, VR: 10, GOLD: 10, MR: 10, SR: 10, KR: 10, XR: 10 },
   "prestige.upgradeSlots": 20, // remplace prestige.keepSlots (copié par la migration 20261203120000_prestige_dormantes)
   "prestige.activeSlots": 20,
   "prestige.releaseSealsPerPass": 2,
@@ -1168,8 +1223,8 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "prestige.zeniCap": 500_000,
   "prestige.printing.minPrestige": 1,
   // Gravées : Mythique et au-dessus seulement, 2 % par carte tirée, tirages de 25
-  "prestige.printing.chanceBp": { MYTHIC: 200, BR: 200, AR: 200, VR: 200, GOLD: 200, MR: 200, XR: 200 },
-  "prestige.printing.sizes": { MYTHIC: 25, BR: 25, AR: 25, VR: 25, GOLD: 25, MR: 25, XR: 25 },
+  "prestige.printing.chanceBp": { MYTHIC: 200, BR: 200, AR: 200, VR: 200, GOLD: 200, MR: 200, KR: 200, XR: 200 },
+  "prestige.printing.sizes": { MYTHIC: 25, BR: 25, AR: 25, VR: 25, GOLD: 25, MR: 25, KR: 25, XR: 25 },
   "prestige.printing.current": 1,
   "prestige.printing.seals": { "1": "初摺" },
   "prestige.printing.recycleMultiplier": 5,

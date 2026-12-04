@@ -32,6 +32,7 @@ describe("paliers", () => {
       { order: 600, rarities: ["AR", "VR"] },
       { order: 700, rarities: ["GOLD", "MR"] },
       { order: 750, rarities: ["SR"] },
+      { order: 775, rarities: ["KR"] },
       { order: 800, rarities: ["XR"] },
     ]);
   });

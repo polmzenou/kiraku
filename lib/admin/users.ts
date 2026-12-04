@@ -4,7 +4,7 @@ import { HERITAGE_LEVELS } from "@/lib/prestige/heritage";
 import { noteSchema } from "@/lib/text/note-schema";
 import { USERNAME_REGEX } from "@/lib/username";
 import type { Rarity } from "@/lib/catalog/rarity";
-import type { TradeState } from "@/lib/collection/copies";
+import { isSpecialCopy, type TradeState } from "@/lib/collection/copies";
 
 export const ADMIN_USER_PAGE_SIZE = 25;
 export const MAX_ADMIN_VALUE = 2_147_483_647;
@@ -12,7 +12,9 @@ export const MAX_ADMIN_QUANTITY = 1_000;
 export const USER_FILTERS = ["all", "registered", "guests", "admins", "ambassadors", "banned"] as const;
 export const USER_STATS = ["boosterStock", "rankPoints", "pityCount", "standardCount"] as const;
 export const USER_ADMIN_ACTIONS = [
-  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYTRADESTATE", "USER_COPYDELETE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE", "USER_SEALS",
+  "USER_ACCOUNT", "USER_COINS", "USER_STAT", "USER_BOOSTER", "USER_BANNERPITY", "USER_CARD", "USER_COPYHERITAGE", "USER_COPYENGRAVING", "USER_COPYTRADESTATE", "USER_COPYDELETE", "USER_CARDPURGE", "USER_DISCOVERIES", "USER_SESSIONS", "USER_AMBASSADOR", "USER_LEADERBOARD", "USER_LEADERBOARDMALUS", "USER_INCENSE", "USER_SUPERINCENSE", "USER_SEALS",
+  // Boosters prestige / gravés (server/admin/special-boosters-core.ts) : don et retrait d'un booster non ouvert
+  "USER_SPECIALBOOSTER", "USER_SPECIALBOOSTER_REVOKE",
   // Bans réseau (server/anticheat/network-ban-core.ts) : pose, levée, ban automatique rendu définitif, ban qui suit l'appareil
   "USER_NETWORK_BAN", "USER_NETWORK_UNBAN", "USER_NETWORK_KEEP", "USER_NETWORK_AUTO",
 ] as const;
@@ -38,7 +40,8 @@ export const MAX_SERIAL = 10_000;
 export const ADMIN_TRADE_STATES = ["ACTIVE", "DORMANT", "RELEASED"] as const;
 export type AdminTradeState = (typeof ADMIN_TRADE_STATES)[number];
 const tradeState = z.enum(ADMIN_TRADE_STATES);
-const engraving = z.object({ printing: z.number().int().min(1).max(MAX_PRINTING), serial: z.number().int().min(1).max(MAX_SERIAL).nullable() }).strict();
+export const adminEngravingSchema = z.object({ printing: z.number().int().min(1).max(MAX_PRINTING), serial: z.number().int().min(1).max(MAX_SERIAL).nullable() }).strict();
+const engraving = adminEngravingSchema;
 export type AdminEngraving = z.infer<typeof engraving>;
 const base = { userId: id, reason: z.string().trim().min(1).max(300) };
 
@@ -52,6 +55,8 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("bannerPity"), boosterTypeId: id, value }).strict(),
   // Encens disponibles du joueur (SET : valeur finale) ; un ajout est un cadeau de l'équipe
   z.object({ ...base, kind: z.literal("incense"), mode, amount: z.number().int().min(0).max(MAX_ADMIN_QUANTITY), message: noteSchema }).strict(),
+  // Super Encens disponibles (SET : valeur finale) ; pas de notification au joueur
+  z.object({ ...base, kind: z.literal("superIncense"), mode, amount: z.number().int().min(0).max(MAX_ADMIN_QUANTITY) }).strict(),
   // Sceaux de libération du joueur (SET : valeur finale), jamais négatifs
   z.object({ ...base, kind: z.literal("seals"), mode, amount: z.number().int().min(0).max(MAX_ADMIN_QUANTITY) }).strict(),
   // `heritage` : prestige des exemplaires donnés (0 = ordinaires), ignoré pour un retrait ; plafonné par prestige.heritageMax
@@ -63,7 +68,10 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   }).strict(),
   // Prestige (héritage) d'un exemplaire précis du joueur ; 0 le rend ordinaire, sauf s'il est gravé
   z.object({ ...base, kind: z.literal("copyHeritage"), userCardId: id, heritage }).strict(),
+  // Retrait par l'équipe d'un exemplaire, ou de tous les exemplaires d'une carte, quel que soit leur état (vente, vitrine,
+  // expédition, casino, combat)
   z.object({ ...base, kind: z.literal("copyDelete"), userCardId: id }).strict(),
+  z.object({ ...base, kind: z.literal("cardPurge"), cardId: id }).strict(),
   // Gravure d'un exemplaire précis : posée, changée (nouveau numéro) ou retirée (null). Un numéro quitté ne ressort jamais.
   z.object({ ...base, kind: z.literal("copyEngraving"), userCardId: id, engraving: engraving.nullable() }).strict(),
   // État d'une carte Prestige du joueur (active, dormante, libérée) ; sans plafond d'actives : le joueur reprend la main
@@ -77,7 +85,7 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   // Cartes uniques (`value`) et Mythiques uniques (`mythics`) retirées des totaux affichés dans le classement des collectionneurs
   z.object({ ...base, kind: z.literal("leaderboardMalus"), value: z.number().int().min(0).max(MAX_ADMIN_VALUE), mythics: z.number().int().min(0).max(MAX_ADMIN_VALUE) }).strict(),
 ]).refine((v) => !(v.kind === "coins" && v.mode !== "SET" && (v.amount < 1 || v.amount > MAX_MOVEMENT)), { message: "Invalid movement" })
-  .refine((v) => !((v.kind === "booster" || v.kind === "incense" || v.kind === "seals") && v.mode !== "SET" && (v.amount < 1 || v.amount > MAX_ADMIN_QUANTITY)), { message: "Invalid quantity" })
+  .refine((v) => !((v.kind === "booster" || v.kind === "incense" || v.kind === "superIncense" || v.kind === "seals") && v.mode !== "SET" && (v.amount < 1 || v.amount > MAX_ADMIN_QUANTITY)), { message: "Invalid quantity" })
   // Un numéro choisi ne grave qu'un exemplaire
   .refine((v) => !(v.kind === "card" && v.mode === "ADD" && v.engraving?.serial != null && v.amount !== 1), { message: "One copy per chosen serial" })
   // Un état ne se choisit que pour des cartes Prestige données : un niveau, sans gravure
@@ -87,10 +95,20 @@ export type AdminUserMutation = z.infer<typeof adminUserMutationSchema>;
 export type AdminUserError =
   | "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "NOT_FOUND" | "USERNAME_TAKEN" | "SELF_PROTECTED" | "INSUFFICIENT" | "LIMIT" | "CARDS_LOCKED" | "DISCOVERY_MIN"
   // Numéro de gravure déjà sorti, hors du tirage, ou tirage complet
-  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED" | "COPY_IN_BATTLE"
+  | "SERIAL_UNAVAILABLE" | "COPY_CHANGED"
   // Carte Prestige : l'exemplaire n'en est pas une (état), ou deviendrait dormant en vente ou misé au casino
-  | "NOT_PRESTIGE" | "COPY_ENGAGED";
+  | "NOT_PRESTIGE" | "COPY_ENGAGED"
+  // Prestige au-dessus de prestige.heritageMax (booster prestige)
+  | "HERITAGE_CAP";
 export type AdminUserResult = { ok: true } | { ok: false; error: AdminUserError };
+
+/**
+ * Ordre d'un retrait en nombre par l'équipe, du moins au plus précieux : exemplaire libre (0), en vitrine ou lié à une
+ * ancienne vente (+1), pièce spéciale héritière ou gravée (+2), engagé en vente, expédition, casino ou combat (+4).
+ */
+export function removalRank(copy: { status: string; heritage: number; printing: number | null; showcases: number; auctions: number }): number {
+  return (copy.status !== "COLLECTION" ? 4 : 0) + (isSpecialCopy(copy) ? 2 : 0) + (copy.showcases > 0 || copy.auctions > 0 ? 1 : 0);
+}
 
 export function adjustedValue(current: number, mode: "SET" | "ADD" | "REMOVE", amount: number): number {
   const next = mode === "SET" ? amount : current + (mode === "ADD" ? amount : -amount);

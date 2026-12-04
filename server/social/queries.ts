@@ -34,7 +34,8 @@ import {
   type TeamGiftPayload,
   type TradePayload,
 } from "@/lib/social/notifications";
-import { isOnline } from "@/lib/social/presence";
+import { pageFriends } from "@/lib/social/friends-list";
+import { hidesPresence, isOnline } from "@/lib/social/presence";
 import { pairKey, relationBetween, type Relation } from "@/lib/social/relation";
 import { getLocale } from "next-intl/server";
 import type { CardView } from "@/lib/boosters/view";
@@ -77,40 +78,46 @@ export const getRelation = cache(async (viewerId: string, otherId: string) => {
   return { relation, blockedByThem: byThem, friendsSince: relation === "FRIENDS" ? (row?.acceptedAt ?? null) : null };
 });
 
-/** Amis acceptés, triés par pseudo ; `q` filtre seulement parmi ses propres amis. */
-/** Ami de la liste /amis, avec sa pastille de présence (toujours visible entre amis). */
-export type FriendRef = PlayerRef & { online: boolean };
+/**
+ * Ami de la liste /amis, avec sa présence (toujours visible entre amis) : en ligne, ou vu pour la dernière fois
+ * (null pour un membre de l'équipe en hors ligne choisi).
+ */
+export type FriendRef = PlayerRef & { online: boolean; lastSeenAt: Date | null };
 
-export async function listFriends(userId: string, q: string, page: number, onlineSeconds: number): Promise<{ items: FriendRef[]; hasMore: boolean }> {
+/**
+ * Amis acceptés : en ligne d'abord, puis les derniers vus ; `q` filtre seulement parmi ses propres amis. Tous les amis
+ * sont lus d'un coup (au plus friends.max) pour trier par présence et compter ceux en ligne.
+ */
+export async function listFriends(
+  userId: string,
+  q: string,
+  page: number,
+  onlineSeconds: number,
+): Promise<{ items: FriendRef[]; hasMore: boolean; total: number; online: number }> {
   // Les amitiés d'abord, par leurs index (dans les deux sens) : un OR de deux filtres de relation sur
   // User obligeait Postgres à parcourir toute la table des joueurs
   const links = await prisma.friendship.findMany({
     where: { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
     select: { requesterId: true, addresseeId: true },
   });
-  if (links.length === 0) return { items: [], hasMore: false };
+  if (links.length === 0) return { items: [], hasMore: false, total: 0, online: 0 };
   const rows = await prisma.user.findMany({
     where: {
       id: { in: links.map((l) => (l.requesterId === userId ? l.addresseeId : l.requesterId)) },
       // Un ami banni (ou anonymisé) disparaît de la liste, comme de la messagerie ; l'amitié reste en base
       bannedAt: null,
       anonymizedAt: null,
-      ...(q ? { username: { contains: q, mode: "insensitive" as const } } : {}),
     },
-    orderBy: { username: "asc" },
-    skip: page * FRIENDS_PAGE,
-    take: FRIENDS_PAGE + 1,
     select: { ...playerRefSelect, lastSeenAt: true, appearOffline: true, role: true },
   });
   const now = new Date();
-  return {
-    // Les champs bruts de présence ne sortent pas : seulement en ligne ou non
-    items: rows.slice(0, FRIENDS_PAGE).map(({ lastSeenAt, appearOffline, role, ...ref }) => ({
-      ...toPlayerRef(ref),
-      online: isOnline({ lastSeenAt, appearOffline, role, isGuest: ref.isGuest }, now, onlineSeconds),
-    })),
-    hasMore: rows.length > FRIENDS_PAGE,
-  };
+  // Les champs bruts de présence ne sortent pas : en ligne ou non, et la dernière visite si elle n'est pas cachée
+  const friends: FriendRef[] = rows.map(({ lastSeenAt, appearOffline, role, ...ref }) => ({
+    ...toPlayerRef(ref),
+    online: isOnline({ lastSeenAt, appearOffline, role, isGuest: ref.isGuest }, now, onlineSeconds),
+    lastSeenAt: hidesPresence({ appearOffline, role }) ? null : lastSeenAt,
+  }));
+  return pageFriends(friends, q, page, FRIENDS_PAGE);
 }
 
 /** Demandes reçues encore visibles (un refus les cache) et demandes envoyées. */

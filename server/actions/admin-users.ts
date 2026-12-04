@@ -25,8 +25,7 @@ export async function mutateAdminUserAction(input: unknown): Promise<AdminUserRe
   if (!(await rateLimit(`admin-users:${admin.id}`, { limit: 30, windowSeconds: 60 })).success) return { ok: false, error: "RATE_LIMITED" };
   try {
     const effects = await mutateAdminUserWith(prisma, admin.id, parsed.data, pushLater);
-    if (effects?.auctionId) {
-      const auctionId = effects.auctionId;
+    for (const auctionId of effects?.auctionIds ?? []) {
       after(() => syncDiscordAuction(auctionId).catch((error) => console.error(`[admin] relais vente ${auctionId}`, error)));
     }
   } catch (e) {

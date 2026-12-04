@@ -32,6 +32,10 @@ export function AppearanceFields({ value, defaults, onChange, animation = false 
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={displayed.spectral ?? false} onChange={(e) => set({ spectral: e.target.checked })} />{t("spectral")}</label>
         <p className="text-xs text-text-muted">{t("spectralHint")}</p>
       </div>
+      <div className="sm:col-span-2">
+        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={displayed.kinema ?? false} onChange={(e) => set({ kinema: e.target.checked })} />{t("kinema")}</label>
+        <p className="text-xs text-text-muted">{t("kinemaHint")}</p>
+      </div>
       {displayed.spectral && <>{range("spectralStrength", 0, 2, 0.05)}{range("spectralGrain", 0, 1, 0.05)}{range("spectralIdle", 0, 1, 0.05)}</>}
       <fieldset className="sm:col-span-2"><legend className="mb-2 text-sm">{t("effects")}</legend><div className="flex flex-wrap gap-2">
         {EFFECTS.map((effect) => <label key={effect} className="flex min-h-11 items-center gap-2 rounded-control border border-border px-3 text-sm"><input type="checkbox" checked={displayed.effects?.includes(effect) ?? false} onChange={(e) => set({ effects: e.target.checked ? [...displayed.effects ?? [], effect] : (displayed.effects ?? []).filter((v) => v !== effect) })} />{t(effect)}</label>)}

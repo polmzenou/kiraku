@@ -18,7 +18,7 @@ vi.mock("../db", () => ({
 }));
 import { updateBoosterSettings, updateMarketSettings } from "./admin-settings";
 
-const REGISTRY = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "AR", "GOLD", "MR", "VR", "SR", "XR", "BR"];
+const REGISTRY = ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "HALLOWEEN", "NOEL", "PAQUES", "MYTHIC", "AR", "GOLD", "MR", "VR", "SR", "KR", "XR", "BR"];
 const settings = (over: Partial<BoosterSettings> = {}): BoosterSettings =>
   ({ ...Object.fromEntries(BOOSTER_SETTING_KEYS.map((k) => [k, SETTING_DEFAULTS[k]])), ...over }) as BoosterSettings;
 // Envoi du formulaire ouvert sur les valeurs par défaut (rien en base)

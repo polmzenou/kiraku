@@ -1,4 +1,27 @@
 {
+  "inventory": {
+    "open": "Open inventory",
+    "openWithCount": "Open inventory, {count, plural, one {# item waiting} other {# items waiting}}",
+    "close": "Close inventory",
+    "kicker": "Inventory",
+    "title": "Your inventory",
+    "boosterChip": "{count, plural, one {# pack} other {# packs}}",
+    "specialHeritage": "Prestige",
+    "specialEngraved": "Engraved",
+    "specialBoth": "Engraved prestige",
+    "specialPromise": "{engraved, select, none {Prestige {heritage}} other {{heritage, plural, =0 {} other {Prestige # · }}{engraved, select, random {Engraved · printing {printing}, random number} other {Engraved #{serial} · printing {printing}}}}}",
+    "specialOpen": "Open",
+    "specialOpenLabel": "Open {name} ({promise})",
+    "incenseChip": "×{count, number}",
+    "superIncenseLabel": "Super Incense",
+    "toClaim": "Ready to claim",
+    "boostersTitle": "Packs to open",
+    "boostersTotal": "{count, number} in total",
+    "sealed": "Sealed",
+    "giftLabel": "Gift a {name} to a friend",
+    "empty": "Nothing waiting right now. Gifted, earned or bought boosters, and the Divine and Apocalyptic packs dropped by your pulls, land here.",
+    "seeAll": "See all boosters"
+  },
   "v1Welcome": {
     "badge": "A word from the team",
     "title": "We're so sorry,",
@@ -170,6 +193,7 @@
     "tiles": {
       "missions": "Missions",
       "expedition": "Expeditions",
+      "story": "Story",
       "shop": "Shop",
       "referral": "Referrals",
       "ledger": "Zeni history",
@@ -637,6 +661,7 @@
     "social": "Social",
     "event": "Event",
     "expedition": "Expeditions",
+    "story": "Story",
     "casino": "Casino",
     "alert": "Reward to claim",
     "new": "New",
@@ -650,6 +675,7 @@
       "collection": "All your fuda",
       "combat": "1v1 duels and ranked",
       "expedition": "Send your fuda on a journey",
+      "story": "Kiraku-kun's journey, world after world",
       "missions": "Goals and rewards",
       "casino": "Try your luck with Zeni",
       "shop": "Packs and offers",
@@ -693,6 +719,35 @@
     }
   },
   "market": {
+    "guide": {
+      "button": "Market rules",
+      "title": "Market rules",
+      "kicker": "Average prices · 相場",
+      "intro": "A rough guide to pricing your card. These are not fixed prices: they are the average seen for each rarity. You are free to sell at any price you like.",
+      "listLabel": "Average price by rarity",
+      "single": "{price}",
+      "range": "{min} – {max}",
+      "orMore": "{min} and up",
+      "factorsTitle": "What moves the price",
+      "factors": {
+        "coveted": {
+          "title": "Coveted character",
+          "text": "A character in high demand sells well above the average for its rarity."
+        },
+        "engraved": {
+          "title": "Engraved card",
+          "text": "An engraving makes the copy unique, and often pricier."
+        },
+        "prestige": {
+          "title": "Prestige",
+          "text": "A card with prestige is worth more than a regular copy."
+        }
+      },
+      "rulesTitle": "Sale rules",
+      "fee": "A {percent} fee is taken from the final sale price.",
+      "cap": "Maximum sale price: {max} Zeni (some rarities have their own cap).",
+      "free": "Starting price and buyout are up to you within these limits."
+    },
     "title": "Auction house",
     "intro": "Auction your cards and buy other players' cards, for Zeni.",
     "disabled": "The auction house is closed for now.",
@@ -1214,9 +1269,11 @@
       "NOT_ENOUGH_ZENI": "Not enough Zeni for this opening.",
       "NOT_FOR_SALE": "This booster isn't available right now.",
       "GUARANTEE_EMPTY": "This booster is still waiting for cards of its rarity: it stays in your boosters to open, try again later.",
+      "SERIAL_UNAVAILABLE": "The promised engraved number is no longer free on any card of this rarity: the booster stays in your boosters to open. Let the team know.",
       "UNAVAILABLE": "Can't open right now. Try again."
     },
     "creditLeft": "{count, plural, one {Credited booster · # to open} other {Credited boosters · # to open}}",
+    "specialReady": "Promised last card: {engraved, select, none {Prestige {heritage}} other {{heritage, plural, =0 {} other {Prestige # · }}{engraved, select, random {Engraved · printing {printing}, random number} other {Engraved #{serial} · printing {printing}}}}}",
     "wishedCard": "Wish granted",
     "wishedCardLong": "Was on your wishlist",
     "apocalypseSpared": "Apocalypse spared",
@@ -1249,6 +1306,9 @@
     "copyDeleteExpedition": "Removed from expedition {id}, which continues with its original chances and rewards.",
     "copyDeleteCasino": "The coin flip table will be cancelled.",
     "copyDeleteShowcases": "Removed from {count} showcase(s).",
+    "copyDeleteBattle": "Leaves the battle: its queue spot or room closes (the rest of the team returns to the collection); a battle in progress plays on to the end.",
+    "cardPurge": "Delete all copies",
+    "cardPurgeConfirm": "{count, plural, one {The only copy} other {All # copies}} of {card} owned by this player will be permanently deleted, whatever their state: auctions cancelled (highest bids refunded), coin flip tables closed, expeditions and battles left, showcases emptied. The player will be notified. Discoveries and achievements remain. Enter a reason in the player editor.",
       "title": "User management",
       "intro": "Find a player to manage their account, Zeni, cards, boosters and progress. Every change is recorded in the admin log.",
       "search": "Find a player",
@@ -1372,6 +1432,10 @@
       "becomesDormant": "It will become a dormant Prestige card.",
       "giveTradeState": "State of the Prestige cards given",
       "giveTradeStateHint": "Dormant by default, like a Prestige card received from a player. {count, plural, =0 {No active card} one {# active card} other {# active cards}} for {slots} slots.",
+      "superIncense": "Super Incense",
+      "superIncenseDetail": "{earned, number} earned (one every N incense earned) · team adjustment {bonus} · {used, number} already lit",
+      "superIncenseLocked": "The player hasn't reached prestige {prestige, number} yet: they can't see or light their Super Incense.",
+      "superIncenseHint": "This change is silent: the player gets no notification.",
       "cardSearch": "Choose any card",
       "cardSearchPlaceholder": "Character, series, AniList number or exact ID",
       "cardSearchHint": "Search every rarity and card, including those outside the current catalog. Shows the first 30 results; refine the search if needed.",
@@ -1412,7 +1476,7 @@
       "serialTaken": "This number was already issued in this printing.",
       "randomOnlyHint": "Several copies: each gets a random free number. To choose the number, grant a single copy.",
       "engravingBurnHint": "Changing or removing the engraving does not free the old number: it stays issued and will never come out again.",
-      "removeCardHint": "Only available copies can be removed. Showcased cards, defense cards, cards in battle or on sale, and cards linked to previous sales are protected. The discovery is kept.",
+      "removeCardHint": "Free copies go first, then showcased ones, special pieces, and finally committed ones (auction cancelled and bid refunded, expedition, casino, battle). The player is notified. The discovery is kept.",
       "discoveryCount": "Number of discovered cards",
       "discoveryRange": "Minimum: {min, number} cards still owned. Maximum: {max, number} cards in the current catalog.",
       "discoveryHint": "Adding discoveries unlocks missing cards in catalog order without granting copies. Removing them clears the latest discoveries among unowned cards. Discoveries outside the current catalog stay unchanged.",
@@ -1453,6 +1517,7 @@
         "USER_CARD": "Card collection",
         "USER_COPYHERITAGE": "Copy level",
         "USER_COPYDELETE": "Copy deleted",
+        "USER_CARDPURGE": "All copies of a card deleted",
         "USER_COPYENGRAVING": "Copy engraving",
         "USER_COPYTRADESTATE": "Prestige card state",
         "USER_DISCOVERIES": "Catalog discoveries",
@@ -1462,6 +1527,9 @@
         "USER_LEADERBOARDMALUS": "Leaderboard penalty",
         "USER_INCENSE": "Incense",
         "USER_SEALS": "Release seals",
+        "USER_SUPERINCENSE": "Super Incense",
+        "USER_SPECIALBOOSTER": "Prestige / engraved booster",
+        "USER_SPECIALBOOSTER_REVOKE": "Prestige / engraved booster removed",
         "USER_NETWORK_BAN": "Network ban",
         "USER_NETWORK_UNBAN": "Network ban lifted",
         "USER_NETWORK_KEEP": "Automatic ban made permanent",
@@ -1469,9 +1537,9 @@
       },
       "errors": {
       "COPY_CHANGED": "This copy changed in the meantime. Reload the page and try again.",
-      "COPY_IN_BATTLE": "This copy is in battle. Try again after the battle.",
       "NOT_PRESTIGE": "This copy is not a Prestige card: an ordinary or engraved copy has no state.",
       "COPY_ENGAGED": "This card is up for sale or staked at the casino: it can't become dormant. Withdraw it first.",
+      "HERITAGE_CAP": "Prestige above the configured maximum (prestige.heritageMax).",
         "FORBIDDEN": "Access denied: administrator permissions are required.",
         "INVALID": "Invalid values. Check the fields and reason.",
         "RATE_LIMITED": "Too many changes. Wait a minute.",
@@ -1480,7 +1548,7 @@
         "SELF_PROTECTED": "You cannot remove your own administrator access.",
         "INSUFFICIENT": "Insufficient balance or stock.",
         "LIMIT": "This value exceeds the allowed limit.",
-        "CARDS_LOCKED": "Not enough available copies: some cards are protected or no longer owned.",
+        "CARDS_LOCKED": "The player does not own that many copies of this card.",
         "DISCOVERY_MIN": "Discoveries for cards still owned cannot be removed.",
         "SERIAL_UNAVAILABLE": "Number unavailable: already issued (a number never comes out twice), outside the printing, or printing full.",
         "unexpected": "Unexpected error. Refresh the page to check its state before retrying."
@@ -1566,6 +1634,7 @@
       "lots": "Rewards",
       "missions": "Missions",
       "expeditions": "Expeditions",
+      "story": "Story mode",
       "shop": "Shop",
       "referral": "Referrals",
       "reviews": "Reviews",
@@ -1869,6 +1938,10 @@
         "incenseDurationHours": "Incense: boost duration (hours)",
         "incenseRateBoost": "Incense: multiplier (basis points, 30,000 = ×3)",
         "incenseBoostFrom": "Incense: boost from rarity",
+        "incenseSuperEvery": "Super Incense: one every N incense earned",
+        "incenseSuperMinPrestige": "Super Incense: minimum prestige",
+        "incenseSuperDurationHours": "Super Incense: boost duration (hours)",
+        "incenseSuperDropBoost": "Super Incense: Divine / Apocalyptic drops (basis points, 30,000 = ×3)",
         "duplicateGuardRarities": "Protected rarities (none: rule off)",
         "duplicateGuardDivisor": "Card already owned: 1 in N chance of dropping again",
         "duplicateGuardBlockAt": "No chance at all from N copies (0 = never)"
@@ -1920,6 +1993,8 @@
         "weeklyHint": "Claimable once a week (Monday). 0: no pack."
       },
       "incenseSection": "Incense",
+      "superIncenseSection": "Super Incense",
+      "superIncenseHint": "Only for players who reached the minimum prestige. Boosts rarities like Incense and makes Divine and Apocalyptic boosters drop more often. While active it replaces Incense: the two don't stack.",
       "incenseFactor": "×{factor, number}",
       "duplicateSection": "Duplicates of top rarities",
       "duplicateHint": "A card of these rarities the player already owns as an ordinary copy has only a 1 in N chance of dropping again; from the chosen number of ordinary copies, none at all. Prestige cards and engraved copies don't count: a card the player only has as a Prestige card or an engraved copy drops normally. When every card of the drawn rarity is blocked, the slot gives the rarity below. Applies to boosters (featured cards and pity included), Divine and Apocalypse packs, and random cards from lots."
@@ -1961,6 +2036,51 @@
         "LIMIT": "Quantity too large.",
         "INSUFFICIENT": "Quantity refused.",
         "unexpected": "Can't send right now."
+      }
+    },
+    "special": {
+      "grantTitle": "Give a prestige / engraved booster",
+      "intro": "Same draw as the guaranteed booster of the chosen rarity. Its last card comes out with the chosen prestige and/or engraved. An engraved number is unique per card: the card is drawn only among those where this printing and number are still free.",
+      "rarity": "Rarity of the last card",
+      "unavailable": "no cards",
+      "username": "Player's username",
+      "quantity": "Quantity",
+      "heritage": "Card prestige",
+      "heritageHint": "0 to {max} (prestige.heritageMax setting). 0: no prestige, engraving only.",
+      "engraved": "Engraved card",
+      "printing": "Printing",
+      "printingHint": "Current printing: {current}.",
+      "randomSerial": "Random free number",
+      "serial": "Number",
+      "serialHint": "Must fit within the printing size of the drawn card.",
+      "reason": "Reason (admin log)",
+      "reasonDefault": "Prestige / engraved booster gift",
+      "message": "Note to the player (optional)",
+      "messagePlaceholder": "Attached to the gift notification",
+      "needOne": "Pick a prestige or an engraving: otherwise it's a guaranteed booster (above).",
+      "submit": "{count, plural, one {Give the booster} other {Give # boosters}}",
+      "sending": "Sending…",
+      "done": "{count, plural, one {# special {booster} booster given} other {# special {booster} boosters given}} to {username}.",
+      "seePlayer": "See the player's page",
+      "pendingTitle": "{count, plural, =0 {Pending prestige / engraved boosters} one {# pending prestige / engraved booster} other {# pending prestige / engraved boosters}}",
+      "pendingEmpty": "No prestige / engraved booster waiting to be opened.",
+      "promise": "{engraved, select, none {Prestige {heritage}} other {{heritage, plural, =0 {} other {Prestige # · }}{engraved, select, random {Engraved · printing {printing}, random number} other {Engraved #{serial} · printing {printing}}}}}",
+      "revoke": "Remove",
+      "revokeLabel": "Remove the booster of {booster}",
+      "revokeConfirm": "Remove this booster ({booster})? The player will no longer be able to open it.",
+      "revokeReason": "Prestige / engraved booster removed from the admin",
+      "revokeFailed": "Couldn't remove it: the booster may have just been opened.",
+      "errors": {
+        "FORBIDDEN": "Admins only.",
+        "INVALID": "Check the username, quantity, prestige, engraving and reason.",
+        "RATE_LIMITED": "Too many sends in a row: try again in a minute.",
+        "NO_USER": "No player with this username.",
+        "NOT_FOUND": "Player or booster not found.",
+        "NOT_GUARANTEED": "This booster is not a guaranteed booster.",
+        "EMPTY_RARITY": "No card of this rarity in the pool: nothing to guarantee.",
+        "HERITAGE_CAP": "Prestige above the configured maximum (prestige.heritageMax).",
+        "SERIAL_UNAVAILABLE": "No card of this rarity can carry this number in this printing anymore (already issued, or beyond the printing size).",
+        "unexpected": "Couldn't send for now."
       }
     },
     "types": {
@@ -2143,6 +2263,7 @@
         "kinpaku": "Kinpaku (gold squares, Gold)",
         "shuchusen": "Shūchūsen (speed lines, Manga Rare)",
         "hitodama": "Hitodama (wisps, Spirit)",
+        "firumu": "Firumu (film strip, Kinema)",
         "prisme": "Prism (holographic, Xtreme Rare)",
         "yukiwa": "Yukiwa (snow crystals, Christmas)",
         "kumonosu": "Kumonosu (spider web, Halloween)",
@@ -2279,6 +2400,11 @@
       "sealedHint": "Divine and Apocalyptic boosters dropped from a pull. Default: 2 boosters every 3 days per player, over a rolling window; they also count toward daily gifts."
     },
     "market": {
+      "priceOpen": "and up",
+      "priceMax": "Max",
+      "priceMin": "Min",
+      "priceGuideHint": "Average prices shown to players, by rarity. Empty: the rarity is not shown. Empty max: “and up”.",
+      "priceGuide": "Price guide (“Market rules”)",
       "title": "Market",
       "intro": "Auction house settings, escrow and open sales. Cancelling returns the leading bid and the card.",
       "active": "Open sales",
@@ -3633,6 +3759,9 @@
         "expedition": {
           "enabled": "Expeditions"
         },
+        "story": {
+          "enabled": "Story mode"
+        },
         "prestige": {
           "enabled": "Prestige"
         },
@@ -3680,6 +3809,9 @@
         },
         "expedition": {
           "enabled": "The /expedition page, menu entry and Account tile. Off: only admins see the page (preview)."
+        },
+        "story": {
+          "enabled": "The /histoire page, menu entry and Account tile. Off: only admins see the page (preview)."
         },
         "prestige": {
           "enabled": "The /prestige page and the profile's “Evolve” button. Off: only admins see the page (preview)."
@@ -4072,7 +4204,12 @@
         "VARIANT_REQUIRED": "This rarity requires a base card.",
         "VARIANT_INVALID": "Invalid base card: it must exist and not be a variant itself (a card with variants stays a base).",
         "VARIANT_IMAGE_REUSED": "A variant needs its own image, different from the base card.",
-        "IN_USE": "Cannot delete: only original cards never published or handed out can be deleted. Archive it instead."
+        "IN_USE": "Cannot delete: only original cards never published or handed out can be deleted. Archive it instead.",
+        "VIDEO_INVALID": "Video rejected: drop a GIF or an MP4.",
+        "VIDEO_TOO_LARGE": "The converted video is over 8 MB. Shorten or shrink the loop before dropping it.",
+        "VIDEO_UNSUPPORTED": "This browser can’t convert GIFs. Open the admin in Chrome or Edge, or drop a ready-made MP4.",
+        "VIDEO_UNREADABLE": "This video file can’t be read.",
+        "VIDEO_ENCODE_FAILED": "Conversion failed. Try again, or drop a ready-made MP4."
       },
       "year": "Release year",
       "studio": "Studio",
@@ -4154,12 +4291,23 @@
       "fullArt": "Full Art (image across the whole card, name on top)",
       "spectral": "Spectral card (Spirit): the art warps and its edges dissolve",
       "spectralHint": "WebGL rendering on large animated cards; elsewhere (grids, reduced motion), a fixed misty edge. The frame colour tints the mist.",
+      "kinema": "Film reel (Kinema): perforations, grain, light leak and the name as an intertitle",
+      "kinemaHint": "The card’s video plays on large cards; elsewhere (grids, reduced motion, data saver), the still image shows.",
       "spectralStrength": "Warp on movement",
       "spectralGrain": "Fog grain",
       "spectralIdle": "Idle breath",
       "cutout": "Cut-out character (optional)",
       "cutoutHint": "PNG or WebP with a transparent background, framed like the image. It passes in front of the frame, and the name stays on top.",
       "cutoutRemove": "Remove the cut-out",
+      "kinemaVideo": "Kinema video",
+      "kinemaVideoHint": "Drop a GIF or an MP4: your browser converts it to a light MP4 (540 px wide, 24 fps, 6 s at most, no sound) before upload. Same framing as the still image.",
+      "kinemaDrop": "Drop a GIF or an MP4 here, or choose a file",
+      "kinemaConverting": "Converting… {percent, number, ::percent}",
+      "kinemaReady": "{before} → {after} · {width} × {height} · {seconds, number, ::.0} s",
+      "kinemaKept": "MP4 already light, uploaded as is ({size})",
+      "kinemaSaved": "Video saved",
+      "kinemaRemove": "Remove the video",
+      "kinemaPoster": "Use the first frame as the still image",
       "owners": {
         "title": "Owners",
         "owners": "Players",
@@ -4336,11 +4484,12 @@
         "mythic": "Mythic",
         "ar": "AR",
         "gold": "Gold",
-        "visual": "BR + VR + MR + Spirit + XR",
+        "visual": "BR + VR + MR + Spirit + Kinema + XR",
         "br": "Black Rare",
         "vr": "Vitrail Rare",
         "mr": "Manga Rare",
         "sr": "Spirit",
+        "kr": "Kinema",
         "xr": "Xtreme Rare",
         "none": "No top rarity",
         "dropDivin": "Divine drop",
@@ -4848,6 +4997,174 @@
         "allowedRarities": "A table is taken with a card of the same tier (Mythic = BR, AR = VR, Gold = MR). A removed rarity can no longer be staked; its open tables stay until they expire."
       }
     },
+    "story": {
+      "title": "Story mode",
+      "intro": "Worlds (one chapter per element or region), each with a background image, steps linked by a trail and an original cast. Anime characters stay silent summons: no text depends on the player's deck.",
+      "statusOn": "Open to players",
+      "statusOff": "Closed: only admins see /histoire (preview)",
+      "openPage": "Open /histoire",
+      "previewPage": "Preview /histoire",
+      "enabled": "Story mode open",
+      "enabledHint": "The /histoire page, menu entry and Account tile. Off: only admins can open it, as a preview.",
+      "worldsTitle": "Worlds ({count, number})",
+      "worldsHint": "In order: a world opens once the previous one is complete. An inactive world or one without a background can't be played.",
+      "chapter": "Chapter {number, number}",
+      "inactive": "inactive",
+      "noBackground": "no image",
+      "nodeCount": "{count, plural, one {# step} other {# steps}}",
+      "edit": "Edit",
+      "newWorld": "Create world",
+      "back": "← Story mode",
+      "saved": "Saved.",
+      "save": "Save world and map",
+      "saving": "Saving…",
+      "preview": "Player preview",
+      "none": "None",
+      "default": "Battle setting",
+      "world": {
+        "section": "World",
+        "slug": "Identifier (URL)",
+        "slugHint": "lowercase, digits and dashes: /histoire/whispering-forest",
+        "theme": "Theme",
+        "themeHint": "Element or region: forest, harbor, shrine…",
+        "nameFr": "Name (French)",
+        "nameEn": "Name (English)",
+        "loreFr": "Intro (French)",
+        "loreEn": "Intro (English)",
+        "order": "Order",
+        "active": "Active (playable)",
+        "background": "Background image (drag and drop)",
+        "backgroundHint": "Current frame: {width, number} × {height, number} px. Changing the image keeps the steps in the same relative place.",
+        "delete": "Delete world",
+        "deleteConfirm": "Delete “{name}”, its steps and players' progress in this world?"
+      },
+      "enemies": {
+        "section": "Enemies",
+        "universes": "Enemy universes",
+        "minRarity": "Min rarity",
+        "maxRarity": "Max rarity",
+        "mistake": "Bot mistakes (%)",
+        "mistakeHint": "Empty: battle setting. Elites make half as many, bosses a quarter.",
+        "nodeSection": "Step enemies",
+        "nodeUniverses": "Universes (none: the world's)",
+        "bossCards": "Fixed boss team (3 card ids)",
+        "bossCardsHint": "Comma-separated; empty or incomplete: drawn at random.",
+        "allUniverses": "(none checked: all)",
+        "selected": "({count, number} checked)",
+        "filter": "Filter universes"
+      },
+      "reward": {
+        "world": "World completion reward",
+        "node": "Step reward",
+        "zeni": "Zeni",
+        "boosterType": "Booster type",
+        "noBooster": "None",
+        "boosters": "Boosters",
+        "lot": "Bundle",
+        "noLot": "None"
+      },
+      "map": {
+        "title": "Map ({nodes, number} steps, {edges, number} trails)",
+        "modes": "Map tool",
+        "mode": {
+          "move": "Move",
+          "add": "Add",
+          "link": "Link"
+        },
+        "help": {
+          "move": "Drag a step to move it; click a step or a trail to edit it.",
+          "add": "Click the map to place a step.",
+          "link": "Click the start step, then the end step."
+        },
+        "linkTo": "From: {from}. Now click the end step.",
+        "completions": "{count, plural, one {# step already cleared} other {# steps already cleared}} by players: removing a step also erases their progress on it.",
+        "noBackground": "Drop a background image above to place steps on it.",
+        "waypoint": "Curve point {index, number}",
+        "edge": "Trail {from} → {to}",
+        "addWaypoint": "Add a curve point",
+        "removeWaypoint": "Remove last point",
+        "deleteEdge": "Delete trail"
+      },
+      "node": {
+        "section": "Step {key}",
+        "key": "Key",
+        "keyHint": "lowercase, digits and dashes",
+        "rename": "Rename",
+        "kind": "Type",
+        "depth": "Depth ({value, number})",
+        "titleFr": "Title (French)",
+        "titleEn": "Title (English)",
+        "exclusive": "Exclusive fork: taking one exit closes the others",
+        "lines": "Lines",
+        "speaker": "Character",
+        "narrator": "Narration",
+        "textFr": "Text (French)",
+        "textEn": "Text (English)",
+        "image": "Image",
+        "removeLine": "Remove",
+        "addLine": "Add a line",
+        "shots": "Shots",
+        "removeShot": "Remove",
+        "addShot": "Add a shot",
+        "delete": "Delete step"
+      },
+      "cast": {
+        "title": "Cast",
+        "hint": "Original characters: a guide (Kiraku-kun), an antagonist, two or three rivals. They speak in dialogues.",
+        "edit": "Edit",
+        "roles": {
+          "GUIDE": "Guide",
+          "ANTAGONIST": "Antagonist",
+          "RIVAL": "Rival",
+          "OTHER": "Other"
+        },
+        "portrait": "Portrait",
+        "key": "Key",
+        "keyHint": "lowercase, digits and dashes",
+        "role": "Role",
+        "nameFr": "Name (French)",
+        "nameEn": "Name (English)",
+        "order": "Order",
+        "save": "Save",
+        "add": "Add character",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "deleteConfirm": "Delete {name}? Their lines become narration.",
+        "saved": "Saved."
+      },
+      "upload": {
+        "drop": "Drop an image here (JPEG, PNG or WebP)",
+        "choose": "Choose a file",
+        "clear": "Remove",
+        "uploading": "Uploading…",
+        "errors": {
+          "IMAGE_INVALID": "Image refused: JPEG, PNG or WebP only.",
+          "IMAGE_TOO_LARGE": "Image too large (16 MB max).",
+          "UPLOAD_FAILED": "Upload failed. Try again.",
+          "STORAGE_UNAVAILABLE": "Image storage isn't configured.",
+          "RATE_LIMITED": "Too many uploads at once: wait a minute.",
+          "FORBIDDEN": "Admins only."
+        }
+      },
+      "errors": {
+        "FORBIDDEN": "Admins only.",
+        "INVALID": "Invalid or incomplete fields.",
+        "RATE_LIMITED": "Too many changes at once: wait a minute.",
+        "NOT_FOUND": "Not found (deleted meanwhile?).",
+        "SLUG_TAKEN": "Another world already uses this identifier.",
+        "KEY_TAKEN": "This key is already taken.",
+        "UNKNOWN_REF": "A reference no longer exists (rarity, universe, booster, bundle, character or card).",
+        "BAD_IMAGE": "Image refused: only images uploaded here are accepted.",
+        "EMPTY": "The map has no steps.",
+        "DUPLICATE_KEY": "Two steps share the same key.",
+        "UNKNOWN_NODE": "A trail links a step that no longer exists.",
+        "SELF_LOOP": "A trail links a step to itself.",
+        "DUPLICATE_EDGE": "Two trails link the same steps.",
+        "CYCLE": "The trails form a loop: a story has to move forward.",
+        "OUT_OF_BOUNDS": "A step or curve point is outside the image.",
+        "UNAVAILABLE": "Couldn't save. Try again."
+      }
+    },
     "expeditions": {
       "title": "Expeditions",
       "intro": "Mini-game: every day, each player gets their roads (one safe, some balanced, one perilous) and sends 3 cards. Cards on the road are locked until they return.",
@@ -4876,7 +5193,7 @@
         "abandonCooldownHours": "0: no wait.",
         "triumphRewardPct": "Success Zeni and boosters multiplied (boosters rounded up).",
         "failRewardPct": "Share of the success Zeni paid on failure; never boosters.",
-        "cardBonus": "Chance points each card adds depending on its tier relative to the required rarity; three tiers or more below: nothing. Rarities of the same rank (Mythic and BR, AR and VR, Gold and MR) share a tier; Spirit has its own, between Gold/MR and XR. Applies to future departures."
+        "cardBonus": "Chance points each card adds depending on its tier relative to the required rarity; three tiers or more below: nothing. Rarities of the same rank (Mythic and BR, AR and VR, Gold and MR) share a tier; Spirit and Kinema each have their own, in that order between Gold/MR and XR. Applies to future departures."
       },
       "bonus": {
         "below2": "2 tiers below",
@@ -5372,8 +5689,13 @@
     },
     "achievements": {
       "title": "Achievements",
-      "intro": "Players' honorary achievements. An empty threshold follows the catalogue. A disabled achievement disappears from the page and from profiles, without erasing unlocks already recorded.",
+      "intro": "Players' achievements, rewarded by rank. An empty threshold follows the catalogue. A disabled achievement disappears from the page and from profiles, without erasing unlocks already recorded.",
       "settings": {
+        "rewardBoosterSlug": "Booster type given",
+        "rewardBoosters": "Boosters",
+        "rewardZeni": "Rank {rank}: Zeni",
+        "rewardsHint": "Claimed by players on /succes, once per unlocked achievement (including those unlocked earlier). 0 Zeni and 0 boosters: the rank gives nothing.",
+        "rewards": "Achievement rewards",
         "enabled": "Achievements enabled",
         "enabledHint": "Off: the achievements page and featured achievements on profiles are hidden.",
         "goals": "Achievement thresholds",
@@ -6759,6 +7081,15 @@
       "open": "Customize",
       "title": "Customize my profile",
       "tabsLabel": "Profile settings",
+      "pickerTabsLabel": "Items to choose",
+      "pickerTabs": {
+        "title": "Title",
+        "badge": "Badge",
+        "frame": "Frame",
+        "nameColor": "Color"
+      },
+      "emptyBadges": "You don't have any badges yet.",
+      "emptyColors": "No name colors available yet.",
       "tabs": {
         "look": "Appearance",
         "privacy": "Privacy"
@@ -6858,6 +7189,24 @@
     "error": "Couldn't save. Try again."
   },
   "friends": {
+    "removed": "{name} is no longer your friend.",
+    "viewProfile": "View profile",
+    "collectionOf": "{name}'s collection",
+    "collection": "Collection",
+    "messageTo": "Message {name}",
+    "message": "Message",
+    "seen": {
+      "minutes": "Seen {count, number} min ago",
+      "hours": "Seen {count, plural, one {# hour} other {# hours}} ago",
+      "days": "Seen {count, plural, one {# day} other {# days}} ago"
+    },
+    "online": "Online",
+    "capacity": "{count, number} / {max, number}",
+    "onlineCount": "{count, number} online",
+    "searchFriend": "Search a friend",
+    "addTitle": "Add a friend",
+    "heading": "Your friends",
+    "kicker": "Friends",
     "title": "Friends",
     "subtitle": "Your friends, your requests and the players you blocked.",
     "guestOnly": "Friends and gifts are for accounts only: create yours, your guest collection is kept.",
@@ -6866,6 +7215,7 @@
     "signUp": "Create my account",
     "tabsLabel": "Friends sections",
     "tabs": {
+      "add": "Add",
       "friends": "Friends",
       "requests": "Requests",
       "blocked": "Blocked",
@@ -6992,6 +7342,8 @@
     "removedAuction": "The auction was cancelled and the highest bid refunded.",
     "removedExpedition": "The card left your expedition, which continues with its original chances and rewards.",
     "removedCasino": "The coin flip table was cancelled.",
+    "removedBattle": "The card left the battle it was committed to.",
+    "teamCardsRemoved": "The team removed {count} copies of {card} from your collection.",
     "title": "Notifications",
     "bell": "Notifications",
     "bellUnread": "{count, plural, one {# unread notification} other {# unread notifications}}",
@@ -7044,6 +7396,7 @@
     },
     "teamGiftCards": "The Kiraku team gives you {count, plural, one {the card {card}} other {# × {card}}}.",
     "teamGiftBoosters": "The Kiraku team gives you {count, plural, one {a booster} other {# boosters}}: open {count, plural, one {it} other {them}}!",
+    "teamGiftSpecial": "The Kiraku team gives you {count, plural, one {a special booster} other {# special boosters}} ({engraved, select, none {Prestige {heritage}} other {{heritage, plural, =0 {} other {Prestige # · }}{engraved, select, random {Engraved · printing {printing}, random number} other {Engraved #{serial} · printing {printing}}}}}): open {count, plural, one {it} other {them}} from your inventory!",
     "teamGiftIncense": "The Kiraku team gives you {count, plural, one {an Incense} other {# Incense}}: light {count, plural, one {it} other {them}} from the home page!",
     "teamNote": "Note from the team",
     "declineNote": "Reason for declining",
@@ -7346,7 +7699,9 @@
         "KYARA_IMPORT": "Kyara import (converted cards)",
         "REFERRAL_CLAWBACK": "Referral clawback (cheating)",
         "ENNICHI": "Ennichi (referral festival)",
-        "FRESCO": "Fresco (piece, row or column)"
+        "FRESCO": "Fresco (piece, row or column)",
+        "ACHIEVEMENT": "Achievement reward",
+        "STORY": "Story mode"
       }
     },
     "reveal": {
@@ -7468,7 +7823,8 @@
     "modes": {
       "FRIEND": "Friendly",
       "EXHIBITION": "Exhibition",
-      "RANKED": "Ranked"
+      "RANKED": "Ranked",
+      "STORY": "Story"
     },
     "exhibition": {
       "title": "Exhibition",
@@ -7656,6 +8012,7 @@
       "DISABLED": "Battles are closed.",
       "BAD_TEAM": "Pick 3 different cards.",
       "NO_BOT_CARDS": "No bot available right now.",
+      "STORY_LOCKED": "This story step isn't open.",
       "TOO_EARLY": "Just a moment…",
       "NOT_PARTICIPANT": "This battle isn't yours.",
       "NO_SLOT": "This card has no passive slot.",
@@ -7677,6 +8034,9 @@
       "zeni": "+{amount, number} Zeni",
       "noZeni": "No Zeni for this battle.",
       "requeue": "Play again",
+      "storyWin": "Step cleared: head back to the map for what comes next.",
+      "storyRetry": "Try again whenever you like: the step stays open.",
+      "storyBack": "Back to the map",
       "again": "New battle",
       "replay": "Watch the replay",
       "viewBoard": "View the board",
@@ -8920,6 +9280,100 @@
       "UNAVAILABLE": "Can't light the Incense right now.",
       "RATE_LIMITED": "Easy there: try again in a few seconds.",
       "NO_INCENSE": "You have no Incense left to light."
+    },
+    "super": {
+      "title": "Super Incense",
+      "count": "×{count, number}",
+      "activate": "Light Super Incense",
+      "extend": "Extend by {hours, number} h",
+      "boost": "{rarity} and up ×{factor}, Divine and Apocalyptic ×{drop}",
+      "active": "Super Incense burning · {boost}",
+      "hint": "One Super Incense every {every, number} Incense earned. Lit, it gives {boost} for {hours, number} h on every booster. It replaces Incense while it burns.",
+      "timerLabel": "Super Incense time left",
+      "progressLabel": "Progress to the next Super Incense",
+      "next": "{count, plural, one {# Incense} other {# Incense}} to earn before the next Super Incense (one every {every, number})",
+      "errors": {
+        "NO_SESSION": "Sign in to light a Super Incense.",
+        "INVALID": "Invalid request.",
+        "UNAVAILABLE": "Can't light the Super Incense right now.",
+        "RATE_LIMITED": "Easy: try again in a few seconds.",
+        "NO_INCENSE": "You have no Super Incense left to light.",
+        "NO_PRESTIGE": "Super Incense unlocks with prestige."
+      }
+    }
+  },
+  "story": {
+    "metaTitle": "Story",
+    "title": "Story",
+    "subtitle": "Follow Kiraku-kun from world to world: dialogues, fights, chests and forks in the road.",
+    "previewBanner": "Admin preview: story mode isn't open to players yet.",
+    "empty": "No chapters yet. Come back soon!",
+    "chapter": "Chapter {number, number}",
+    "chapterDone": "Chapter complete",
+    "chapterProgress": "{done, number} / {total, number} steps",
+    "chapterLocked": "Finish the previous chapter to open it",
+    "backToChapters": "← All chapters",
+    "map": {
+      "completed": "World complete: the next chapter is open.",
+      "progress": "{done, number} / {total, number} steps cleared",
+      "nodeLabel": "{title}: {kind}, {state}"
+    },
+    "kinds": {
+      "COMBAT": "Fight",
+      "ELITE": "Elite",
+      "BOSS": "Boss",
+      "DIALOGUE": "Dialogue",
+      "CINEMATIC": "Cutscene",
+      "CHEST": "Chest"
+    },
+    "states": {
+      "done": "cleared",
+      "open": "open",
+      "locked": "locked",
+      "closed": "path not taken"
+    },
+    "reward": {
+      "zeni": "+{amount, number} Zeni",
+      "boosters": "{count, plural, one {# booster} other {# boosters}} {name}",
+      "boostersPlain": "{count, plural, one {# booster} other {# boosters}}",
+      "lot": "Bundle: {name}",
+      "none": "No reward for this step."
+    },
+    "sheet": {
+      "locked": "Clear a step that leads here first.",
+      "closed": "You took the other path: this branch is closed.",
+      "reward": "Reward",
+      "cleared": "Step cleared!",
+      "worldCleared": "World complete! Completion reward:",
+      "continue": "Continue",
+      "narrator": "Narration",
+      "empty": "Nothing to read here yet.",
+      "lineCount": "{current, number} / {total, number}",
+      "previous": "Back",
+      "next": "Next",
+      "finish": "Finish",
+      "openChest": "Open the chest",
+      "chestOpened": "Chest already opened.",
+      "enemiesFrom": "Enemies from",
+      "anyUniverse": "Any universe",
+      "maxRarity": "Max rarity",
+      "noLimit": "No limit",
+      "fixedBoss": "The boss has a fixed team.",
+      "replayNoReward": "Already won: you can replay it, with no reward.",
+      "chooseTeam": "Choose my team",
+      "guestFight": "Create an account to fight.",
+      "fight": "Fight"
+    },
+    "errors": {
+      "NO_SESSION": "Sign in to move forward in the story.",
+      "INVALID": "Invalid request.",
+      "UNAVAILABLE": "Not possible right now. Try again.",
+      "RATE_LIMITED": "Easy: try again in a few seconds.",
+      "DISABLED": "Story mode is closed.",
+      "NOT_FOUND": "This step no longer exists.",
+      "LOCKED": "This step isn't open yet.",
+      "ALREADY_DONE": "Step already cleared.",
+      "NEEDS_BATTLE": "This step is cleared by winning the fight."
     }
   },
   "presence": {
@@ -9992,8 +10446,12 @@
     }
   },
   "achievements": {
+    "reward": {
+      "zeni": "{amount, number} Zeni",
+      "boosters": "{count, plural, one {# {name} booster} other {# {name} boosters}}"
+    },
     "title": "Achievements",
-    "intro": "Honorary challenges to unlock as you play. Feature your favourite under your avatar.",
+    "intro": "Challenges to unlock as you play. Blue, purple, gold and pearl achievements pay out Zeni, and even boosters for the hardest ones. Feature your favourite under your avatar.",
     "disabled": "Achievements are paused for now.",
     "summary": "{unlocked, number} / {total, number} achievements unlocked",
     "summaryLabel": "Achievements unlocked",
@@ -10028,6 +10486,11 @@
       "secret": "Secrets"
     },
     "grid": {
+      "claimAll": "Claim all ({count, number})",
+      "rewardLabel": "Reward:",
+      "claimed": "Reward claimed",
+      "claiming": "Claiming…",
+      "claim": "Claim reward",
       "filterLabel": "Show",
       "filter": {
         "all": "All",

@@ -7,7 +7,7 @@ import type { BattleEvent, BattleSetup, BattleState, EndReason, Keyword, Side, T
 
 // Ce que les écrans de combat reçoivent du serveur (sérialisable, dates en ISO).
 
-export type BattleModeView = "FRIEND" | "EXHIBITION" | "RANKED";
+export type BattleModeView = "FRIEND" | "EXHIBITION" | "RANKED" | "STORY";
 export type BattleStatusView = "WAITING" | "ACTIVE" | "FINISHED" | "CANCELLED";
 
 export type PlayerView = { username: string; image: string | null; isGuest: boolean; decor: PlayerDecor } | { bot: string };
@@ -37,6 +37,8 @@ export type BattleView = {
   actions: unknown[] | null;
   /** Ably configuré : le plateau est prévenu en direct (sinon il sonde). */
   realtime: boolean;
+  /** Partie de l'histoire : monde à rouvrir à la fin. */
+  story: { slug: string } | null;
   pollSeconds: number;
   /** Resynchronisation de secours quand le temps réel est connecté. */
   safetyPollSeconds: number;

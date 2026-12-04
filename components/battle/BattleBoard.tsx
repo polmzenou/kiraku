@@ -316,7 +316,8 @@ export function BattleBoard({ view }: { view: BattleView & { setup: BattleSetup;
           rewardZeni={final.rewardZeni}
           onReplay={() => router.refresh()}
           onDismiss={() => setResultHidden(true)}
-          requeueId={view.mode === "FRIEND" ? undefined : view.id}
+          requeueId={view.mode === "FRIEND" || view.mode === "STORY" ? undefined : view.id}
+          storySlug={view.story?.slug}
           ranked={
             final.ranked?.sides[mySide] && view.ladder ? (
               <RankedResult

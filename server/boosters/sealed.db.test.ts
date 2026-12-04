@@ -26,10 +26,12 @@ describe.skipIf(!url)("sachets scellés atomiques (base réelle)", () => {
   const tables = buildRarityTables(DEFAULT_RULES.rates);
   let pool: CardPool;
   let type: { id: string; slug: string; includeCustom: boolean };
+  // Type créé par ce test (absent de la base) : supprimé à la fin ; un type « apocalypse » déjà semé reste en place
+  let createdType = false;
 
   async function player() {
     const user = await prisma.user.create({
-      data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: false, createdAt: OLD },
+      data: { username: `test-${randomBytes(4).toString("hex")}`, isGuest: false, createdAt: OLD, registeredAt: OLD },
     });
     // Compte lié à Discord : garde-fou des sachets offerts
     await prisma.account.create({
@@ -70,10 +72,13 @@ describe.skipIf(!url)("sachets scellés atomiques (base réelle)", () => {
     for (const r of RARITIES) byRarity[r] = [];
     for (const c of cards) (byRarity[c.rarity as Rarity] ??= []).push(c.id);
     pool = byRarity;
-    const slug = `test-sachet-${randomBytes(4).toString("hex")}`;
-    type = await prisma.boosterType.create({
+    // Seuls les sachets Divin et Apocalyptique s'offrent (SEALED_KINDS) : le test prend le vrai slug
+    const select = { id: true, slug: true, includeCustom: true } as const;
+    const seeded = await prisma.boosterType.findUnique({ where: { slug: "apocalypse" }, select });
+    createdType = !seeded;
+    type = seeded ?? await prisma.boosterType.create({
       data: {
-        slug,
+        slug: "apocalypse",
         kind: "DROP",
         includeCustom: false,
         family: "special",
@@ -90,7 +95,7 @@ describe.skipIf(!url)("sachets scellés atomiques (base réelle)", () => {
         poolCardIds: [],
         active: false,
       },
-      select: { id: true, slug: true, includeCustom: true },
+      select,
     });
   }, 30_000);
 
@@ -110,7 +115,7 @@ describe.skipIf(!url)("sachets scellés atomiques (base réelle)", () => {
         prisma.user.deleteMany({ where: { id: { in: ids } } }),
       ]);
     }
-    if (type) await prisma.boosterType.delete({ where: { id: type.id } });
+    if (type && createdType) await prisma.boosterType.delete({ where: { id: type.id } });
     await prisma.$disconnect();
   }, 30_000);
 

@@ -5,6 +5,7 @@ import { BASE_RARITIES, RARITY_SEAL, type Rarity } from "@/lib/catalog/rarity";
 import { fxTier } from "@/lib/catalog/tiers";
 import { FudaTilt } from "./FudaTilt";
 import { SpectralArt } from "./SpectralArt";
+import { KinemaVideo } from "./KinemaVideo";
 import type { CSSProperties, ReactNode } from "react";
 import { resolveAppearance } from "@/lib/catalog/appearance";
 import { isEngraved } from "@/lib/collection/copies";
@@ -13,6 +14,7 @@ import "./FudaEffects.css";
 import "./FudaFace.css";
 import "./FudaCopy.css";
 import "./FudaSpectral.css";
+import "./FudaKinema.css";
 
 export type FudaCard = {
   name: string;
@@ -228,6 +230,10 @@ export function Fuda({
   // Esprit : illustration spectrale, même en gris (carte pas encore découverte du wiki, vente close) : la forme
   // reste celle de l'Esprit, seul le gris s'y ajoute. Le canvas WebGL ne vit que sur les grandes cartes animées.
   const spectral = !locked && visual.spectral === true;
+  // Kinema : la pellicule se voit partout ; la vidéo et ses effets (grain, poussières, lumière) seulement sur une carte
+  // vivante, pas en petite taille ni en gris (fiches pas découvertes, ventes closes)
+  const kinema = !locked && visual.kinema === true;
+  const kinemaLive = kinema && !still && size !== "sm" && !monochrome;
   const customStyle = {
     ...(visual.frame && { "--fuda-frame": visual.frame, "--fuda-frame-bg": visual.frame }),
     // Papier et encre réglés dans l'admin : le shikishi devient uni, dans ce papier
@@ -253,9 +259,10 @@ export function Fuda({
   // Exemplaire précis (prestige) : héritière et gravée ; rien pour une silhouette ni un exemplaire ordinaire
   const copy = !locked ? card.copy ?? null : null;
   const engraved = isEngraved(copy);
+  const seal = visual.seal || definition?.seal || RARITY_SEAL[card.rarity];
 
   const content = (
-    <div className={`fuda relative isolate aspect-[5/7] w-full overflow-hidden ${l.frame}`} data-rarity={card.rarity} data-full-art={fullArt || undefined} data-spectral={spectral || undefined} data-monochrome={(spectral && monochrome) || undefined} data-spoiler-u={spoilerKey} style={customStyle}>
+    <div className={`fuda relative isolate aspect-[5/7] w-full overflow-hidden ${l.frame}`} data-rarity={card.rarity} data-full-art={fullArt || undefined} data-spectral={spectral || undefined} data-kinema={kinema || undefined} data-monochrome={(spectral && monochrome) || undefined} data-spoiler-u={spoilerKey} style={customStyle}>
       {/* Papier posé en absolu dans le cadre : sa hauteur ne dépend pas d'un pourcentage (WebKit la résolvait mal sous aspect-ratio) */}
       <div className={`fuda-paper absolute ${l.inset} overflow-hidden ${l.inner}`}>
         <div className="kn-art">
@@ -295,6 +302,7 @@ export function Fuda({
               appear={appear}
             />
           )}
+          {kinemaLive && visual.videoUrl && <KinemaVideo src={visual.videoUrl} style={artStyle} spoiler={spoiler} spoilerKey={spoilerKey} />}
           <span aria-hidden="true" className="kn-grain" />
           {/* Étiquette visible seulement en mode spoiler (display: none sinon, donc muette aussi pour les lecteurs d'écran) */}
           {spoiler && <span className="kn-spoiler"><span className="font-title">{t("spoiler")}</span></span>}
@@ -306,11 +314,18 @@ export function Fuda({
           <i className="kn-sn" />
         </span>
         {card.rarity === "AR" && <span aria-hidden="true" className={`kn-ar${flip}`} />}
+        {kinema && (
+          <span aria-hidden="true" className="kn-film">
+            <i className="kn-perf kn-perf-l"><b className="kn-code">{`${seal} 35 ▸ ${card.rank === null ? "—" : cardNumber(card.rank)}`}</b></i>
+            <i className="kn-perf kn-perf-r"><b className="kn-code">▸ 24 ▸ 25 ▸ 26</b></i>
+            {kinemaLive && <><i className="kn-leak" /><i className="kn-fgrain" /><i className="kn-dust" /><i className="kn-dust" /><i className="kn-dust" /></>}
+          </span>
+        )}
         {/* Carte spectrale (Esprit) : ni cadre ni sceau, seule l'illustration flotte */}
         {!spectral && (
           <span aria-hidden="true" className="kn-sc">
             <i className="kn-ln" />
-            <span className="kn-seal font-seal">{visual.seal || definition?.seal || RARITY_SEAL[card.rarity]}</span>
+            <span className="kn-seal font-seal">{seal}</span>
           </span>
         )}
         {native && (

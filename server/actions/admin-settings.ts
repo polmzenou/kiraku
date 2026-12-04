@@ -23,6 +23,7 @@ import { EVENT_GAUGE_SETTING_KEYS, eventGaugeSettingsSchema, type EventGaugeSett
 import { WRAPPED_SETTING_KEYS, wrappedSettingsSchema, type WrappedSettingKey } from "@/lib/settings/wrapped-form";
 import { SHOWCASE_EVENT_SETTING_KEYS, showcaseEventSettingsSchema, type ShowcaseEventSettingKey } from "@/lib/settings/showcase-event-form";
 import { EXPEDITION_SETTING_KEYS, expeditionSettingsSchema, type ExpeditionSettingKey } from "@/lib/settings/expedition-form";
+import { STORY_SETTING_KEYS, storySettingsSchema, type StorySettingKey } from "@/lib/settings/story-form";
 import { PRESTIGE_SETTING_KEYS, prestigeSettingsSchema, type PrestigeSettingKey } from "@/lib/settings/prestige-form";
 import { USAGE_SETTING_KEYS, usageSettingsSchema, type UsageSettingKey } from "@/lib/settings/usage-form";
 import { FRESCO_SETTING_KEYS, frescoSettingsSchema, type FrescoSettingKey } from "@/lib/settings/fresco-form";
@@ -232,6 +233,16 @@ export async function updateProfileSettings(input: unknown): Promise<UpdateSetti
 
 /** Succès : seuils figés ou égaux au défaut du catalogue écartés (le catalogue fait foi quand rien n'est réglé). */
 export async function updateAchievementSettings(input: unknown): Promise<UpdateSettingsResult<AchievementSettingKey>> {
+  const admin = await getAdmin();
+  if (!admin) return { ok: false, error: "FORBIDDEN" };
+  const draft = draftOf(ACHIEVEMENT_SETTING_KEYS, achievementSettingsSchema, input);
+  // Limité avant la vérification du type en base (bucket à part de celui de l'écriture)
+  if (!(await rateLimit(`admin-check:${admin.id}`, { limit: 20, windowSeconds: 60 })).success) return { ok: false, error: "RATE_LIMITED" };
+  // Les succès donnent des boosters à ouvrir : le type doit exister et ne pas être un sachet scellé ni un garanti
+  if (draft) {
+    const type = await prisma.boosterType.findUnique({ where: { slug: draft["achievements.rewardBoosterSlug"] }, select: { kind: true } });
+    if (!type || !isRewardableKind(type.kind)) return { ok: false, error: "INVALID" };
+  }
   return saveSettings(ACHIEVEMENT_SETTING_KEYS, achievementSettingsSchema, input, {
     finalize: (next) => ({ ...next, "achievements.goals": normalizeGoals(next["achievements.goals"]) }),
   });
@@ -423,6 +434,10 @@ export async function updatePrestigeSettings(input: unknown): Promise<UpdateSett
 
 export async function updateExpeditionSettings(input: unknown): Promise<UpdateSettingsResult<ExpeditionSettingKey>> {
   return saveSettings(EXPEDITION_SETTING_KEYS, expeditionSettingsSchema, input);
+}
+
+export async function updateStorySettings(input: unknown): Promise<UpdateSettingsResult<StorySettingKey>> {
+  return saveSettings(STORY_SETTING_KEYS, storySettingsSchema, input);
 }
 
 export async function updateUsageSettings(input: unknown): Promise<UpdateSettingsResult<UsageSettingKey>> {

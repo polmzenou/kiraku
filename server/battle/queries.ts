@@ -25,6 +25,8 @@ import { getRelation } from "../social/queries";
 import { sweepStaleWith, type Ctx } from "./battle-core";
 import { loadKitDetails, loadKits } from "./kits";
 import { publishBattle } from "./realtime";
+import { lotDeps } from "../economy/deps";
+import { completeNodeInTx, StoryError } from "../story/story-core";
 
 // Lectures du combat. Les parties dont le tour a expiré sont réglées au passage (paresseux), comme
 // les ventes du marché ; le cron du combat (toutes les 5 minutes) balaie le reste.
@@ -36,9 +38,26 @@ export const getBattleRules = cache(async (): Promise<BattleRules> => {
 });
 
 /** Contexte du cœur : réglages, horloge, hasard cryptographique et début du jour de jeu. */
+/**
+ * Victoire d'une partie de l'histoire : son point est validé (récompenses comprises) dans la transaction de fin de
+ * partie. Le lancement a déjà vérifié le point (aperçu admin compris) : on ne refuse plus ici. Un point fermé
+ * depuis (autre branche prise entre-temps) ou déjà validé ne fait pas échouer la fin de partie.
+ */
+const storyWin: NonNullable<Ctx["storyWin"]> = async (tx, input) => {
+  try {
+    await tx.$executeRaw`SAVEPOINT story_win`;
+    await completeNodeInTx(tx, { userId: input.userId, nodeId: input.nodeId, now: input.now, preview: true }, lotDeps());
+    await tx.$executeRaw`RELEASE SAVEPOINT story_win`;
+  } catch (e) {
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT story_win`;
+    if (e instanceof StoryError) console.warn(`[histoire] partie ${input.battleId} : point ${input.nodeId} non validé (${e.code})`);
+    else console.error(`[histoire] partie ${input.battleId} : validation du point impossible`, e);
+  }
+};
+
 export async function battleCtx(now = new Date()): Promise<Ctx> {
   const [rules, timeZone, ranked] = await Promise.all([getBattleRules(), getSetting("game.timeZone"), getRankedRules()]);
-  return { now, rules, random: (max) => randomInt(0, max), dayStart: periodWindow("DAILY", now, timeZone).start, ranked, timeZone };
+  return { now, rules, random: (max) => randomInt(0, max), dayStart: periodWindow("DAILY", now, timeZone).start, ranked, timeZone, storyWin };
 }
 
 /** Règle les tours expirés, salles périmées et places de file d'un joueur. Ne fait jamais échouer l'affichage. */
@@ -94,6 +113,7 @@ export async function getBattleView(
       pcDeltaP1: true,
       pcDeltaP2: true,
       crushing: true,
+      storyNode: { select: { world: { select: { slug: true } } } },
       p1: { select: playerSelect },
       p2: { select: playerSelect },
     },
@@ -138,6 +158,8 @@ export async function getBattleView(
         ? { crushing: b.crushing, before: [b.pcBeforeP1, b.pcBeforeP2], delta: [b.pcDeltaP1, b.pcDeltaP2] }
         : null,
     ladder: b.mode === "RANKED" && ladder ? { tiers: ladder.tiers, grandChampion: ladder.grandChampion } : null,
+    // Partie de l'histoire : la carte du monde, pour y revenir à la fin
+    story: b.mode === "STORY" && b.storyNode ? { slug: b.storyNode.world.slug } : null,
     serverNow: new Date().toISOString(),
   };
 }

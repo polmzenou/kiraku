@@ -25,6 +25,7 @@ export function BattleResult({
   onReplay,
   onDismiss,
   requeueId,
+  storySlug,
   ranked,
 }: {
   winner: Side | null;
@@ -35,6 +36,8 @@ export function BattleResult({
   onDismiss: () => void;
   /** Partie de file (exhibition, classé) : « Relancer » remet en file avec le même mode et les mêmes cartes. */
   requeueId?: string;
+  /** Partie de l'histoire : retour à la carte du monde (le point est validé par la victoire). */
+  storySlug?: string;
   /** Bilan classé (emblème, PC) sous le résultat. */
   ranked?: ReactNode;
 }) {
@@ -92,7 +95,9 @@ export function BattleResult({
         </h2>
         {reason && <p className="text-sm text-text-muted">{t(reason === "KO" && outcome === "LOSS" ? "reason.KO_LOSS" : `reason.${reason}`)}</p>}
         {ranked}
-        {outcome === "WIN" && rewardZeni > 0 ? (
+        {storySlug ? (
+          <p className="text-sm text-text-muted">{t(outcome === "WIN" ? "storyWin" : "storyRetry")}</p>
+        ) : outcome === "WIN" && rewardZeni > 0 ? (
           <p className="flex items-center gap-2 text-lg font-bold tabular-nums text-kin">
             <ZeniCoin size={20} />
             {t("zeni", { amount: rewardZeni })}
@@ -112,9 +117,15 @@ export function BattleResult({
               {t("requeue")}
             </Button>
           )}
-          <Link href="/combat" className={buttonClasses(requeueId ? "secondary" : "primary", "w-full")}>
-            {t("again")}
-          </Link>
+          {storySlug ? (
+            <Link href={`/histoire/${storySlug}`} className={buttonClasses("primary", "w-full")}>
+              {t("storyBack")}
+            </Link>
+          ) : (
+            <Link href="/combat" className={buttonClasses(requeueId ? "secondary" : "primary", "w-full")}>
+              {t("again")}
+            </Link>
+          )}
           {onReplay && (
             <Button className="w-full" onClick={onReplay}>
               {t("replay")}
