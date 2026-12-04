@@ -594,7 +594,7 @@ export function OpeningStage({
                         贈
                       </span>
                       {t("specialReady", {
-                        heritage: specialOpen.heritage,
+                        level: specialOpen.heritage,
                         printing: specialOpen.printing ?? 0,
                         serial: specialOpen.serial ?? 0,
                         engraved: specialOpen.printing === null ? "none" : specialOpen.serial === null ? "random" : "chosen",

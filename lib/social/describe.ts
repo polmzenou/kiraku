@@ -191,7 +191,7 @@ export function describeNotification(n: DescribableNotification, tr: DescribeTra
           return {
             text: t("teamGiftSpecial", {
               count: n.team.quantity,
-              heritage: special.heritage,
+              level: special.heritage,
               printing: special.printing ?? 0,
               serial: special.serial ?? 0,
               engraved: special.printing === null ? "none" : special.serial === null ? "random" : "chosen",

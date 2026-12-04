@@ -262,7 +262,7 @@ function CreditTile({ credit }: { credit: CreditedBooster }) {
 function SpecialTile({ booster }: { booster: SpecialBoosterItem }) {
   const t = useTranslations("inventory");
   const promise = t("specialPromise", {
-    heritage: booster.heritage,
+    level: booster.heritage,
     printing: booster.printing ?? 0,
     serial: booster.serial ?? 0,
     engraved: booster.printing === null ? "none" : booster.serial === null ? "random" : "chosen",

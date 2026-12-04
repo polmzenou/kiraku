@@ -126,7 +126,7 @@ export default async function AdminGuaranteedBoostersPage({ searchParams }: Page
                   const type = sorted.find((i) => i.type.id === b.boosterTypeId)?.type;
                   const r = rarityOf(type?.guaranteed ?? null);
                   const promise = tSpecial("promise", {
-                    heritage: b.heritage,
+                    level: b.heritage,
                     printing: b.printing ?? 0,
                     serial: b.serial ?? 0,
                     engraved: b.printing === null ? "none" : b.serial === null ? "random" : "chosen",
