@@ -10,7 +10,10 @@ const GRID_MAX = 100;
 
 type CellState = RegistryEntry["state"] | "gone" | "free";
 
-/** Une case de la planche par état : sortie, à toi, au sanctuaire, recyclée, pas encore sortie. */
+/**
+ * Une case de la planche par état : sortie, à toi, au sanctuaire, plus en jeu, libre. Un numéro recyclé ou retiré revient
+ * au tirage (libre) : « plus en jeu » ne reste que pour un numéro sorti que plus rien ne porte, en principe aucun.
+ */
 const CELL: Record<CellState, string> = {
   alive: "bg-washi-paper text-sumi shadow-[inset_0_0_0_2px_#b3261e]",
   mine: "bg-kin text-sumi",
@@ -22,7 +25,7 @@ const LEGEND: readonly CellState[] = ["alive", "mine", "shrine", "gone", "free"]
 
 /**
  * Registre des gravées d'une carte (fiche wiki) : la planche des numéros de chaque tirage — sortis, à toi, consacrés au
- * sanctuaire, sortis puis recyclés, pas encore sortis — puis, en dessous, les détenteurs dont la collection est visible
+ * sanctuaire, libres (jamais sortis, ou revenus au tirage) — puis, en dessous, les détenteurs dont la collection est visible
  * par le lecteur. Personnel au lecteur (confidentialité des détenteurs), rendu sous Suspense hors de la fiche mise en
  * cache.
  */
@@ -49,6 +52,7 @@ export async function WikiEngravedRegistry({ cardId }: { cardId: string }) {
         const shown = entries.filter((e) => e.holder !== null);
         const hidden = entries.length - shown.length;
         const stateOf = (n: number): CellState => out.get(n)?.state ?? (taken.has(n) ? "gone" : "free");
+        const gone = s.taken.some((n) => stateOf(n) === "gone");
         return (
           <div key={s.printing} className="flex flex-col gap-3">
             <h3 className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold">
@@ -74,7 +78,7 @@ export async function WikiEngravedRegistry({ cardId }: { cardId: string }) {
                   })}
                 </ol>
                 <ul aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
-                  {LEGEND.map((state) => (
+                  {LEGEND.filter((state) => state !== "gone" || gone).map((state) => (
                     <li key={state} className="flex items-center gap-1.5">
                       <i className={`size-3 rounded-[2px] ${CELL[state]}`} />
                       {t(`legend.${state}`)}

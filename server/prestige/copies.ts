@@ -40,12 +40,12 @@ export type PrintingStats = {
   seal: string | null;
   size: number;
   issued: number;
-  /** Numéros déjà sortis (dans l'ordre de sortie) : ceux qui ne sont plus en jeu ont été recyclés. */
+  /** Numéros sortis (dans l'ordre de sortie), portés par un exemplaire ou consacrés : un numéro libéré revient au tirage. */
   taken: number[];
   alive: number;
 };
 
-/** Tirages gravés d'une carte : taille, numéros sortis, exemplaires encore en jeu (les autres ont été recyclés). */
+/** Tirages gravés d'une carte : taille, numéros sortis, exemplaires encore en jeu (les autres sont consacrés). */
 export async function printingStats(cardId: string): Promise<PrintingStats[]> {
   const printings = await prisma.cardPrinting.findMany({ where: { cardId }, orderBy: { printing: "asc" }, select: { printing: true, size: true, issued: true, taken: true } });
   // Carte jamais gravée (presque toutes, sur le wiki) : rien d'autre à lire

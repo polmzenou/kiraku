@@ -13,6 +13,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { withdrawCasinoWith } from "../casino/coinflip-core";
 import { credit } from "../economy/ledger";
 import { forgetKyaraImportsFor } from "../kyara/import-core";
+import { releaseSerials } from "../prestige/printing-core";
 import { keepRefereeFingerprints } from "../referral/fingerprint";
 import { lockPlayers } from "../social/lock";
 import { notify, notifyingTransaction, type OnNotified } from "../social/notify";
@@ -152,7 +153,13 @@ export async function deleteUserWith(
       await forgetKyaraImportsFor(tx, user.id, now);
       // Filleul : e-mail et Discord gardés en empreintes, le compte neuf de la même personne ne sera pas filleul
       if (input.fingerprintKey) await keepRefereeFingerprints(tx, user.id, input.fingerprintKey);
+      // Gravées du compte (collection et sanctuaire), emportées par la cascade : leurs numéros reviennent au tirage
+      const engraved = [
+        ...(await tx.userCard.findMany({ where: { ownerId: user.id, printing: { not: null } }, select: { cardId: true, printing: true, serial: true } })),
+        ...(await tx.consecratedCard.findMany({ where: { userId: user.id, printing: { not: null } }, select: { cardId: true, printing: true, serial: true } })),
+      ];
       await tx.user.delete({ where: { id: user.id }, select: { id: true } });
+      await releaseSerials(tx, engraved);
       return { username: user.username };
     },
     TX,

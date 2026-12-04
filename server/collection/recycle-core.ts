@@ -6,6 +6,7 @@ import { type Rarity } from "@/lib/catalog/rarity";
 import { COPY_MARKS, isSpecialCopy } from "@/lib/collection/copies";
 import { copyRecycleValue, planRecycle, type RecyclePlan, type RecycleValues } from "@/lib/collection/recycle";
 import { credit } from "../economy/ledger";
+import { releaseSerials } from "../prestige/printing-core";
 
 export type RecycleErrorCode = "NO_USER" | "BANNED" | "NOTHING" | "STALE";
 
@@ -123,7 +124,7 @@ async function recycleCopyLocked(
 ): Promise<RecycleOutcome> {
   const copy = await tx.userCard.findFirst({
     where: { id: request.userCardId, ownerId: userId, status: "COLLECTION" },
-    select: { id: true, cardId: true, heritage: true, printing: true, card: { select: { rarity: true } } },
+    select: { id: true, cardId: true, heritage: true, printing: true, serial: true, card: { select: { rarity: true } } },
   });
   if (!copy || !isSpecialCopy(copy)) throw new RecycleError("NOTHING");
   const rarity = copy.card.rarity as Rarity;
@@ -132,6 +133,8 @@ async function recycleCopyLocked(
   if (gain !== request.expected) throw new RecycleError("STALE");
   const res = await tx.userCard.deleteMany({ where: { id: copy.id, ownerId: userId, status: "COLLECTION" } });
   if (res.count !== 1) throw new RecycleError("STALE");
+  // Le numéro d'une gravée revient à son tirage : il pourra ressortir d'un booster
+  await releaseSerials(tx, [copy]);
   const coins =
     gain > 0
       ? await credit(tx, { userId, amount: gain, reason: "DISSOLVE", refId: copy.cardId })

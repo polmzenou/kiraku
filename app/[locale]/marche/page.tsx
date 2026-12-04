@@ -25,6 +25,8 @@ import { parsePossession, POSSESSION_PARAM } from "@/lib/market/possession";
 import { countIncomingOffers, listListings, listMyExchanges } from "@/server/market/listings";
 import { listAuctions, sellBaseFor } from "@/server/market/queries";
 import { getSetting } from "@/server/settings";
+import { getRevealedRarities } from "@/server/catalog/queries";
+import { pickRevealed } from "@/lib/catalog/visible-rarities";
 import { getCurrentUser } from "@/server/user";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/marche">): Promise<Metadata> {
@@ -89,7 +91,8 @@ export default async function MarketPage({ searchParams }: PageProps<"/[locale]/
     salesShown && !user.isGuest ? sellBaseFor(user.id, now) : null,
     exchangesOn && !user.isGuest ? countIncomingOffers(user.id, now) : 0,
     salesShown ? getSetting("market.antiSnipeSeconds") : 0,
-    salesShown ? getSetting("market.priceGuide") : null,
+    // Anti-spoil : pas de fourchette pour une rareté sans carte sortie
+    salesShown ? Promise.all([getSetting("market.priceGuide"), getRevealedRarities().catch(() => null)]).then(([guide, revealed]) => pickRevealed(guide, revealed)) : null,
     salesShown ? getSetting("market.feeBp") : 0,
     salesShown ? getSetting("market.maxPrice") : 0,
   ]);

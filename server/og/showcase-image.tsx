@@ -93,7 +93,7 @@ export async function loadShowcaseAssets(scene: OgScene): Promise<ShowcaseImageA
       async (c) => {
         const left = Math.min(IMAGE_TIMEOUT_MS, deadline - Date.now());
         if (left < 200) return;
-        const image = await remoteImage(c.imageUrl, left, { gold: c.gold, maxWidth: illustrationWidth(cardPx(c, rect)), jpeg: true });
+        const image = await remoteImage(c.imageUrl, left, { gold: c.gold, mirror: c.mirror, rotate: c.rotate, maxWidth: illustrationWidth(cardPx(c, rect)), jpeg: true });
         if (image) images.set(c.cardId, image);
       },
     ),

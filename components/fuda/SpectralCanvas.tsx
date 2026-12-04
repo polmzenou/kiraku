@@ -35,6 +35,11 @@ export type SpectralCanvasProps = {
   focalX: number;
   focalY: number;
   zoom: number;
+  /** Cadrage libre (lib/catalog/framing.ts). */
+  mirror?: boolean;
+  rotate?: number;
+  panX?: number;
+  panY?: number;
   strength: number;
   grain: number;
   idle: number;
@@ -101,7 +106,7 @@ export default function SpectralCanvas(props: SpectralCanvasProps) {
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     const u = (name: string) => gl.getUniformLocation(program, name);
     const uni = {
-      res: u("uRes"), img: u("uImg"), focal: u("uFocal"), zoom: u("uZoom"), time: u("uTime"), level: u("uLevel"),
+      res: u("uRes"), img: u("uImg"), focal: u("uFocal"), zoom: u("uZoom"), pan: u("uPan"), rot: u("uRot"), mirror: u("uMirror"), time: u("uTime"), level: u("uLevel"),
       strength: u("uStrength"), freq: u("uFreq"), idle: u("uIdle"), presence: u("uPresence"), seed: u("uSeed"),
       tint: u("uTint"), veil: u("uVeil"),
     };
@@ -156,6 +161,9 @@ export default function SpectralCanvas(props: SpectralCanvasProps) {
       gl.uniform2f(uni.img, imgSize[0], imgSize[1]);
       gl.uniform2f(uni.focal, p.focalX / 100, p.focalY / 100);
       gl.uniform1f(uni.zoom, p.zoom);
+      gl.uniform2f(uni.pan, (p.panX ?? 0) / 100, (p.panY ?? 0) / 100);
+      gl.uniform1f(uni.rot, ((p.rotate ?? 0) * Math.PI) / 180);
+      gl.uniform1f(uni.mirror, p.mirror ? -1 : 1);
       gl.uniform1f(uni.time, p.still ? 0 : (now - born) / 1000);
       gl.uniform1f(uni.level, level);
       gl.uniform1f(uni.strength, p.strength);

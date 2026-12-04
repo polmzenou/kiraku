@@ -9,6 +9,8 @@ import { isFrozen } from "@/lib/account/deletion";
 import { parseSalonParams } from "@/lib/casino/params";
 import { casinoTiers } from "@/lib/casino/tiers";
 import { getRarityDefinitions } from "@/server/catalog/rarities";
+import { getRevealedRarities } from "@/server/catalog/queries";
+import { onlyRevealed } from "@/lib/catalog/visible-rarities";
 import { mineSignature } from "@/lib/casino/view";
 import type { CasinoActionError } from "@/server/actions/casino";
 import { sweepCasinoWith } from "@/server/casino/coinflip-core";
@@ -38,8 +40,10 @@ export default async function CoinFlipSalonPage({ searchParams }: PageProps<"/[l
   if (!view.access.canEnter) return redirect({ href: "/casino", locale });
 
   const { rules } = view;
-  const definitions = await getRarityDefinitions();
-  const tiers = casinoTiers(definitions, rules.coinflip.allowedRarities).map((x) => ({ ...x, key: x.rarities[0] }));
+  const [definitions, revealed] = await Promise.all([getRarityDefinitions(), getRevealedRarities().catch(() => null)]);
+  // Anti-spoil : une rareté sans carte sortie n'a ni palier ni mention dans le salon
+  const allowed = onlyRevealed(rules.coinflip.allowedRarities, (r) => r, revealed);
+  const tiers = casinoTiers(definitions, allowed).map((x) => ({ ...x, key: x.rarities[0] }));
   const params = parseSalonParams(await searchParams, tiers.map((x) => x.key));
   const member = !user.isGuest && !user.bannedAt && !isFrozen(user);
   const tab = member ? params.tab : "tables";
@@ -93,7 +97,7 @@ export default async function CoinFlipSalonPage({ searchParams }: PageProps<"/[l
           mine={mine}
           history={history}
           stakeBlock={block}
-          allowed={rules.coinflip.allowedRarities}
+          allowed={allowed}
           expiryHours={rules.coinflip.expiryHours}
           pollSeconds={rules.coinflip.lobbyPollSeconds}
           reserveFor={member ? reserveFor : null}

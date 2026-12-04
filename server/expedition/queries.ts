@@ -5,6 +5,7 @@ import { historyGains, offerState, successRange, topTeam } from "@/lib/expeditio
 import { loreOf, parseLotGrant, readSnapshot } from "@/lib/expedition/snapshot";
 import { suggestTeam, type PoolCard } from "@/lib/expedition/team";
 import { tierOf } from "@/lib/expedition/tiers";
+import { onlyRevealed } from "@/lib/catalog/visible-rarities";
 import { rewardsByOutcome } from "@/lib/expedition/rewards";
 import type { ExpeditionOutcome, ExpeditionRisk } from "@/lib/expedition/types";
 import type {
@@ -17,7 +18,7 @@ import type {
   TeamMemberView,
 } from "@/lib/expedition/view";
 import { cardViews } from "../boosters/display";
-import { getCatalogStats } from "../catalog/queries";
+import { getCatalogStats, getRevealedRarities } from "../catalog/queries";
 import { prisma } from "../db";
 import { pushLater } from "../market/queries";
 import {
@@ -101,7 +102,12 @@ export async function getExpeditionPage(user: { id: string; role: string }, loca
   // Expédition en route et repos lus avec le plateau (requêtes légères) : la feuille d'équipe ne peut s'ouvrir que
   // sans eux, les équipes proposées (et leurs cartes) ne sont calculées qu'alors
   const [typeIds, activeRow, rest] = await Promise.all([
-    canLaunch ? ensureBoardWith(prisma, user.id, ctx) : ([] as string[]),
+    // Anti-spoil : pas d'offre exigeant une rareté sans carte sortie (le tirage du plateau ignore les raretés cachées)
+    canLaunch
+      ? getRevealedRarities()
+          .catch(() => null)
+          .then((revealed) => ensureBoardWith(prisma, user.id, { ...ctx, definitions: onlyRevealed(ctx.definitions, (d) => d.key, revealed) }))
+      : ([] as string[]),
     prisma.expedition.findFirst({ where: { userId: user.id, status: "ACTIVE" } }),
     restWindow(prisma, user.id, now),
   ]);

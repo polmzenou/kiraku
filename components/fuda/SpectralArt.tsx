@@ -16,6 +16,10 @@ type Props = {
   focalX: number;
   focalY: number;
   zoom: number;
+  mirror?: boolean;
+  rotate?: number;
+  panX?: number;
+  panY?: number;
   strength: number;
   grain: number;
   idle: number;

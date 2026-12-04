@@ -12,6 +12,7 @@ import { localize } from "@/lib/boosters/types";
 import { syncAchievements } from "@/server/achievements/sync";
 import { getBoosterTypeEntry } from "@/server/boosters/pools";
 import { getSetting } from "@/server/settings";
+import { getRevealedRarities } from "@/server/catalog/queries";
 import { prisma } from "@/server/db";
 import { getCurrentUser } from "@/server/user";
 
@@ -88,7 +89,13 @@ export default async function AchievementsPage() {
     };
   };
 
-  const byKey = new Map(board.progress.map((p) => [p.key, p]));
+  // Anti-spoil : « Première carte <rareté> » d'une rareté sans carte sortie n'apparaît pas (sauf déjà obtenu)
+  const revealed = await getRevealedRarities().catch(() => null);
+  const defsByKey = new Map(board.defs.map((a) => [a.key, a]));
+  const shown = (a: AchievementDef | undefined, p: AchievementProgress) =>
+    !(revealed && a?.metric === "RARITY" && a.param && !revealed.includes(a.param) && !p.unlocked);
+  const progress = board.progress.filter((p) => shown(defsByKey.get(p.key), p));
+  const byKey = new Map(progress.map((p) => [p.key, p]));
   const sections: AchievementSection[] = ACHIEVEMENT_CATEGORIES.map((category) => ({
     category,
     kanji: CATEGORY_KANJI[category],
@@ -98,9 +105,9 @@ export default async function AchievementsPage() {
       return p ? [tile(a, p)] : [];
     }),
   })).filter((s) => s.tiles.length > 0);
-  const unlocked = board.progress.filter((p) => p.unlocked).length;
+  const unlocked = progress.filter((p) => p.unlocked).length;
   const claimable = sections.flatMap((s) => s.tiles).filter((x) => x.unlocked && x.reward && !x.claimed).length;
-  const featured = featuredAchievement && board.progress.some((p) => p.key === featuredAchievement && p.unlocked) ? featuredAchievement : null;
+  const featured = featuredAchievement && progress.some((p) => p.key === featuredAchievement && p.unlocked) ? featuredAchievement : null;
 
   return (
     <PageShell>
@@ -108,18 +115,18 @@ export default async function AchievementsPage() {
       <div className="lacquer flex flex-wrap items-center gap-4 rounded-card p-4">
         <span className="font-heading text-3xl font-extrabold text-kin tabular-nums">{format.number(unlocked)}</span>
         <div className="flex min-w-48 flex-1 flex-col gap-1.5">
-          <p className="text-sm font-bold">{t("summary", { unlocked, total: board.progress.length })}</p>
+          <p className="text-sm font-bold">{t("summary", { unlocked, total: progress.length })}</p>
           <div
             role="progressbar"
             aria-valuemin={0}
-            aria-valuemax={board.progress.length}
+            aria-valuemax={progress.length}
             aria-valuenow={unlocked}
             aria-label={t("summaryLabel")}
             className="h-2 overflow-hidden rounded-full bg-surface-2 shadow-[inset_0_1px_2px_rgb(0_0_0/0.35)]"
           >
             <div
               className="h-full w-full origin-left rounded-full bg-[linear-gradient(90deg,var(--color-kin),#f2d88a)]"
-              style={{ transform: `scaleX(${board.progress.length > 0 ? unlocked / board.progress.length : 0})` }}
+              style={{ transform: `scaleX(${progress.length > 0 ? unlocked / progress.length : 0})` }}
             />
           </div>
         </div>

@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { chargeParams, keywordParams, techniqueParams, ultimateParams } from "@/lib/battle/ability-params";
 import type { BattleRules } from "@/lib/battle/config";
 import { KEYWORDS, TECHNIQUES, ULTIMATES, type Keyword, type Technique, type Ultimate } from "@/lib/battle/types";
+import { useRarities } from "@/lib/catalog/use-rarities";
 import { SectionTitle } from "../SectionTitle";
 
 export type AbilityRules = Pick<BattleRules, "keywordValues" | "techniques" | "synergyAtkPct" | "ultimateRarities" | "ultimateCharge" | "ultimates">;
@@ -32,6 +33,9 @@ export function AbilityLists({
   const t = useTranslations("battle");
   const format = useFormatter();
   const rarityName = useRarityName();
+  // Anti-spoil : le registre des pages joueur ne connaît que les raretés révélées
+  const known = new Set(useRarities());
+  const ultimateRarities = rules.ultimateRarities.filter((r) => known.has(r));
   const k = rules.keywordValues;
   const mark = (on: boolean | undefined) =>
     on && (
@@ -88,8 +92,8 @@ export function AbilityLists({
       <article className="flex flex-col gap-2 lacquer rounded-card p-4">
         <h3 className="font-heading text-lg font-extrabold text-kin">{t("abilities.ultimates")}</h3>
         <p className="text-xs text-text-muted">
-          {rules.ultimateRarities.length > 0
-            ? t("abilities.ultimatesHint", { rarities: format.list(rules.ultimateRarities.map(rarityName), { type: "conjunction" }) })
+          {ultimateRarities.length > 0
+            ? t("abilities.ultimatesHint", { rarities: format.list(ultimateRarities.map(rarityName), { type: "conjunction" }) })
             : t("abilities.ultimatesOff")}{" "}
           {t("ultimates.charge", chargeParams(rules.ultimateCharge))}
         </p>

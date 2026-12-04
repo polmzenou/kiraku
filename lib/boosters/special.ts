@@ -43,7 +43,7 @@ export type PrintingCounter = { cardId: string; size: number; taken: readonly nu
 /**
  * Cartes qui peuvent encore porter la gravure promise : tirage jamais ouvert pour la carte (il sera créé avec
  * `newRunSize(cardId)`), ou tirage ouvert où le numéro choisi est dans la taille et encore libre. Numéro au hasard
- * (`serial` null) : tout tirage qui n'est pas épuisé. Un numéro sorti ne ressort jamais, même recyclé.
+ * (`serial` null) : tout tirage qui n'est pas épuisé. Un numéro recyclé revient au tirage et redevient libre.
  */
 export function cardsWithFreeSerial(
   cardIds: readonly string[],

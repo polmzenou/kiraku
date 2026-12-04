@@ -6,7 +6,8 @@
 
 export type Pt = { x: number; y: number };
 export type Box = Pt & { w: number; h: number };
-export type Art = { src: string; focalX: number; focalY: number };
+/** Illustration d'une carte : point focal et orientation de sa fuda (miroir, rotation). */
+export type Art = { src: string; focalX: number; focalY: number; mirror?: boolean; rotate?: number };
 
 export type FxRun = {
   /** Calque qui suit la caméra (impacts, techniques). */
@@ -544,6 +545,9 @@ export function frameKoma(run: FxRun, to: Box, artFrom: Art, artTo: Art, finishe
       img.alt = "";
       img.draggable = false;
       img.style.objectPosition = `${art.focalX}% ${art.focalY}%`;
+      // Propriétés individuelles : elles s'ajoutent au transform de chaque case (fx.css) sans l'écraser
+      if (art.rotate) img.style.rotate = `${art.rotate}deg`;
+      if (art.mirror) img.style.scale = "-1 1";
       panel.appendChild(img);
       const tone = document.createElement("span");
       tone.className = i === 2 ? "vfx-koma-tone vfx-koma-hurt" : "vfx-koma-tone";

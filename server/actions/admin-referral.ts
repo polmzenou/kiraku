@@ -12,6 +12,11 @@ import { progressDeps, referralV2Rules } from "../referral/deps";
 import { applyHold } from "../referral/holds";
 import { AmbassadorDecisionError, decideAmbassadorWith, type AmbassadorDecisionErrorCode } from "../referral/ambassador-core";
 import { setVanityCodeWith, VanityError, vanityStatusWith, type VanityErrorCode } from "../referral/vanity-core";
+import { AssignSponsorError, assignSponsorWith, type AssignSponsorErrorCode } from "../referral/assign-core";
+import { referralFingerprintKey } from "../referral/deps";
+import { progressLater } from "../economy/referral";
+import { ennichiAttachNow } from "../ennichi/deps";
+import { parseInviteCode } from "@/lib/referral/codes";
 import { pushLater } from "../market/queries";
 import { previewRevokeWith, ReviewError, revokeReferralWith, validateReferralWith, type ReviewErrorCode } from "../referral/review-core";
 import { getSetting } from "../settings";
@@ -35,6 +40,7 @@ import { publishedCardCandidates, type CardCandidate } from "../catalog/card-sea
 export type ReferralStaffError = "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "UNAVAILABLE" | ReviewErrorCode;
 export type AmbassadorStaffError = "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "UNAVAILABLE" | AmbassadorDecisionErrorCode;
 export type VanityStaffError = "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "UNAVAILABLE" | VanityErrorCode;
+export type AssignStaffError = "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "UNAVAILABLE" | "REFEREE_NOT_FOUND" | "SPONSOR_NOT_FOUND" | AssignSponsorErrorCode;
 type Fail = { ok: false; error: ReferralStaffError };
 
 const id = z.string().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/);
@@ -48,6 +54,8 @@ const username = z.string().trim().min(1).max(40);
 const vanitySetSchema = z.object({ username, code: z.string().trim().min(1).max(40) }).strict();
 const vanityClearSchema = z.object({ userId: id }).strict();
 const vanityStatusSchema = z.object({ username: z.string().trim().max(40), code: z.string().trim().max(40) }).strict();
+const assignSchema = z.object({ referee: username, sponsor: username, reason: z.string().trim().min(1).max(300) }).strict();
+const sponsorLookupSchema = z.object({ referee: username }).strict();
 
 /** Joueur inscrit désigné par son pseudo (sans tenir compte des majuscules). */
 const playerByName = (name: string) =>
@@ -173,6 +181,77 @@ export async function vanityStatusAction(input: unknown): Promise<{ ok: true; st
   } catch (e) {
     return vanityFailure(e);
   }
+}
+
+/** Parrain désigné par son pseudo, ou à défaut par son code de parrainage (standard ou perso). */
+async function sponsorByNameOrCode(value: string) {
+  const byName = await playerByName(value);
+  if (byName) return byName;
+  const parsed = parseInviteCode(value);
+  if (!parsed) return null;
+  return prisma.user.findFirst({
+    where: parsed.kind === "STANDARD" ? { referralCode: parsed.code, isGuest: false } : { vanityCode: parsed.code, isGuest: false },
+    select: { id: true },
+  });
+}
+
+/**
+ * Attribue un parrain à un joueur, même s'il n'a jamais saisi de code (compte trop ancien pour la fenêtre de saisie),
+ * ou remplace son parrain : le parrainage garde ses étapes, rien n'est versé deux fois. Motif obligatoire, journalisé.
+ */
+export async function assignSponsorAction(
+  input: unknown,
+): Promise<{ ok: true; referralId: string; created: boolean } | { ok: false; error: AssignStaffError }> {
+  const user = await staff();
+  if (!user) return { ok: false, error: "FORBIDDEN" };
+  const parsed = assignSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+  if (await limited(user.id, "assign", 10)) return { ok: false, error: "RATE_LIMITED" };
+  try {
+    const [referee, sponsor] = await Promise.all([playerByName(parsed.data.referee), sponsorByNameOrCode(parsed.data.sponsor)]);
+    if (!referee) return { ok: false, error: "REFEREE_NOT_FOUND" };
+    if (!sponsor) return { ok: false, error: "SPONSOR_NOT_FOUND" };
+    const now = new Date();
+    const [enabled, ennichi] = await Promise.all([getSetting("referral.v2.enabled"), ennichiAttachNow(now)]);
+    const result = await assignSponsorWith(prisma, {
+      staffId: user.id,
+      refereeId: referee.id,
+      sponsorId: sponsor.id,
+      reason: parsed.data.reason,
+      now,
+      enabled,
+      ennichiEdition: ennichi.edition,
+      ennichiMultiplier: ennichi.multiplier,
+      fingerprintKey: referralFingerprintKey(),
+    });
+    // Étape 1 (compte vérifié) et suivantes, puis versements : après la réponse
+    progressLater([result.referralId]);
+    refresh();
+    return { ok: true, referralId: result.referralId, created: result.created };
+  } catch (e) {
+    if (e instanceof AssignSponsorError) return { ok: false, error: e.code };
+    console.error("[parrainage admin] attribution du parrain", e);
+    return { ok: false, error: "UNAVAILABLE" };
+  }
+}
+
+/** Parrain actuel d'un joueur (pseudo), pour prévenir l'équipe avant de le remplacer. */
+export async function currentSponsorAction(
+  input: unknown,
+): Promise<{ ok: true; found: boolean; sponsor: string | null } | { ok: false; error: AssignStaffError }> {
+  const user = await staff();
+  if (!user) return { ok: false, error: "FORBIDDEN" };
+  const parsed = sponsorLookupSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "INVALID" };
+  if (await limited(user.id, "assign-lookup", 120)) return { ok: false, error: "RATE_LIMITED" };
+  const referee = await prisma.user.findFirst({
+    where: { username: { equals: parsed.data.referee, mode: "insensitive" }, isGuest: false },
+    select: { referredById: true },
+  });
+  if (!referee) return { ok: true, found: false, sponsor: null };
+  if (!referee.referredById) return { ok: true, found: true, sponsor: null };
+  const sponsor = await prisma.user.findUnique({ where: { id: referee.referredById }, select: { username: true } });
+  return { ok: true, found: true, sponsor: sponsor?.username ?? "?" };
 }
 
 /** Recalcule le score de la paire ; au-dessus du seuil, le parrainage passe « À vérifier » s'il n'est pas tranché. */

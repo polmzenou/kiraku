@@ -8,6 +8,7 @@ import { PageShell } from "@/components/PageShell";
 import { SectionTitle } from "@/components/SectionTitle";
 import { localize, localizedSchema } from "@/lib/boosters/types";
 import { getRaritySeals } from "@/server/catalog/rarities";
+import { getRevealedRarities } from "@/server/catalog/queries";
 import { MISSION_PERIODS, shownProgress, type MissionMetric } from "@/lib/economy/missions";
 import { prisma } from "@/server/db";
 import { lotViews } from "@/server/economy/lot-view";
@@ -50,7 +51,9 @@ export default async function MissionsPage() {
 
   const [enabled, timeZone] = await Promise.all([getSetting("missions.enabled"), getSetting("game.timeZone")]);
   const now = new Date();
-  const missions = enabled ? await playerMissionsWith(prisma, user.id, now, timeZone) : [];
+  const [all, revealed] = enabled ? await Promise.all([playerMissionsWith(prisma, user.id, now, timeZone), getRevealedRarities().catch(() => null)]) : [[], null];
+  // Anti-spoil : une mission « Tire une carte <rareté> » d'une rareté sans carte sortie n'est pas montrée
+  const missions = all.filter((m) => !(revealed && m.metric === "PULL_RARITY" && m.rarity && !revealed.includes(m.rarity) && m.state !== "CLAIMABLE"));
   const lots = await lotViews(
     missions.map((m) => m.lotId),
     locale,

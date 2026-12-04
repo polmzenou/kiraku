@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { resolveAppearance } from "@/lib/catalog/appearance";
+import { artStyle } from "@/lib/catalog/framing";
 import { useRarityDefinitions } from "@/lib/catalog/use-rarities";
 import type { CardView } from "@/lib/boosters/view";
 import { spoilerImageAttrs } from "@/lib/spoiler";
@@ -26,7 +27,7 @@ export function CardThumb({ card, highlight = false, dim = false, size = "md" }:
         fill
         sizes="56px"
         className={`object-cover object-top${gilded ? " fuda-art-gold" : ""}`}
-        style={{ objectPosition: `${visual.focalX}% ${visual.focalY}%`, transform: `scale(${visual.zoom})`, transformOrigin: `${visual.focalX}% ${visual.focalY}%` }}
+        style={artStyle(visual)}
         draggable={false}
         {...spoilerImageAttrs(card.spoiler, card.spoilerKey)}
       />

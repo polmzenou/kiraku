@@ -83,6 +83,25 @@ un exemplaire, avec les poids, replis, vedettes et garanties. Il simule la carte
 même pendant l’édition d’un brouillon. Les scénarios doré/divin et pitié ne sont appliqués
 qu’aux types qui les autorisent. Les animations respectent la préférence de mouvements réduits.
 
+## Cadrage de l'image
+
+L'image envoyée n'est jamais recadrée : le cadrage est rangé dans `Card.appearance` et appliqué à l'affichage
+(`lib/catalog/framing.ts`, un seul calcul pour tous les rendus). Clés :
+
+| Clé | Bornes | Effet |
+| --- | --- | --- |
+| `focalX`, `focalY` | 0 à 100 | Point focal : position de l'image dans son cadre et centre des transformations |
+| `zoom` | 0,5 à 4 | En dessous de 1, l'image ne remplit plus le cadre (le fond apparaît) |
+| `rotate` | -180 à 180 | Rotation en degrés |
+| `mirror` | oui / non | Miroir horizontal |
+| `panX`, `panY` | -100 à 100 | Déplacement libre, en % du cadre de l'image |
+
+Dans l'éditeur : boutons Miroir, quarts de tour et Recentrer, curseurs Rotation et Zoom, réglages fins (point focal,
+déplacement). « Cadrer à la main » sur l'aperçu : glisser, molette ou pincement, rotation à deux doigts, et au
+clavier flèches, `+`/`−`, `[`/`]`. La transformation s'applique à la fuda, au détourage Full Art, à la vidéo Kinema,
+au shader Esprit, aux vignettes du marché et aux copies fantômes des AR. Les recadrages propres au combat (cut-in,
+cases de manga) et l'image de partage d'une vitrine reprennent l'orientation (miroir, rotation).
+
 ## Variantes : raretés AR et Gold
 
 Deux raretés au-dessus de Mythique (migration `20261020200000_catalogue_variantes_ar_gold`) :
@@ -193,7 +212,7 @@ donner : ils ne sont ni proposés ni vendus. Chacun est une ligne `SpecialBooste
 - s'il le souhaite, une gravure : un tirage et un numéro, choisi ou libre au hasard.
 
 À l'ouverture, la dernière carte du booster sort dans cette rareté avec ce prestige (`UserCard.heritage`)
-et cette gravure. Un numéro est unique par carte et ne ressort jamais. La carte est donc tirée
+et cette gravure. Un numéro est unique par carte tant qu'un exemplaire le porte (une gravée recyclée ou retirée rend le sien au tirage). La carte est donc tirée
 **seulement parmi celles où ce tirage et ce numéro sont encore libres**. Si aucune ne l'est plus, le
 don est refusé, ou l'ouverture échoue (`SERIAL_UNAVAILABLE`) et le booster reste au joueur. Le joueur
 reçoit un cadeau de l'équipe avec la promesse et ouvre ce booster depuis son inventaire
