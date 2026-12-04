@@ -31,10 +31,12 @@ export function RecycleAllSheet({ byRarity }: { byRarity: CollectionSummary["byR
   const [pending, startTransition] = useTransition();
   const selectId = useId();
 
+  // Une rareté absente du résumé (aucune carte sortie, anti-spoil) compte pour zéro
+  const totalsOf = (r: Rarity) => byRarity[r] ?? { recyclable: 0, zeni: 0 };
   const included = RARITIES.slice(0, RARITIES.indexOf(maxRarity) + 1);
-  const copies = included.reduce((s, r) => s + byRarity[r].recyclable, 0);
-  const zeni = included.reduce((s, r) => s + byRarity[r].zeni, 0);
-  const total = RARITIES.reduce((s, r) => s + byRarity[r].recyclable, 0);
+  const copies = included.reduce((s, r) => s + totalsOf(r).recyclable, 0);
+  const zeni = included.reduce((s, r) => s + totalsOf(r).zeni, 0);
+  const total = RARITIES.reduce((s, r) => s + totalsOf(r).recyclable, 0);
 
   const confirm = () =>
     startTransition(async () => {
@@ -103,8 +105,8 @@ export function RecycleAllSheet({ byRarity }: { byRarity: CollectionSummary["byR
                 <th scope="row" className="py-2 text-left font-normal">
                   <span aria-hidden="true" className="font-seal">{RARITY_SEAL[r]}</span> {tRarity(r)}
                 </th>
-                <td className="py-2 text-right tabular-nums">{byRarity[r].recyclable}</td>
-                <td className="py-2 text-right tabular-nums text-kin">{byRarity[r].zeni}</td>
+                <td className="py-2 text-right tabular-nums">{totalsOf(r).recyclable}</td>
+                <td className="py-2 text-right tabular-nums text-kin">{totalsOf(r).zeni}</td>
               </tr>
             ))}
           </tbody>
