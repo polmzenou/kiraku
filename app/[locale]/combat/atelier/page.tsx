@@ -9,6 +9,7 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { Link, redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { abilityRules } from "@/lib/battle/config";
+import { getRevealedRarities } from "@/server/catalog/queries";
 import { getBattleRules, getWorkshopCards } from "@/server/battle/queries";
 import { getCurrentUser } from "@/server/user";
 
@@ -58,7 +59,7 @@ export default async function AtelierPage({ searchParams }: PageProps<"/[locale]
         <WorkshopBrowser
           cards={cards}
           coins={user.coins}
-          rules={{ ...abilityRules(rules), abilityPrices: rules.abilityPrices }}
+          rules={{ ...abilityRules(rules, await getRevealedRarities().catch(() => null)), abilityPrices: rules.abilityPrices }}
           initialCardId={focus}
         />
       ) : (

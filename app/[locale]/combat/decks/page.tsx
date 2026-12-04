@@ -8,6 +8,7 @@ import { SectionTitle } from "@/components/SectionTitle";
 import { Link, redirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { abilityRules } from "@/lib/battle/config";
+import { getRevealedRarities } from "@/server/catalog/queries";
 import { getBattleRules, getDecks, sweepBattlesFor } from "@/server/battle/queries";
 import { getCurrentUser } from "@/server/user";
 
@@ -44,7 +45,7 @@ export default async function DecksPage() {
       </Link>
       <DeckManager
         decks={decks}
-        abilities={abilityRules(rules)}
+        abilities={abilityRules(rules, await getRevealedRarities().catch(() => null))}
         maxDecks={rules.maxDecks}
         atelier={rules.abilityShopEnabled}
       />

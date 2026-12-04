@@ -30,6 +30,9 @@ export type OgCardInfo = {
   frame: string;
   /** Teinte Gold de l'illustration. */
   gold: boolean;
+  /** Orientation de la fuda (cadrage de l'éditeur du catalogue) : miroir, rotation en degrés. Absents : aucune. */
+  mirror?: boolean;
+  rotate?: number;
   /** Carte spoil : montrée de dos, jamais son illustration. */
   spoiler: boolean;
   imageUrl: string | null;
@@ -140,7 +143,7 @@ export function sceneKeyInput(scene: OgScene, backdrop: string | null): string {
   );
   const comp: Composition = { format: scene.format, nodes };
   const cards = scene.nodes.flatMap((n) =>
-    n.kind === "card" ? [[n.cardId, JSON.stringify(n.name), n.rarity, n.frame, n.gold ? 1 : 0, n.spoiler ? 1 : 0, n.illustrated ? (n.imageUrl ?? "") : "-"].join("~")] : [],
+    n.kind === "card" ? [[n.cardId, JSON.stringify(n.name), n.rarity, n.frame, n.gold ? 1 : 0, n.mirror ? 1 : 0, n.rotate ?? 0, n.spoiler ? 1 : 0, n.illustrated ? (n.imageUrl ?? "") : "-"].join("~")] : [],
   );
   return [`og${SCENE_VERSION}`, scene.theme, backdrop ?? "-", JSON.stringify(scene.name ?? ""), scene.owner, compositionKey(comp), ...cards].join("|");
 }

@@ -6,8 +6,7 @@ import { SPECIAL_COPY, TRADE_MARKS } from "@/lib/collection/copies";
 import { COLLECTION_PAGE_SIZE, type CollectionParams } from "@/lib/collection/params";
 import { recycleValue, type RecycleValues } from "@/lib/collection/recycle";
 import type { CollectionItem, CollectionPage, CollectionSummary, RarityTotals } from "@/lib/collection/view";
-import { getCatalogStats } from "../catalog/queries";
-import { getRarities } from "../catalog/rarities";
+import { getCatalogStats, getRevealedRarities } from "../catalog/queries";
 import { prisma } from "../db";
 
 // Lectures de la collection d'un joueur. Les exemplaires sont groupés par carte en SQL : on ne
@@ -192,7 +191,8 @@ export async function getCollectionSummary(ownerId: string, values: RecycleValue
     getCatalogStats(),
   ]);
 
-  const RARITIES = await getRarities();
+  // Anti-spoil : une rareté sans carte sortie n'a pas de ligne (une carte possédée garde la sienne)
+  const RARITIES = await getRevealedRarities();
   const byRarity = Object.fromEntries(
     RARITIES.map((r) => [r, { unique: 0, copies: 0, recyclable: 0, zeni: 0, inCatalog: 0, quota: 0 }]),
   ) as Record<Rarity, RarityTotals>;

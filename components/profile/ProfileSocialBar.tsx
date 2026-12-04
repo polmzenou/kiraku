@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { keepRevealed } from "@/server/catalog/queries";
 import { RelationActions } from "@/components/social/RelationActions";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import type { ProfileAccess } from "@/lib/collection/visibility";
@@ -48,7 +49,7 @@ export async function profileSocialBar({
       getSetting("gifts.minAccountAgeHours"),
       getSetting("gifts.minFriendshipHours"),
       getSetting("game.timeZone"),
-      getSetting("gifts.allowedRarities"),
+      getSetting("gifts.allowedRarities").then(keepRevealed),
       getSetting("gifts.sealedMinAccountDays"),
       getSetting("gifts.sealedPerWindow"),
       getSetting("gifts.sealedWindowDays"),
@@ -69,7 +70,7 @@ export async function profileSocialBar({
   const canTrade = tradeOfferable(access.relation, collectionVisible, await getSetting("trades.nonFriends"));
   const trade =
     canTrade && (await getSetting("trades.enabled"))
-      ? { maxOffered: await getSetting("trades.maxOffered"), allowedRarities: await getSetting("trades.allowedRarities") }
+      ? { maxOffered: await getSetting("trades.maxOffered"), allowedRarities: await keepRevealed(await getSetting("trades.allowedRarities")) }
       : null;
   return <RelationActions username={owner.username} name={name} initial={access.relation} gift={gift} trade={trade} />;
 }

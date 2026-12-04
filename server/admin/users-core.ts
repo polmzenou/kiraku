@@ -7,7 +7,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { heritageCap } from "@/lib/prestige/heritage";
 import { printingSize, type Edition } from "@/lib/prestige/printing";
 import { adjustedValue, MAX_ADMIN_QUANTITY, MAX_ADMIN_VALUE, removalRank, type AdminEngraving, type AdminUserError, type AdminUserMutation } from "@/lib/admin/users";
-import { takeChosenSerial, takeSerial } from "../prestige/printing-core";
+import { releaseSerials, takeChosenSerial, takeSerial } from "../prestige/printing-core";
 import { computeStock, stockRulesFor, type StockSettings } from "@/lib/boosters/stock";
 import { copyStateAfter, DORMANT_FORBIDDEN_STATUSES, dormantForbidden, isPrestigeCopy, type TradeMarks } from "@/lib/collection/copies";
 import { MAX_MOVEMENT } from "@/lib/economy/amount";
@@ -294,6 +294,8 @@ async function deleteAdminCopiesWith(db: PrismaClient, adminId: string, input: C
     const showcases = await tx.showcaseItem.deleteMany({ where: { userCardId: { in: copyIds } } });
     const removed = await tx.userCard.deleteMany({ where: { id: { in: copyIds }, ownerId: input.userId, status: "COLLECTION" } });
     if (removed.count !== copies.length) throw new AdminUserMutationError("COPY_CHANGED");
+    // Numéros des gravées retirées : rendus à leur tirage
+    await releaseSerials(tx, copies);
     const cardId = copies[0].cardId;
     await notify(tx, { userId: input.userId, actorId: adminId, type: "TEAM_CARD_REMOVED", refId: cardId,
       payload: { cardId, count: copies.length, auctionCancelled: cancelledAuctions.length > 0, expeditionRemoved: expeditions.size > 0,
@@ -539,9 +541,10 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
         before = { userCardId: copy.id, cardId: copy.cardId, engraving: was, tradeState: copy.tradeState };
         after = { userCardId: copy.id, cardId: copy.cardId, engraving: next, tradeState: copyStateAfter(nextMarks) };
         if (next?.printing !== was?.printing || next?.serial !== was?.serial) {
-          // L'ancien numéro reste sorti dans son tirage (cardprinting_forward_only) : il ne ressortira jamais
           const { count } = await tx.userCard.updateMany({ where: { id: copy.id, ownerId: userId }, data: { printing: next?.printing ?? null, serial: next?.serial ?? null } });
           if (count !== 1) throw new AdminUserMutationError("NOT_FOUND");
+          // L'ancien numéro n'est plus porté : il revient à son tirage
+          if (was) await releaseSerials(tx, [{ cardId: copy.cardId, ...was }]);
         }
         if (copy.heritage === 0 && was === null && next !== null) await openProvenance(tx, copy.id, userId, now);
         break;

@@ -17,7 +17,8 @@ export function LotRewards({ lot, className = "" }: { lot: LotView | undefined; 
           {t("zeni", { amount: lot.zeni })}
         </li>
       )}
-      {lot.lines.map((line, i) => (
+      {/* Anti-spoil : une carte d'une rareté inconnue des messages (sans carte sortie) n'est pas annoncée */}
+      {lot.lines.filter((line) => line.kind === "BOOSTER" || tRarity.has(line.rarity)).map((line, i) => (
         <li key={i} className={chip}>
           {line.kind === "BOOSTER" && t("booster", { count: line.quantity, name: line.name })}
           {line.kind === "CARD" && t("card", { count: line.quantity, name: line.name, rarity: tRarity(line.rarity) })}

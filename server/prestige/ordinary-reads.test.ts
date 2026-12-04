@@ -9,7 +9,10 @@ const reader = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../db", () => ({ prisma: { $queryRaw: reader.query } }));
 // Décompte du catalogue et registre des raretés : lus d'habitude par des caches, fixés ici
-vi.mock("../catalog/queries", () => ({ getCatalogStats: async () => ({ total: 9, byRarity: { MYTHIC: 5, LEGENDARY: 2, RARE: 1, COMMON: 1 } }) }));
+vi.mock("../catalog/queries", () => ({
+  getCatalogStats: async () => ({ total: 9, byRarity: { MYTHIC: 5, LEGENDARY: 2, RARE: 1, COMMON: 1 } }),
+  getRevealedRarities: async () => ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"],
+}));
 vi.mock("../catalog/rarities", () => ({ getRarities: async () => ["COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"] }));
 import { albumOwnedSql, getAlbumPage } from "../collection/albums";
 import { getCollectionSummary } from "../collection/queries";

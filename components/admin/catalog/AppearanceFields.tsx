@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { APPEARANCE_DEFAULTS, EFFECTS, type CardAppearance } from "@/lib/catalog/appearance";
+import { clampFraming, PAN_LIMIT, ZOOM_MAX, ZOOM_MIN } from "@/lib/catalog/framing";
 import { Field, inputClass, SelectField, TextField } from "../fields";
 
 export function AppearanceFields({ value, defaults, onChange, animation = false }: { value: CardAppearance; defaults?: CardAppearance; onChange: (v: CardAppearance) => void; animation?: boolean }) {
@@ -47,9 +48,46 @@ export function AppearanceFields({ value, defaults, onChange, animation = false 
   </div>;
 }
 
+/**
+ * Cadrage de l'image, non destructif (l'image envoyée reste intacte) : miroir, quarts de tour, rotation fine, zoom de
+ * 0,5 à 4 et Recentrer ; point focal et déplacement au réglage fin. Le cadrage à la main se fait sur l'aperçu.
+ */
 export function ImageFramingFields({ value, onChange }: { value: CardAppearance; onChange: (v: CardAppearance) => void }) {
   const t = useTranslations("admin.catalog");
-  return <div className="grid gap-3 sm:grid-cols-3">{(["focalX", "focalY", "zoom"] as const).map((key) => <Field key={key} label={t(key)}>
-    {(id) => <input id={id} type="range" className={`${inputClass} accent-shu`} min={key === "zoom" ? 1 : 0} max={key === "zoom" ? 3 : 100} step={key === "zoom" ? 0.05 : 1} value={value[key] ?? APPEARANCE_DEFAULTS[key]} onChange={(e) => onChange({ ...value, [key]: e.target.valueAsNumber })} />}
-  </Field>)}</div>;
+  const set = (patch: Partial<CardAppearance>) => onChange(clampFraming({ ...value, ...patch }));
+  const rotate = value.rotate ?? 0;
+  const zoom = value.zoom ?? APPEARANCE_DEFAULTS.zoom;
+  const mirror = value.mirror ?? false;
+  const recenter = () => {
+    const next = { ...value };
+    for (const key of ["mirror", "rotate", "panX", "panY", "zoom"] as const) delete next[key];
+    onChange(next);
+  };
+  const tool = "inline-flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm font-bold";
+  type Key = "rotate" | "zoom" | "focalX" | "focalY" | "panX" | "panY";
+  const range = (key: Key, min: number, max: number, step: number, shown: string) => <Field key={key} label={`${t(key)} · ${shown}`}>
+    {(id) => <input id={id} type="range" className={`${inputClass} accent-shu`} min={min} max={max} step={step} value={value[key] ?? APPEARANCE_DEFAULTS[key]} onChange={(e) => set({ [key]: e.target.valueAsNumber })} />}
+  </Field>;
+  return <div className="grid gap-3">
+    <p className="text-xs text-text-muted">{t("framingHint")}</p>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={mirror} onClick={() => set({ mirror: !mirror })} className={`${tool} ${mirror ? "border-kin bg-kin/10 text-kin" : "border-border"}`}><span aria-hidden="true">⇋</span>{t("mirror")}</button>
+      <button type="button" onClick={() => set({ rotate: rotate - 90 })} className={`${tool} border-border`}><span aria-hidden="true">⟲</span>{t("rotateLeft")}</button>
+      <button type="button" onClick={() => set({ rotate: rotate + 90 })} className={`${tool} border-border`}><span aria-hidden="true">⟳</span>{t("rotateRight")}</button>
+      <button type="button" onClick={recenter} className={`${tool} border-border`}>{t("recenter")}</button>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      {range("rotate", -180, 180, 1, `${rotate}°`)}
+      {range("zoom", ZOOM_MIN, ZOOM_MAX, 0.05, `×${zoom}`)}
+    </div>
+    <details className="rounded-control border border-border p-3">
+      <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">{t("fineTuning")}</summary>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {range("focalX", 0, 100, 1, `${value.focalX ?? APPEARANCE_DEFAULTS.focalX} %`)}
+        {range("focalY", 0, 100, 1, `${value.focalY ?? APPEARANCE_DEFAULTS.focalY} %`)}
+        {range("panX", -PAN_LIMIT, PAN_LIMIT, 0.5, `${value.panX ?? 0} %`)}
+        {range("panY", -PAN_LIMIT, PAN_LIMIT, 0.5, `${value.panY ?? 0} %`)}
+      </div>
+    </details>
+  </div>;
 }

@@ -108,13 +108,16 @@ export function battleRulesFrom(get: <K extends BattleSettingKey>(key: K) => Set
 
 export const DEFAULT_BATTLE_RULES: BattleRules = battleRulesFrom((key) => SETTING_DEFAULTS[key]);
 
-/** Ce que le lexique et le choix d'équipe affichent des capacités : les valeurs en vigueur, ultis compris. */
-export function abilityRules(r: BattleRules) {
+/**
+ * Ce que le lexique et le choix d'équipe affichent des capacités : les valeurs en vigueur, ultis compris. `revealed`
+ * (anti-spoil) retire des raretés à ulti celles qui n'ont encore aucune carte sortie.
+ */
+export function abilityRules(r: BattleRules, revealed: readonly string[] | null = null) {
   return {
     keywordValues: r.keywordValues,
     techniques: r.techniques,
     synergyAtkPct: r.synergyAtkPct,
-    ultimateRarities: r.ultimateRarities,
+    ultimateRarities: revealed ? r.ultimateRarities.filter((k) => revealed.includes(k)) : r.ultimateRarities,
     ultimateCharge: r.ultimateCharge,
     ultimates: r.ultimates,
   };

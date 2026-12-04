@@ -19,6 +19,12 @@ import { readShareableWith } from "./showcase-access";
 // joueur inscrit, actif, au profil public, a la sienne. Le tout derrière l'interrupteur de la vitrine libre
 // (showcase.free.enabled) : vitrines libres et figées en profitent ensemble quand l'admin l'allume.
 
+const orientation = (look: { artTone?: string; mirror?: boolean; rotate?: number }) => ({
+  gold: look.artTone === "gold",
+  ...(look.mirror && { mirror: true }),
+  ...(look.rotate && { rotate: look.rotate }),
+});
+
 /** Ce que l'image montre d'une carte : cadre et teinte Gold de sa rareté (registre de l'admin), puis de la carte. */
 function cardInfo(card: ShowcaseCard, definitions: readonly RarityDefinition[]): OgCardInfo {
   const definition = definitions.find((d) => d.key === card.rarity);
@@ -27,7 +33,7 @@ function cardInfo(card: ShowcaseCard, definitions: readonly RarityDefinition[]):
     name: card.name,
     rarity: card.rarity,
     frame: rarityColor(card.rarity, definition?.appearance),
-    gold: resolveAppearance(definition?.appearance, card.appearance).artTone === "gold",
+    ...orientation(resolveAppearance(definition?.appearance, card.appearance)),
     spoiler: card.spoiler,
     imageUrl: card.imageUrl,
   };

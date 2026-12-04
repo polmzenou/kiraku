@@ -17,6 +17,8 @@ export const USER_ADMIN_ACTIONS = [
   "USER_SPECIALBOOSTER", "USER_SPECIALBOOSTER_REVOKE",
   // Bans réseau (server/anticheat/network-ban-core.ts) : pose, levée, ban automatique rendu définitif, ban qui suit l'appareil
   "USER_NETWORK_BAN", "USER_NETWORK_UNBAN", "USER_NETWORK_KEEP", "USER_NETWORK_AUTO",
+  // Parrain attribué ou remplacé par l'équipe (server/referral/assign-core.ts)
+  "REFERRAL_SPONSOR_ASSIGN",
 ] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
 /** Colonnes triables de la liste des joueurs, et le sens naturel de chacune. */
@@ -72,7 +74,7 @@ export const adminUserMutationSchema = z.discriminatedUnion("kind", [
   // expédition, casino, combat)
   z.object({ ...base, kind: z.literal("copyDelete"), userCardId: id }).strict(),
   z.object({ ...base, kind: z.literal("cardPurge"), cardId: id }).strict(),
-  // Gravure d'un exemplaire précis : posée, changée (nouveau numéro) ou retirée (null). Un numéro quitté ne ressort jamais.
+  // Gravure d'un exemplaire précis : posée, changée (nouveau numéro) ou retirée (null). Le numéro quitté revient au tirage.
   z.object({ ...base, kind: z.literal("copyEngraving"), userCardId: id, engraving: engraving.nullable() }).strict(),
   // État d'une carte Prestige du joueur (active, dormante, libérée) ; sans plafond d'actives : le joueur reprend la main
   // au passage suivant
@@ -166,5 +168,5 @@ export type AdminUserCopy = {
   showcases: number;
 };
 
-/** Tirage gravé d'une carte (compteur CardPrinting) : taille figée et numéros déjà sortis, qui ne ressortent jamais. */
+/** Tirage gravé d'une carte (compteur CardPrinting) : taille figée et numéros sortis (portés ou consacrés). */
 export type AdminPrinting = { printing: number; size: number; taken: number[] };

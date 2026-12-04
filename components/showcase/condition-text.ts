@@ -21,3 +21,10 @@ export function conditionText(condition: ProfileCondition, t: Translate, rarityN
       return t(`conditions.${condition.type}`, { n: condition.n });
   }
 }
+
+/** Raretés que nomme une condition (anti-spoil : une condition sur une rareté inconnue du registre n'est pas montrée). */
+export function conditionRarities(condition: ProfileCondition): string[] {
+  if (condition.type === "RARITY_OWNED") return [condition.rarity];
+  if (condition.type === "RARITIES_DISCOVERED") return [...condition.rarities];
+  return [];
+}

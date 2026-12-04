@@ -1,6 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ReferralAdminTabs } from "@/components/admin/referral/ReferralAdminTabs";
 import { VanityClearButton, VanityCodeForm } from "@/components/admin/referral/VanityCodeForm";
+import { AssignSponsorForm } from "@/components/admin/referral/AssignSponsorForm";
+import { getSetting } from "@/server/settings";
 import { Link } from "@/i18n/navigation";
 import { canManageReferrals } from "@/lib/admin/roles";
 import { requireAdminView } from "@/server/admin";
@@ -13,7 +15,14 @@ import { heldReferralCount, vanityCodes } from "@/server/referral/admin-queries"
  */
 export default async function AdminReferralCodesPage() {
   const { user } = await requireAdminView();
-  const [t, format, held, codes] = await Promise.all([getTranslations("admin.referralV2.codes"), getFormatter(), heldReferralCount(), vanityCodes()]);
+  const [t, tAssign, format, held, codes, attachWindowDays] = await Promise.all([
+    getTranslations("admin.referralV2.codes"),
+    getTranslations("admin.referralV2.assign"),
+    getFormatter(),
+    heldReferralCount(),
+    vanityCodes(),
+    getSetting("referral.attachWindowDays"),
+  ]);
   const canManage = canManageReferrals(user.role);
 
   return (
@@ -23,6 +32,18 @@ export default async function AdminReferralCodesPage() {
         <h2 className="font-heading text-2xl font-bold">{t("title")}</h2>
         <p className="max-w-prose text-sm text-text-muted">{t("intro")}</p>
       </div>
+
+      {canManage && (
+        <section className="flex flex-col gap-3 lacquer rounded-card p-4" aria-labelledby="attribuer-parrain">
+          <div className="flex flex-col gap-1">
+            <h3 id="attribuer-parrain" className="font-title text-base font-bold">
+              {tAssign("title")}
+            </h3>
+            <p className="max-w-prose text-xs text-text-muted">{tAssign("intro", { days: attachWindowDays })}</p>
+          </div>
+          <AssignSponsorForm />
+        </section>
+      )}
 
       {canManage && (
         <section className="flex flex-col gap-3 lacquer rounded-card p-4" aria-labelledby="poser-code">

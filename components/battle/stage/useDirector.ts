@@ -190,7 +190,7 @@ export function useDirector(initial: BattleState, opts: DirectorOptions) {
   const art = (s: Slot): vfx.Art => {
     const card = optsRef.current.setup.teams[s.side][s.index];
     const look = resolveAppearance(undefined, card.appearance);
-    return { src: card.imageUrl, focalX: look.focalX, focalY: look.focalY };
+    return { src: card.imageUrl, focalX: look.focalX, focalY: look.focalY, mirror: look.mirror, rotate: look.rotate };
   };
 
   const setShown = useCallback((next: BattleState | ((s: BattleState) => BattleState)) => {

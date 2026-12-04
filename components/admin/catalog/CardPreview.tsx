@@ -9,6 +9,7 @@ import { momentTint, RevealOverlay, RevealTitle, TINT_DELAY, useMomentFor } from
 import type { CardDraft } from "@/lib/catalog/admin-form";
 import type { OpenedCardView } from "@/lib/boosters/view";
 import { useReducedFx } from "@/components/motion/MotionPreference";
+import { FramingSurface, type FrameUpdate } from "./FramingSurface";
 
 /** Révélation rejouée dans le panneau : retournement, effets de rareté et grand moment (contenu dans l'aperçu). */
 function Reveal({ card }: { card: OpenedCardView }) {
@@ -27,18 +28,24 @@ function Reveal({ card }: { card: OpenedCardView }) {
     {front && moment && !reduced && <RevealOverlay moment={moment} contained />}
   </LazyMotion>;
 }
-export function CardPreview({ draft, series, imageUrl }: { draft: CardDraft; series: string; imageUrl?: string }) {
+/** `onFrame` : cadrage à la main sur l'aperçu (éditeur de carte) ; absent, l'aperçu n'est qu'un aperçu. */
+export function CardPreview({ draft, series, imageUrl, onFrame }: { draft: CardDraft; series: string; imageUrl?: string; onFrame?: FrameUpdate }) {
   const t = useTranslations("admin.catalog");
   const [replay, setReplay] = useState(0);
+  const [framing, setFraming] = useState(false);
   // L'admin voit toujours l'illustration, même en mode spoiler
   const card: OpenedCardView = { ...draft, spoiler: false, name: draft.name || t("previewName"), rank: null,
     imageUrl: imageUrl || draft.imageUrl || "/icons/icon-512.png", series, anilistId: 0, cardId: "preview", userCardId: "preview", isNew: false, featured: false };
   return <aside className="top-4 flex min-w-0 flex-col gap-4 self-start rounded-card border border-border bg-surface p-5 lg:sticky" aria-label={t("preview")}>
     <div><h3 className="font-title text-xl font-bold">{t("preview")}</h3><p className="mt-1 text-xs text-text-muted">{t("previewHint")}</p></div>
     <div className="relative isolate -mx-5 overflow-hidden px-5 py-4">
-      <div className="mx-auto w-full max-w-[280px]">{replay ? <Reveal key={replay} card={card} /> : <Fuda card={card} series={series} size="lg" />}</div>
+      <div className="mx-auto w-full max-w-[280px]">{replay ? <Reveal key={replay} card={card} />
+        : <FramingSurface active={framing && !!onFrame} onFrame={onFrame ?? (() => {})}><Fuda card={card} series={series} size="lg" tilt={!framing} /></FramingSurface>}</div>
     </div>
-    <button type="button" onClick={() => setReplay((n) => n + 1)} className="min-h-11 rounded-control border border-border px-3 text-sm font-bold">{t("replay")}</button>
+    {onFrame && <button type="button" aria-pressed={framing} onClick={() => { setReplay(0); setFraming((on) => !on); }}
+      className={`min-h-11 rounded-control border px-3 text-sm font-bold ${framing ? "border-kin bg-kin/10 text-kin" : "border-border"}`}>{t(framing ? "framingDone" : "framingStart")}</button>}
+    {onFrame && framing && <p className="text-xs text-text-muted">{t("framingGestures")}</p>}
+    <button type="button" onClick={() => { setFraming(false); setReplay((n) => n + 1); }} className="min-h-11 rounded-control border border-border px-3 text-sm font-bold">{t("replay")}</button>
     {draft.description.fr && <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-sm text-text-muted">{draft.description.fr}</p>}
   </aside>;
 }

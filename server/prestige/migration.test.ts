@@ -8,7 +8,7 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { seededRng } from "@/lib/rng";
 import { moveCopy } from "../collection/transfer";
 import { consecrateWith, ConsecrateError } from "./consecrate-core";
-import { takeChosenSerial, takeSerial } from "./printing-core";
+import { releaseSerials, takeChosenSerial, takeSerial } from "./printing-core";
 
 // Migrations du prestige, rejouées après toutes les autres dans un Postgres isolé en mémoire, puis moveCopy et la
 // requête du numéro d'une gravée sur cette base : écriture conditionnelle, remise à zéro de « gardée par son
@@ -228,15 +228,11 @@ describe("migration prestige_printings", () => {
     expect(await one(`SELECT count(*)::int AS n FROM "CardPrinting" WHERE "cardId" = 'k3'`)).toEqual({ n: 2 });
   });
 
-  it("un tirage ne revient jamais en arrière", async () => {
+  it("taille, carte et tirage figés ; un numéro ni en double, ni hors du tirage", async () => {
     await take(4, 5);
     await take(4, 6);
-    const back = [
-      `UPDATE "CardPrinting" SET issued = issued - 1, taken = taken[1:1] WHERE "cardId" = 'k3'`,
-      `UPDATE "CardPrinting" SET taken = ARRAY[taken[2], taken[1]] WHERE "cardId" = 'k3'`,
-      `UPDATE "CardPrinting" SET size = 10 WHERE "cardId" = 'k3'`,
-    ];
-    for (const statement of back) await expect(pg.exec(statement)).rejects.toThrow(/en arrière/);
+    await expect(pg.exec(`UPDATE "CardPrinting" SET size = 10 WHERE "cardId" = 'k3'`)).rejects.toThrow(/figés/);
+    await expect(pg.exec(`UPDATE "CardPrinting" SET printing = 9 WHERE "cardId" = 'k3'`)).rejects.toThrow(/figés/);
     // Un numéro déjà sorti, hors du tirage ou nul ne peut pas être ajouté
     const bad = (n: string) => pg.exec(`UPDATE "CardPrinting" SET issued = issued + 1, taken = array_append(taken, ${n}) WHERE "cardId" = 'k3'`);
     const [first] = (await pg.query<{ taken: number[] }>(`SELECT taken FROM "CardPrinting" WHERE "cardId" = 'k3'`)).rows[0].taken;
@@ -247,6 +243,44 @@ describe("migration prestige_printings", () => {
     // Compteur et numéros sortis vont ensemble
     await expect(pg.exec(`UPDATE "CardPrinting" SET issued = issued + 1 WHERE "cardId" = 'k3'`)).rejects.toThrow(/CardPrinting_bounds/);
     await expect(pg.exec(`INSERT INTO "CardPrinting" ("cardId", printing, size) VALUES ('k3', 0, 5)`)).rejects.toThrow(/CardPrinting_bounds/);
+  });
+
+  it("un numéro que plus rien ne porte revient au tirage et peut ressortir ; porté ou consacré, il reste sorti", async () => {
+    const chosen = (serial: number) => takeChosenSerial(tx, { cardId: "k3", printing: 1, size: 4, serial });
+    for (const n of [2, 4, 1]) await chosen(n);
+    await pg.exec(`
+      INSERT INTO "UserCard" (id, "ownerId", "cardId", printing, serial) VALUES ('held', 'a', 'k3', 1, 2), ('gone', 'a', 'k3', 1, 4);
+      INSERT INTO "ConsecratedCard" (id, "userId", "cardId", heritage, printing, serial, size, journey) VALUES ('shrine', 'a', 'k3', 1, 1, 1, 4, '{}');
+    `);
+    // Encore sur un exemplaire, ou au sanctuaire : refusé par le déclencheur, même en contournant releaseSerials
+    await expect(releaseSerials(tx, [{ cardId: "k3", printing: 1, serial: 2 }])).rejects.toThrow(/encore porté/);
+    await expect(releaseSerials(tx, [{ cardId: "k3", printing: 1, serial: 1 }])).rejects.toThrow(/encore porté/);
+    // Recyclée : l'exemplaire part, puis son numéro revient ; l'ordre de sortie des autres est gardé
+    await pg.exec(`DELETE FROM "UserCard" WHERE id = 'gone'`);
+    await releaseSerials(tx, [{ cardId: "k3", printing: 1, serial: 4 }, { cardId: "k3", printing: 1, serial: null }]);
+    expect(await one(`SELECT issued, taken FROM "CardPrinting" WHERE "cardId" = 'k3'`)).toEqual({ issued: 2, taken: [2, 1] });
+    // Rendre un numéro déjà libre ne change rien
+    await releaseSerials(tx, [{ cardId: "k3", printing: 1, serial: 4 }]);
+    expect(await one(`SELECT issued FROM "CardPrinting" WHERE "cardId" = 'k3'`)).toEqual({ issued: 2 });
+    // Il ressort : le tirage se remplit de nouveau jusqu'à 4
+    const again = [(await take(4, 21))!.serial, (await take(4, 22))!.serial];
+    expect([...again].sort((a, b) => a - b)).toEqual([3, 4]);
+    expect(await take(4, 23)).toBeNull();
+    await pg.exec(`DELETE FROM "UserCard" WHERE id = 'held'; DELETE FROM "ConsecratedCard" WHERE id = 'shrine';`);
+  });
+
+  it("la migration rend à leur tirage les numéros déjà libres, et seulement eux", async () => {
+    const chosen = (serial: number) => takeChosenSerial(tx, { cardId: "k3", printing: 1, size: 5, serial });
+    for (const n of [5, 3, 1, 2]) await chosen(n);
+    await pg.exec(`
+      INSERT INTO "UserCard" (id, "ownerId", "cardId", printing, serial) VALUES ('held', 'a', 'k3', 1, 1);
+      INSERT INTO "ConsecratedCard" (id, "userId", "cardId", heritage, printing, serial, size, journey) VALUES ('shrine', 'a', 'k3', 1, 1, 5, 5, '{}');
+    `);
+    // Migration rejouée telle quelle (idempotente) : 3 et 2, que plus rien ne porte, reviennent
+    const folder = readdirSync(resolve("prisma/migrations")).find((f) => f.endsWith("_gravure_numero_libere"))!;
+    await pg.exec(readFileSync(resolve("prisma/migrations", folder, "migration.sql"), "utf8"));
+    expect(await one(`SELECT issued, taken FROM "CardPrinting" WHERE "cardId" = 'k3'`)).toEqual({ issued: 2, taken: [5, 1] });
+    await pg.exec(`DELETE FROM "UserCard" WHERE id = 'held'; DELETE FROM "ConsecratedCard" WHERE id = 'shrine';`);
   });
 
   it("une gravée renvoie au compteur de son tirage ; un exemplaire ordinaire n'en a pas besoin", async () => {

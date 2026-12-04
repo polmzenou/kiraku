@@ -88,7 +88,7 @@ export async function attachFromCookie(userId: string): Promise<void> {
 }
 
 /** Avance des parrainages v2 après la réponse (étapes, contrôles, versements, notifications). */
-function progressLater(referralIds: readonly string[]): void {
+export function progressLater(referralIds: readonly string[]): void {
   if (referralIds.length === 0) return;
   after(async () => {
     try {

@@ -11,6 +11,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { abilityRules } from "@/lib/battle/config";
+import { getRevealedRarities } from "@/server/catalog/queries";
 import { isBotName } from "@/lib/battle/bot-names";
 import type { PlayerView } from "@/lib/battle/view";
 import { battleCtx, challengeTarget, getActivity, getDecks, getHistory, sweepBattlesFor } from "@/server/battle/queries";
@@ -89,7 +90,7 @@ export default async function CombatPage({ searchParams }: PageProps<"/[locale]/
       <CombatHub
         activity={activity}
         decks={decks}
-        abilities={abilityRules(ctx.rules)}
+        abilities={abilityRules(ctx.rules, await getRevealedRarities().catch(() => null))}
         queueSeconds={ctx.rules.queueSeconds}
         queuePollSeconds={ctx.rules.queuePollSeconds}
         rankedBotOnDemand={ctx.ranked.botOnDemand}

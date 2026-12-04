@@ -16,7 +16,8 @@ import { localeAlternates, localePath } from "@/lib/seo/alternates";
 import { breadcrumbs } from "@/lib/seo/structured-data";
 import { appUrl } from "@/server/env";
 import { emptyWikiCollection, selectWikiPage } from "@/lib/catalog/wiki-state";
-import { getCatalogStats, getCatalogSearchIndex, getCatalogSummaries, getCatalogFilterOptions } from "@/server/catalog/queries";
+import { getCatalogStats, getCatalogSearchIndex, getCatalogSummaries, getCatalogFilterOptions, getRevealedRarities } from "@/server/catalog/queries";
+import { pickRevealed } from "@/lib/catalog/visible-rarities";
 
 export async function generateMetadata({ params, searchParams }: PageProps<"/[locale]/wiki">): Promise<Metadata> {
   const [{ locale: raw }, query, rarities] = await Promise.all([params, searchParams, getRarities()]);
@@ -34,13 +35,14 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/[lo
 export default async function WikiPage({ searchParams }: PageProps<"/[locale]/wiki">) {
   const params = parseWikiParams(await searchParams, await getRarities());
   const locale = await getLocale();
-  const [t, stats, index, options, releases, badge] = await Promise.all([
+  const [t, stats, index, options, releases, badge, revealed] = await Promise.all([
     getTranslations("wiki"),
     getCatalogStats(),
     getCatalogSearchIndex(params),
     getCatalogFilterOptions(locale),
     getCardReleases(),
     getNewCardBadge(),
+    getRevealedRarities().catch(() => null),
   ]);
   const newIds = new Set(badge?.publicIds ?? []);
   const publicPage = selectWikiPage(index, { after: params.after, ownership: "all" }, emptyWikiCollection());
@@ -78,7 +80,7 @@ export default async function WikiPage({ searchParams }: PageProps<"/[locale]/wi
         <WikiFilters
           params={params}
           options={options}
-          counts={stats.byRarity}
+          counts={pickRevealed(stats.byRarity, revealed)}
           action={getPathname({ href: "/wiki", locale })}
         />
 

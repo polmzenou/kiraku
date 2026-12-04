@@ -5,7 +5,11 @@ export const EFFECTS = ["holographic", "gold", "pearl", "sparkles", "aura"] as c
 export const appearanceSchema = z.object({
   frame: hexColor.optional(), paper: hexColor.optional(), ink: hexColor.optional(), seal: z.string().trim().max(8).optional(),
   focalX: z.number().min(0).max(100).optional(), focalY: z.number().min(0).max(100).optional(),
-  zoom: z.number().min(1).max(3).optional(), effects: z.array(z.enum(EFFECTS)).max(5).optional(),
+  zoom: z.number().min(0.5).max(4).optional(),
+  /** Cadrage libre (lib/catalog/framing.ts) : miroir horizontal, rotation en degrés, déplacement en % du cadre. */
+  mirror: z.boolean().optional(), rotate: z.number().min(-180).max(180).optional(),
+  panX: z.number().min(-100).max(100).optional(), panY: z.number().min(-100).max(100).optional(),
+  effects: z.array(z.enum(EFFECTS)).max(5).optional(),
   effectColor: hexColor.optional(), intensity: z.number().min(0).max(1).optional(),
   speed: z.number().min(0.2).max(5).optional(), reactive: z.boolean().optional(),
   tilt: z.number().min(0).max(30).optional(), reveal: z.enum(["flip", "fade", "zoom"]).optional(),
@@ -36,7 +40,7 @@ export function parseAppearance(raw: unknown): CardAppearance {
   return result.success ? result.data : {};
 }
 export const APPEARANCE_DEFAULTS = {
-  focalX: 50, focalY: 0, zoom: 1, effectColor: "#f7c75d", intensity: 0.45,
+  focalX: 50, focalY: 0, zoom: 1, mirror: false, rotate: 0, panX: 0, panY: 0, effectColor: "#f7c75d", intensity: 0.45,
   speed: 1, reactive: true, tilt: 16, reveal: "flip", duration: 0.5, delay: 0, easing: "easeOut",
   spectralStrength: 0.6, spectralGrain: 0.3, spectralIdle: 0.4,
 } satisfies CardAppearance;
