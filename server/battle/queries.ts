@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { getLocale } from "next-intl/server";
 import { randomInt } from "node:crypto";
 import { replaySeed, requeueTeam } from "@/lib/battle/access";
 import { battleRulesFrom, BATTLE_SETTING_KEYS, type BattleRules } from "@/lib/battle/config";
@@ -27,6 +28,7 @@ import { loadKitDetails, loadKits } from "./kits";
 import { publishBattle } from "./realtime";
 import { lotDeps } from "../economy/deps";
 import { completeNodeInTx, StoryError } from "../story/story-core";
+import { storyBattleRewards } from "../story/queries";
 
 // Lectures du combat. Les parties dont le tour a expiré sont réglées au passage (paresseux), comme
 // les ventes du marché ; le cron du combat (toutes les 5 minutes) balaie le reste.
@@ -113,6 +115,8 @@ export async function getBattleView(
       pcDeltaP1: true,
       pcDeltaP2: true,
       crushing: true,
+      createdAt: true,
+      storyNodeId: true,
       storyNode: { select: { world: { select: { slug: true } } } },
       p1: { select: playerSelect },
       p2: { select: playerSelect },
@@ -126,6 +130,11 @@ export async function getBattleView(
     ? (await prisma.battleAction.findMany({ where: { battleId }, orderBy: { seq: "asc" }, select: { payload: true } })).map((a) => a.payload)
     : null;
   const waitingForMe = b.status === "WAITING" && mySide === 1;
+  // Partie de l'histoire : ce qu'une victoire rapporte (rien si le point était déjà validé avant la partie)
+  const storyRewards =
+    b.mode === "STORY" && b.storyNodeId
+      ? await storyBattleRewards(viewerId, b.storyNodeId, b.createdAt, await getLocale().catch(() => "fr"))
+      : { reward: null, worldReward: null };
   return {
     id: b.id,
     mode: b.mode,
@@ -159,7 +168,7 @@ export async function getBattleView(
         : null,
     ladder: b.mode === "RANKED" && ladder ? { tiers: ladder.tiers, grandChampion: ladder.grandChampion } : null,
     // Partie de l'histoire : la carte du monde, pour y revenir à la fin
-    story: b.mode === "STORY" && b.storyNode ? { slug: b.storyNode.world.slug } : null,
+    story: b.mode === "STORY" && b.storyNode ? { slug: b.storyNode.world.slug, ...storyRewards } : null,
     serverNow: new Date().toISOString(),
   };
 }

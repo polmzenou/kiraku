@@ -13,35 +13,19 @@ import type { AbilityRules } from "../battle/AbilityGuide";
 import { TeamPicker } from "../battle/TeamPicker";
 import { useBattleError } from "../battle/useBattleError";
 import { useCandidatePool } from "../battle/useCandidatePool";
-import { ZeniCoin } from "../layout/ZeniCoin";
 import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
+import { RewardLine } from "./RewardLine";
 
 // Action qui lève (serveur injoignable, panne) : erreur traduite au lieu d'un écran d'erreur
-const UNAVAILABLE = { ok: false, error: "UNAVAILABLE" } as const;
+export const UNAVAILABLE = { ok: false, error: "UNAVAILABLE" } as const;
 
-type Granted = Extract<CompleteStoryNodeResult, { ok: true }>;
+export type Granted = Extract<CompleteStoryNodeResult, { ok: true }>;
 
-/** Récompense annoncée d'un point ou d'un monde. */
-export function RewardLine({ reward }: { reward: StoryRewardView }) {
-  const t = useTranslations("story.reward");
-  const parts = [
-    reward.zeni > 0 && (
-      <span key="z" className="inline-flex items-center gap-1 tabular-nums">
-        <ZeniCoin size={14} />
-        {t("zeni", { amount: reward.zeni })}
-      </span>
-    ),
-    reward.boosters > 0 && (
-      <span key="b">{reward.boosterName ? t("boosters", { count: reward.boosters, name: reward.boosterName }) : t("boostersPlain", { count: reward.boosters })}</span>
-    ),
-    reward.lot && <span key="l">{t("lot", { name: reward.lot })}</span>,
-  ].filter(Boolean);
-  if (parts.length === 0) return <p className="text-xs text-text-muted">{t("none")}</p>;
-  return <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-kin">{parts}</p>;
-}
-
-/** Fiche d'un point : son contenu (dialogue, cinématique, coffre) ou le combat, et sa récompense. */
+/**
+ * Fiche d'un point : sa cinématique, son coffre ou son combat (le dialogue se joue sur la carte, StoryDialogueScene).
+ * La récompense d'un point ne s'annonce pas : elle se découvre une fois l'étape validée.
+ */
 export function StoryNodeSheet({
   node,
   canFight,
@@ -87,23 +71,15 @@ export function StoryNodeSheet({
       {node.state === "closed" && <p className="text-sm text-text-muted">{t("sheet.closed")}</p>}
 
       {granted ? (
-        <Granted granted={granted} onClose={onClose} />
+        <GrantedReward granted={granted} onClose={onClose} />
       ) : (
         (node.state === "open" || node.state === "done") && (
           <>
-            {node.kind === "DIALOGUE" && node.content && <DialoguePlayer node={node} pending={pending} onFinish={node.state === "open" ? complete : onClose} />}
             {node.kind === "CINEMATIC" && node.content && <CinematicPlayer node={node} pending={pending} onFinish={node.state === "open" ? complete : onClose} />}
             {node.kind === "CHEST" && <Chest node={node} pending={pending} onOpen={complete} />}
             {node.enemies && <Fight node={node} canFight={canFight} decks={decks} abilities={abilities} />}
           </>
         )
-      )}
-
-      {!granted && node.state !== "done" && (
-        <div className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3">
-          <p className="text-xs font-bold tracking-wider text-text-muted uppercase">{t("sheet.reward")}</p>
-          <RewardLine reward={node.reward} />
-        </div>
       )}
 
       {error && (
@@ -115,71 +91,33 @@ export function StoryNodeSheet({
   );
 }
 
-function Granted({ granted, onClose }: { granted: Granted; onClose: () => void }) {
+/** Récompense versée (paiement réel, pas l'annonce) : boosters additionnés, noms non repris. */
+const grantedView = (g: Granted["reward"]): StoryRewardView => ({
+  zeni: g.zeni,
+  boosters: g.boosters.reduce((s, b) => s + b.count, 0),
+  boosterName: null,
+  lot: null,
+});
+
+/** Bilan d'une étape validée : sa récompense, et celle du monde si elle vient d'être gagnée. */
+export function GrantedReward({ granted, onClose, className = "" }: { granted: Granted; onClose: () => void; className?: string }) {
   const t = useTranslations("story");
-  const view = (g: Granted["reward"]): StoryRewardView => ({
-    zeni: g.zeni,
-    boosters: g.boosters.reduce((s, b) => s + b.count, 0),
-    boosterName: null,
-    lot: null,
-  });
   return (
-    <div role="status" className="flex flex-col items-center gap-3 rounded-card border border-kin/50 bg-[radial-gradient(80%_120%_at_50%_0%,color-mix(in_srgb,var(--color-kin)_14%,transparent),transparent_70%),var(--color-surface)] p-5 text-center">
+    <div
+      role="status"
+      className={`flex flex-col items-center gap-3 rounded-card border border-kin/50 bg-[radial-gradient(80%_120%_at_50%_0%,color-mix(in_srgb,var(--color-kin)_14%,transparent),transparent_70%),var(--color-surface)] p-5 text-center ${className}`}
+    >
       <p className="font-title text-xl font-extrabold text-kin">{t("sheet.cleared")}</p>
-      <RewardLine reward={view(granted.reward)} />
+      <RewardLine reward={grantedView(granted.reward)} className="justify-center" />
       {granted.worldReward && (
         <>
           <p className="font-bold">{t("sheet.worldCleared")}</p>
-          <RewardLine reward={view(granted.worldReward)} />
+          <RewardLine reward={grantedView(granted.worldReward)} className="justify-center" />
         </>
       )}
       <Button variant="primary" onClick={onClose}>
         {t("sheet.continue")}
       </Button>
-    </div>
-  );
-}
-
-/** Dialogue façon roman visuel : une réplique à la fois, portrait du casting, image facultative. */
-function DialoguePlayer({ node, pending, onFinish }: { node: StoryNodeView; pending: boolean; onFinish: () => void }) {
-  const t = useTranslations("story.sheet");
-  const lines = node.content?.lines ?? [];
-  const [i, setI] = useState(0);
-  const line = lines[i];
-  const last = i >= lines.length - 1;
-  return (
-    <div className="flex flex-col gap-3">
-      {line?.imageUrl && (
-        <div key={line.imageUrl} className="story-fade relative aspect-video overflow-hidden rounded-card border border-border">
-          <Image src={line.imageUrl} alt="" fill sizes="(min-width: 768px) 640px, 100vw" className="object-cover" />
-        </div>
-      )}
-      {line ? (
-        <div key={i} className="story-fade flex items-start gap-3 rounded-card lacquer p-4">
-          {line.speaker?.portraitUrl ? (
-            <Image src={line.speaker.portraitUrl} alt="" width={56} height={56} className="size-14 shrink-0 rounded-full border border-kin/50 object-cover" />
-          ) : null}
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="font-title font-extrabold">{line.speaker ? line.speaker.name : t("narrator")}</p>
-            <p className="text-base whitespace-pre-line">{line.text}</p>
-          </div>
-        </div>
-      ) : (
-        <p className="text-sm text-text-muted">{t("empty")}</p>
-      )}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-text-muted tabular-nums">{lines.length > 0 ? t("lineCount", { current: i + 1, total: lines.length }) : ""}</span>
-        <div className="flex gap-2">
-          {i > 0 && (
-            <Button onClick={() => setI(i - 1)} disabled={pending}>
-              {t("previous")}
-            </Button>
-          )}
-          <Button variant="primary" disabled={pending} onClick={() => (last ? onFinish() : setI(i + 1))}>
-            {last ? t("finish") : t("next")}
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }
@@ -241,6 +179,15 @@ function Fight({ node, canFight, decks, abilities }: { node: StoryNodeView; canF
   const [pending, startTransition] = useTransition();
   const pool = useCandidatePool(picking);
   const enemies = node.enemies!;
+  const name = (r: string) => tRarity(r as "COMMON");
+  const range =
+    enemies.minRarity && enemies.maxRarity
+      ? t("rarityRange", { min: name(enemies.minRarity), max: name(enemies.maxRarity) })
+      : enemies.maxRarity
+        ? t("rarityUpTo", { max: name(enemies.maxRarity) })
+        : enemies.minRarity
+          ? t("rarityFrom", { min: name(enemies.minRarity) })
+          : t("rarityAny");
 
   const start = (cardIds: string[]) =>
     startTransition(async () => {
@@ -259,8 +206,8 @@ function Fight({ node, canFight, decks, abilities }: { node: StoryNodeView; canF
           <dd className="font-bold">{enemies.universes.length > 0 ? enemies.universes.join(", ") : t("anyUniverse")}</dd>
         </div>
         <div>
-          <dt className="text-xs text-text-muted">{t("maxRarity")}</dt>
-          <dd className="font-bold">{enemies.maxRarity ? tRarity(enemies.maxRarity as "COMMON") : t("noLimit")}</dd>
+          <dt className="text-xs text-text-muted">{t("allowedRarities")}</dt>
+          <dd className="font-bold">{range}</dd>
         </div>
         {enemies.fixed && <p className="text-xs text-shu sm:col-span-2">{t("fixedBoss")}</p>}
       </dl>
@@ -287,6 +234,8 @@ function Fight({ node, canFight, decks, abilities }: { node: StoryNodeView; canF
           pending={pending}
           confirmLabel={t("fight")}
           onConfirm={start}
+          allowedRarities={enemies.allowed}
+          rarityNote={enemies.allowed ? range : undefined}
         />
       )}
     </div>

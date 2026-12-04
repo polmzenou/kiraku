@@ -5085,8 +5085,8 @@
       "enemies": {
         "section": "Ennemis",
         "universes": "Univers des ennemis",
-        "minRarity": "Rareté minimale",
-        "maxRarity": "Rareté maximale",
+        "minRarity": "Rareté minimale (ennemis et équipe du joueur)",
+        "maxRarity": "Rareté maximale (ennemis et équipe du joueur)",
         "mistake": "Erreurs du bot (%)",
         "mistakeHint": "Vide : réglage du combat. L'élite en fait deux fois moins, le boss quatre fois moins.",
         "nodeSection": "Ennemis de l'étape",
@@ -5199,6 +5199,7 @@
         "KEY_TAKEN": "Cette clé est déjà prise.",
         "UNKNOWN_REF": "Une référence n'existe plus (rareté, univers, booster, lot, personnage ou carte).",
         "BAD_IMAGE": "Image refusée : seules les images envoyées ici sont acceptées.",
+        "EMPTY_RARITY_RANGE": "Fourchette de raretés vide : la rareté maximale (du monde ou d'une étape) doit être au moins la rareté minimale du monde. Elle borne les ennemis et l'équipe du joueur.",
         "EMPTY": "La carte n'a aucune étape.",
         "DUPLICATE_KEY": "Deux étapes ont la même clé.",
         "UNKNOWN_NODE": "Un tracé relie une étape qui n'existe plus.",
@@ -7930,6 +7931,8 @@
     "team": {
       "title": "Ton équipe",
       "hint": "Choisis 3 cartes différentes. Elles restent bloquées le temps de la partie.",
+      "rarityRange": "Raretés autorisées pour ce combat : {rarities}",
+      "notEnoughInRange": "Tu n'as pas 3 cartes dans les raretés autorisées pour ce combat.",
       "slot": "Emplacement {n}",
       "search": "Chercher une carte",
       "none": "Aucune carte disponible : ouvre des boosters !",
@@ -8057,6 +8060,7 @@
       "BAD_TEAM": "Choisis 3 cartes différentes.",
       "NO_BOT_CARDS": "Aucun bot disponible pour le moment.",
       "STORY_LOCKED": "Cette étape de l'histoire n'est pas ouverte.",
+      "STORY_RARITY": "Une carte de ton équipe sort des raretés autorisées pour ce combat.",
       "TOO_EARLY": "Encore un instant…",
       "NOT_PARTICIPANT": "Cette partie n'est pas la tienne.",
       "NO_SLOT": "Cette carte n'a aucun emplacement de passif.",
@@ -8079,6 +8083,7 @@
       "noZeni": "Pas de Zeni pour cette partie.",
       "requeue": "Relancer",
       "storyWin": "Étape validée : retourne sur la carte pour la suite.",
+      "storyWorldCleared": "Monde terminé ! Récompense de fin :",
       "storyRetry": "Réessaie quand tu veux : l'étape reste ouverte.",
       "storyBack": "Retour à la carte",
       "again": "Nouveau combat",
@@ -8272,6 +8277,7 @@
       "rename": "Renommer {name}",
       "delete": "Supprimer {name}",
       "unavailable": "Indisponible",
+      "outOfRange": "hors raretés",
       "unavailableHint": "Une carte de ce deck n'est plus dans ta collection : vendue, en vente ou en combat. Remplace-la pour rejouer ce deck.",
       "newTitle": "Nouveau deck",
       "editTitle": "Modifier le deck",
@@ -9360,7 +9366,8 @@
     "map": {
       "completed": "Monde terminé : le chapitre suivant est ouvert.",
       "progress": "{done, number} / {total, number} étapes validées",
-      "nodeLabel": "{title} : {kind}, {state}"
+      "nodeLabel": "{title} : {kind}, {state}",
+      "worldReward": "Récompense de fin du monde"
     },
     "kinds": {
       "COMBAT": "Combat",
@@ -9386,7 +9393,6 @@
     "sheet": {
       "locked": "Valide d'abord une étape qui mène ici.",
       "closed": "Tu as pris l'autre chemin : cette branche est fermée.",
-      "reward": "Récompense",
       "cleared": "Étape validée !",
       "worldCleared": "Monde terminé ! Récompense de fin :",
       "continue": "Continuer",
@@ -9400,13 +9406,19 @@
       "chestOpened": "Coffre déjà ouvert.",
       "enemiesFrom": "Ennemis venus de",
       "anyUniverse": "Tous les univers",
-      "maxRarity": "Rareté maximale",
-      "noLimit": "Sans limite",
+      "allowedRarities": "Raretés autorisées (ton équipe et les ennemis)",
+      "rarityAny": "Toutes",
+      "rarityUpTo": "Jusqu'à {max}",
+      "rarityFrom": "À partir de {min}",
+      "rarityRange": "De {min} à {max}",
       "fixedBoss": "Le boss a une équipe fixe.",
       "replayNoReward": "Déjà gagné : tu peux le rejouer, sans récompense.",
       "chooseTeam": "Choisir mon équipe",
       "guestFight": "Crée un compte pour combattre.",
       "fight": "Combattre"
+    },
+    "scene": {
+      "close": "Fermer le dialogue"
     },
     "errors": {
       "NO_SESSION": "Connecte-toi pour avancer dans l'histoire.",

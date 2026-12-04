@@ -9,6 +9,8 @@ import { edgePath, edgeSamples, lanternAt, type MapPoint } from "@/lib/story/pat
 import { STORY_NODE_KANJI } from "@/lib/story/types";
 import type { StoryMapView, StoryNodeView } from "@/lib/story/view";
 import type { AbilityRules } from "../battle/AbilityGuide";
+import { RewardLine } from "./RewardLine";
+import { StoryDialogueScene } from "./StoryDialogueScene";
 import { StoryNodeSheet } from "./StoryNodeSheet";
 import "./story.css";
 
@@ -28,7 +30,8 @@ const NODE_TONE: Record<NodeState, string> = {
 /**
  * Carte d'un monde : le fond peint, le tracé entre les points (même courbe que le rouleau de l'expédition), les
  * points (validés, ouverts, verrouillés, fermés) et la lanterne de Kiraku-kun sur le dernier point validé. Choisir un
- * point ouvert y mène la lanterne le long du tracé, puis ouvre sa fiche. Sur mobile, la carte défile à l'horizontale.
+ * point ouvert y mène la lanterne le long du tracé, puis ouvre sa fiche ; un dialogue se joue sur la carte même
+ * (StoryDialogueScene). Sur mobile, la carte défile à l'horizontale. Seule la récompense de fin du monde s'annonce.
  */
 export function StoryMap({ view, decks, abilities, canFight }: { view: StoryMapView; decks: readonly DeckView[]; abilities: AbilityRules; canFight: boolean }) {
   const t = useTranslations("story");
@@ -98,6 +101,9 @@ export function StoryMap({ view, decks, abilities, canFight }: { view: StoryMapV
   };
 
   const done = view.nodes.filter((n) => n.state === "done").length;
+  // Dialogue ouvert ou déjà validé : joué sur la carte ; verrouillé ou fermé, la fiche dit pourquoi
+  const current = selected ? (byId.get(selected.id) ?? selected) : null;
+  const scene = current?.kind === "DIALOGUE" && current.content && (current.state === "open" || current.state === "done") ? current : null;
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
   return (
@@ -110,79 +116,96 @@ export function StoryMap({ view, decks, abilities, canFight }: { view: StoryMapV
         <p className="text-sm font-bold tabular-nums" role="status">
           {view.completed ? t("map.completed") : t("map.progress", { done, total: view.nodes.length })}
         </p>
+        {!view.completed && (view.worldReward.zeni > 0 || view.worldReward.boosters > 0 || view.worldReward.lot) && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="text-text-muted">{t("map.worldReward")}</span>
+            <RewardLine reward={view.worldReward} />
+          </div>
+        )}
       </div>
 
-      <div ref={scroller} className="overflow-x-auto overscroll-x-contain rounded-hero border border-border bg-sumi shadow-raised">
-        <div className="relative w-full min-w-[56rem] lg:min-w-0" style={{ aspectRatio: `${width} / ${height}` }}>
-          {view.world.backgroundUrl ? (
-            <Image src={view.world.backgroundUrl} alt="" fill sizes="(min-width: 1024px) 1024px, 56rem" className="object-cover" priority />
-          ) : (
-            <span aria-hidden="true" className="absolute inset-0 opacity-20" style={{ background: "var(--wagara)" }} />
-          )}
-          {/* Tracé : liseré sombre pour la lisibilité, pointillés pour l'avenir, or pour le chemin fait */}
-          <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 size-full overflow-visible">
-            {edges.map((e) => (
-              <g key={`${e.from}>${e.to}`}>
-                <path d={e.d} fill="none" stroke="rgb(15 16 25 / 0.5)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                {e.walked ? (
-                  <>
-                    <path d={e.d} fill="none" stroke="rgb(217 181 86 / 0.3)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                    <path d={e.d} fill="none" stroke="var(--color-kin)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                  </>
-                ) : (
-                  <path
-                    d={e.d}
-                    fill="none"
-                    stroke={e.reachable ? "rgb(243 236 223 / 0.9)" : "rgb(243 236 223 / 0.4)"}
-                    strokeWidth="2"
-                    strokeDasharray="5 6"
-                    strokeLinecap="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                )}
-              </g>
-            ))}
-          </svg>
+      <div className="relative">
+        <div ref={scroller} className="overflow-x-auto overscroll-x-contain rounded-hero border border-border bg-sumi shadow-raised">
+          <div className="relative w-full min-w-[56rem] lg:min-w-0" style={{ aspectRatio: `${width} / ${height}` }}>
+            {view.world.backgroundUrl ? (
+              <Image src={view.world.backgroundUrl} alt="" fill sizes="(min-width: 1024px) 1024px, 56rem" className="object-cover" priority />
+            ) : (
+              <span aria-hidden="true" className="absolute inset-0 opacity-20" style={{ background: "var(--wagara)" }} />
+            )}
+            {/* Tracé : liseré sombre pour la lisibilité, pointillés pour l'avenir, or pour le chemin fait */}
+            <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 size-full overflow-visible">
+              {edges.map((e) => (
+                <g key={`${e.from}>${e.to}`}>
+                  <path d={e.d} fill="none" stroke="rgb(15 16 25 / 0.5)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                  {e.walked ? (
+                    <>
+                      <path d={e.d} fill="none" stroke="rgb(217 181 86 / 0.3)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                      <path d={e.d} fill="none" stroke="var(--color-kin)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                    </>
+                  ) : (
+                    <path
+                      d={e.d}
+                      fill="none"
+                      stroke={e.reachable ? "rgb(243 236 223 / 0.9)" : "rgb(243 236 223 / 0.4)"}
+                      strokeWidth="2"
+                      strokeDasharray="5 6"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+                </g>
+              ))}
+            </svg>
 
-          {view.nodes.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              onClick={() => choose(n)}
-              aria-label={t("map.nodeLabel", { title: n.title, kind: t(`kinds.${n.kind}`), state: t(`states.${n.state}`) })}
-              className="absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ai"
-              style={{ left: pct(n.x, width), top: pct(n.y, height), scale: 0.7 + 0.3 * n.depth }}
-            >
-              {n.state === "open" && <span aria-hidden="true" className="story-halo absolute size-14 rounded-full bg-kin/45 blur-md" />}
-              <span
-                aria-hidden="true"
-                lang="ja"
-                className={`relative flex size-10 items-center justify-center rounded-full border-2 font-seal text-lg shadow-raised ${NODE_TONE[n.state]} ${
-                  n.kind === "BOSS" ? "size-12 text-xl" : ""
-                }`}
+            {view.nodes.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => choose(n)}
+                aria-label={t("map.nodeLabel", { title: n.title, kind: t(`kinds.${n.kind}`), state: t(`states.${n.state}`) })}
+                className="absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ai"
+                style={{ left: pct(n.x, width), top: pct(n.y, height), scale: 0.7 + 0.3 * n.depth }}
               >
-                {n.state === "locked" ? "封" : STORY_NODE_KANJI[n.kind]}
-              </span>
-            </button>
-          ))}
+                {n.state === "open" && <span aria-hidden="true" className="story-halo absolute size-14 rounded-full bg-kin/45 blur-md" />}
+                <span
+                  aria-hidden="true"
+                  lang="ja"
+                  className={`relative flex size-10 items-center justify-center rounded-full border-2 font-seal text-lg shadow-raised ${NODE_TONE[n.state]} ${
+                    n.kind === "BOSS" ? "size-12 text-xl" : ""
+                  }`}
+                >
+                  {n.state === "locked" ? "封" : STORY_NODE_KANJI[n.kind]}
+                </span>
+              </button>
+            ))}
 
-          {lantern.at && (
-            <div
-              aria-hidden="true"
-              className="story-lantern"
-              data-walking={walking || undefined}
-              style={{ left: pct(lantern.at.x, width), top: pct(lantern.at.y, height), ["--ld" as string]: 0.7 + 0.3 * lantern.at.depth }}
-            >
-              <span className="story-halo absolute -top-3 left-1/2 size-12 -translate-x-1/2 rounded-full bg-kin/40 blur-md" />
-              <svg viewBox="0 0 20 28" width="20" height="28" className="story-flicker relative text-kin drop-shadow-[0_0_6px_rgb(217_181_86/0.8)]">
-                <path d="M7 2h6M10 2v2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                <rect x="3" y="4" width="14" height="18" rx="7" fill="currentColor" />
-                <path d="M3.5 10h13M3.5 16h13" stroke="#5b3a1a" strokeWidth="1" opacity="0.5" />
-                <path d="M7 24h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            </div>
-          )}
+            {lantern.at && (
+              <div
+                aria-hidden="true"
+                className="story-lantern"
+                data-walking={walking || undefined}
+                style={{ left: pct(lantern.at.x, width), top: pct(lantern.at.y, height), ["--ld" as string]: 0.7 + 0.3 * lantern.at.depth }}
+              >
+                <span className="story-halo absolute -top-3 left-1/2 size-12 -translate-x-1/2 rounded-full bg-kin/40 blur-md" />
+                <svg viewBox="0 0 20 28" width="20" height="28" className="story-flicker relative text-kin drop-shadow-[0_0_6px_rgb(217_181_86/0.8)]">
+                  <path d="M7 2h6M10 2v2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  <rect x="3" y="4" width="14" height="18" rx="7" fill="currentColor" />
+                  <path d="M3.5 10h13M3.5 16h13" stroke="#5b3a1a" strokeWidth="1" opacity="0.5" />
+                  <path d="M7 24h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </div>
+            )}
+          </div>
         </div>
+        {scene && (
+          <StoryDialogueScene
+            key={scene.id}
+            node={scene}
+            backgroundUrl={view.world.backgroundUrl}
+            focusX={(scene.x / width) * 100}
+            onClose={() => setSelected(null)}
+          />
+        )}
       </div>
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted">
@@ -196,7 +219,7 @@ export function StoryMap({ view, decks, abilities, canFight }: { view: StoryMapV
         ))}
       </ul>
 
-      {selected && (
+      {selected && !scene && (
         <StoryNodeSheet
           key={selected.id}
           node={byId.get(selected.id) ?? selected}

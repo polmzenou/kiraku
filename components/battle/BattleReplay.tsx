@@ -151,6 +151,7 @@ export function BattleReplay({ view }: { view: BattleView & { setup: BattleSetup
           onDismiss={() => setResultHidden(true)}
           requeueId={view.mode === "FRIEND" || view.mode === "STORY" ? undefined : view.id}
           storySlug={view.story?.slug}
+          storyReward={view.story}
           ranked={
             rankedSide && view.ladder ? (
               <RankedResult

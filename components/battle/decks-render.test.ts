@@ -175,6 +175,42 @@ describe.each(["fr", "en"] as const)("decks (%s)", (locale) => {
     expect(out).not.toContain(t.manage);
   });
 
+  describe("raretés permises (combat de l'histoire)", () => {
+    const team = MESSAGES[locale].battle.team;
+    const gold = (id: string): CandidateCard => ({ ...card(id), rarity: "GOLD" });
+    const golds: DeckView = { id: "d4", name: "Trois GOLD", cards: [gold("g1"), gold("g2"), gold("g3")], unavailable: [], playable: true };
+    const pool = loaded([gold("g1"), gold("g2"), gold("g3"), card("a"), card("b"), card("c")], ["g1", "g2", "g3"]);
+    const sheet = (props: Record<string, unknown>, decks: DeckView[] = [golds, ready]) =>
+      render(locale, createElement(TeamPicker, { open: true, onClose: () => {}, pool, decks, abilities, confirmLabel: "OK", pending: false, onConfirm: () => {}, ...props }));
+    const adds = (out: string, id: string) => out.includes(html(team.add.replace("{name}", `Carte ${id}`)));
+
+    it("les cartes hors fourchette ne sont pas proposées, la dernière équipe GOLD n'est pas reprise, le deck GOLD est grisé", () => {
+      const out = sheet({ allowedRarities: ["COMMON", "RARE", "BR"], rarityNote: "Jusqu'à Black Rare" });
+      expect(adds(out, "g1")).toBe(false);
+      expect(adds(out, "a")).toBe(true);
+      // Rien de pré-rempli : le bouton de combat attend 3 cartes
+      expect(out).toMatch(/<button[^>]*disabled=""[^>]*>OK<\/button>/);
+      expect(out).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>Trois GOLD<span[^>]*>${html(MESSAGES[locale].battle.decks.outOfRange)}</span>`));
+      expect(out).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Deck CSM<\/button>/);
+      expect(out).toContain(html(team.rarityRange.replace("{rarities}", "Jusqu'à Black Rare")));
+      expect(out).not.toContain(html(team.notEnoughInRange));
+    });
+
+    it("moins de 3 cartes dans la fourchette : le joueur est prévenu", () => {
+      const out = sheet({ allowedRarities: ["MYTHIC"] });
+      expect(out).toContain(html(team.notEnoughInRange));
+    });
+
+    it("sans fourchette (combat libre, classé) : toutes les cartes, la dernière équipe et tous les decks", () => {
+      const out = sheet({});
+      expect(adds(out, "a")).toBe(true);
+      expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>OK<\/button>/);
+      expect(out).toMatch(/<button[^>]*aria-pressed="true"[^>]*>Trois GOLD<\/button>/);
+      expect(out).not.toContain(html(MESSAGES[locale].battle.decks.outOfRange));
+      expect(out).not.toContain(html(team.notEnoughInRange));
+    });
+  });
+
   it("le choix d'équipe nomme l'ulti d'une carte et propose le filtre « Ultime »", () => {
     const team = MESSAGES[locale].battle.team;
     const ult = MESSAGES[locale].battle.ultimates.HYAKKA.name;

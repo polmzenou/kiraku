@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enemyPlan, enemyRarities } from "./enemies";
+import { enemyPlan, enemyRarities, teamRarities } from "./enemies";
 import { nodeStates, validateGraph, worldCompleted, worldsOpen } from "./graph";
 import { edgePath, edgeSamples, lanternAt } from "./path";
 import { parseStoryContent, storyGraphInputSchema, validStoryImageUrl } from "./types";
@@ -139,5 +139,21 @@ describe("ennemis", () => {
       "LEGENDARY",
       "LEGENDARY",
     ]);
+  });
+
+  it("équipe du joueur : la même fourchette que les ennemis", () => {
+    expect(teamRarities({ minRarity: null, maxRarity: null }, order)).toBeNull();
+    expect(teamRarities({ minRarity: null, maxRarity: "EPIC" }, order)).toEqual(["COMMON", "RARE", "EPIC"]);
+    expect(teamRarities({ minRarity: "LEGENDARY", maxRarity: null }, order)).toEqual(["LEGENDARY", "MYTHIC"]);
+    expect(teamRarities({ minRarity: "RARE", maxRarity: "LEGENDARY" }, order)).toEqual(["RARE", "EPIC", "LEGENDARY"]);
+    // Borne inconnue (rareté supprimée) : ignorée, comme pour les ennemis
+    expect(teamRarities({ minRarity: "GONE", maxRarity: "RARE" }, order)).toEqual(["COMMON", "RARE"]);
+    expect(teamRarities({ minRarity: "GONE", maxRarity: "GONE" }, order)).toBeNull();
+    // Fourchette vide (min au-dessus du max) : aucune carte permise
+    expect(teamRarities({ minRarity: "MYTHIC", maxRarity: "RARE" }, order)).toEqual([]);
+    // Black Rare au même rang que Mythique : l'ordre du registre départage (Mythique, rareté de base, d'abord)
+    const withBr = ["MYTHIC", "BR", "GOLD"];
+    expect(teamRarities({ minRarity: null, maxRarity: "BR" }, withBr)).toEqual(["MYTHIC", "BR"]);
+    expect(teamRarities({ minRarity: null, maxRarity: "MYTHIC" }, withBr)).toEqual(["MYTHIC"]);
   });
 });

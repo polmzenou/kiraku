@@ -1,6 +1,7 @@
 import type { Rarity } from "@/lib/catalog/rarity";
 import type { PlayerDecor } from "@/lib/profile/decor";
 import type { RankedRules } from "@/lib/ranked/rules";
+import type { StoryRewardView } from "@/lib/story/view";
 import type { BattleSeed } from "./engine";
 import type { BoardTier } from "./tiers";
 import type { BattleEvent, BattleSetup, BattleState, EndReason, Keyword, Side, Technique, Ultimate, UniverseRef } from "./types";
@@ -37,8 +38,11 @@ export type BattleView = {
   actions: unknown[] | null;
   /** Ably configuré : le plateau est prévenu en direct (sinon il sonde). */
   realtime: boolean;
-  /** Partie de l'histoire : monde à rouvrir à la fin. */
-  story: { slug: string } | null;
+  /**
+   * Partie de l'histoire : monde à rouvrir à la fin, et ce qu'une victoire rapporte (récompense du point, celle du
+   * monde si ce point le termine) ; null pour un point déjà validé avant la partie.
+   */
+  story: { slug: string; reward: StoryRewardView | null; worldReward: StoryRewardView | null } | null;
   pollSeconds: number;
   /** Resynchronisation de secours quand le temps réel est connecté. */
   safetyPollSeconds: number;

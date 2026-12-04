@@ -36,6 +36,7 @@ export function RitualBackdrop({ depth, reduced, lite = false, tint = null }: { 
         animate={{ opacity: depth * 0.7 }}
         transition={{ duration: depth > 0 ? 0.5 : 1.2 }}
       />
+      <span className="absolute top-[38%] left-1/2 aspect-[3/1] w-[min(200vw,90rem)] -translate-x-1/2 -translate-y-1/2 bg-[url('/images/opening/imu-eyes-v1.png')] bg-contain bg-center bg-no-repeat opacity-[0.12]" />
       <AnimatePresence>
         {tint && (
           <m.span

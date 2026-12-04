@@ -1,10 +1,13 @@
 import "server-only";
 import { localize, parseLocalized } from "@/lib/boosters/types";
-import { buildGraph, startIds } from "@/lib/story/graph";
+import { buildGraph, endIds, startIds, worldCompleted } from "@/lib/story/graph";
+import { enemyPlan, teamRarities } from "@/lib/story/enemies";
 import { isFightKind, parseStoryContent, storyText, type StoryCharacterRole, type StoryText } from "@/lib/story/types";
 import type { StoryChapterView, StoryMapView, StoryNodeView, StoryRewardView } from "@/lib/story/view";
+import { getRevealedRarities } from "../catalog/queries";
+import { getRarities } from "../catalog/rarities";
 import { prisma } from "../db";
-import { progressOf } from "./story-core";
+import { loadWorldGraph, progressOf } from "./story-core";
 
 // Lectures du mode histoire : chapitres et carte d'un monde pour un joueur, données de l'éditeur admin.
 
@@ -76,6 +79,7 @@ export async function getStoryMap(userId: string, slug: string, locale: string, 
       imageHeight: true,
       active: true,
       enemyUniverseIds: true,
+      enemyMinRarity: true,
       enemyMaxRarity: true,
       rewardZeni: true,
       rewardBoosterTypeId: true,
@@ -98,19 +102,40 @@ export async function getStoryMap(userId: string, slug: string, locale: string, 
 
   const speakerIds = [...new Set(nodes.flatMap((n) => parseStoryContent(n.content).lines.flatMap((l) => (l.speakerId ? [l.speakerId] : []))))];
   const universeIds = [...new Set([...world.enemyUniverseIds, ...nodes.flatMap((n) => n.enemyUniverseIds)])];
-  const [speakers, universes, reward] = await Promise.all([
+  const [speakers, universes, reward, order, revealed] = await Promise.all([
     speakerIds.length ? prisma.storyCharacter.findMany({ where: { id: { in: speakerIds } }, select: { id: true, name: true, role: true, portraitUrl: true } }) : [],
     universeIds.length ? prisma.universe.findMany({ where: { id: { in: universeIds } }, select: { id: true, name: true } }) : [],
-    rewardNames([world, ...nodes], locale),
+    // Seule la récompense de fin du monde est annoncée : celle d'un point se découvre une fois gagnée
+    rewardNames([world], locale),
+    getRarities(),
+    getRevealedRarities().catch(() => null),
   ]);
+  // Anti-spoil : une rareté sans carte sortie n'est ni affichée ni listée
+  const visible = revealed ? order.filter((r) => revealed.includes(r)) : order;
   const speaker = new Map(speakers.map((c) => [c.id, { name: text(c.name, locale), role: c.role as StoryCharacterRole, portraitUrl: c.portraitUrl }]));
   const universe = new Map(universes.map((u) => [u.id, u.name]));
+
+  // Fourchette de raretés d'un combat : celle des ennemis, imposée aussi à l'équipe du joueur (même calcul que le lancement)
+  const fightView = (n: (typeof nodes)[number]): StoryNodeView["enemies"] => {
+    const plan = enemyPlan("COMBAT", world, n, 0);
+    const bounded = teamRarities(plan, order);
+    // Bornes affichées d'après les raretés révélées : une borne cachée (rareté sans carte sortie) se lit comme la
+    // plus proche rareté révélée de la fourchette, sans la nommer
+    const allowed = bounded ? bounded.filter((r) => visible.includes(r)) : null;
+    const enemyUniverses = n.enemyUniverseIds.length > 0 ? n.enemyUniverseIds : world.enemyUniverseIds;
+    return {
+      universes: enemyUniverses.flatMap((id) => (universe.has(id) ? [universe.get(id)!] : [])),
+      minRarity: allowed?.length && allowed[0] !== visible[0] ? allowed[0] : null,
+      maxRarity: allowed?.length && allowed[allowed.length - 1] !== visible[visible.length - 1] ? allowed[allowed.length - 1] : null,
+      allowed,
+      fixed: n.kind === "BOSS" && n.bossCardIds.length === 3,
+    };
+  };
 
   const views: StoryNodeView[] = nodes.map((n) => {
     const state = mine.states.get(n.id) ?? "locked";
     const content = parseStoryContent(n.content);
     const fight = isFightKind(n.kind);
-    const enemyUniverses = n.enemyUniverseIds.length > 0 ? n.enemyUniverseIds : world.enemyUniverseIds;
     return {
       id: n.id,
       key: n.key,
@@ -120,7 +145,6 @@ export async function getStoryMap(userId: string, slug: string, locale: string, 
       depth: n.depth,
       title: text(n.title, locale),
       state,
-      reward: reward(n),
       content:
         state === "locked"
           ? null
@@ -128,13 +152,7 @@ export async function getStoryMap(userId: string, slug: string, locale: string, 
               lines: content.lines.map((l) => ({ speaker: l.speakerId ? (speaker.get(l.speakerId) ?? null) : null, text: storyText(l.text, locale), imageUrl: l.imageUrl })),
               shots: content.shots.map((s) => ({ imageUrl: s.imageUrl, text: storyText(s.text, locale) })),
             },
-      enemies: fight
-        ? {
-            universes: enemyUniverses.flatMap((id) => (universe.has(id) ? [universe.get(id)!] : [])),
-            maxRarity: n.enemyMaxRarity ?? world.enemyMaxRarity,
-            fixed: n.kind === "BOSS" && n.bossCardIds.length === 3,
-          }
-        : null,
+      enemies: fight ? fightView(n) : null,
     };
   });
 
@@ -160,6 +178,40 @@ export async function getStoryMap(userId: string, slug: string, locale: string, 
     worldReward: reward(world),
     preview: !playable,
   };
+}
+
+/**
+ * Récompenses gagnées par une partie de l'histoire, pour l'écran de fin : celle du point s'il n'était pas validé
+ * avant le début de la partie, et celle du monde si ce point d'arrivée l'a terminé. Rien pour un point rejoué.
+ */
+export async function storyBattleRewards(
+  userId: string,
+  nodeId: string,
+  battleStart: Date,
+  locale: string,
+): Promise<{ reward: StoryRewardView | null; worldReward: StoryRewardView | null }> {
+  const node = await prisma.storyNode.findUnique({
+    where: { id: nodeId },
+    select: { worldId: true, rewardZeni: true, rewardBoosterTypeId: true, rewardBoosters: true, rewardLotId: true },
+  });
+  if (!node) return { reward: null, worldReward: null };
+  const graph = await loadWorldGraph(prisma, node.worldId);
+  const progress = await prisma.storyProgress.findMany({
+    where: { userId, nodeId: { in: graph.nodes.map((n) => n.id) } },
+    select: { nodeId: true, completedAt: true },
+  });
+  const doneBefore = new Set(progress.filter((p) => p.completedAt < battleStart).map((p) => p.nodeId));
+  if (doneBefore.has(nodeId)) return { reward: null, worldReward: null };
+  const isEnd = endIds(graph.nodes, buildGraph(graph.nodes, graph.edges)).includes(nodeId);
+  const world =
+    isEnd && !worldCompleted(graph.nodes, graph.edges, doneBefore)
+      ? await prisma.storyWorld.findUnique({
+          where: { id: node.worldId },
+          select: { rewardZeni: true, rewardBoosterTypeId: true, rewardBoosters: true, rewardLotId: true },
+        })
+      : null;
+  const view = await rewardNames(world ? [node, world] : [node], locale);
+  return { reward: view(node), worldReward: world ? view(world) : null };
 }
 
 // --- Admin ---

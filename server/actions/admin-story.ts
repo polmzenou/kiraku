@@ -4,6 +4,8 @@ import { refresh } from "next/cache";
 import { z } from "@/lib/zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { isRewardableKind } from "@/lib/boosters/types";
+import { rarityKeyOrder } from "@/lib/catalog/definitions";
+import { teamRarities } from "@/lib/story/enemies";
 import { validateGraph, type GraphError } from "@/lib/story/graph";
 import {
   contentImages,
@@ -22,7 +24,7 @@ import type { Tx } from "../social/lock";
 // Mode histoire depuis /admin/histoire. Ordre : rôle admin → Zod → rate limit → références vérifiées →
 // transaction avec une ligne AdminLog. Chaque champ écrit est choisi un par un, jamais l'objet reçu.
 
-export type AdminStoryError = "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "NOT_FOUND" | "SLUG_TAKEN" | "KEY_TAKEN" | "UNKNOWN_REF" | "BAD_IMAGE" | GraphError;
+export type AdminStoryError = "FORBIDDEN" | "INVALID" | "RATE_LIMITED" | "NOT_FOUND" | "SLUG_TAKEN" | "KEY_TAKEN" | "UNKNOWN_REF" | "BAD_IMAGE" | "EMPTY_RARITY_RANGE" | GraphError;
 
 type Failure = { ok: false; error: AdminStoryError };
 
@@ -68,6 +70,16 @@ async function checkRefs(tx: Tx, refs: { rarities: (string | null)[]; universes:
   if (refs.rewards.some((r) => (r.rewardBoosters > 0) !== (r.rewardBoosterTypeId !== null))) throw new RefError("INVALID");
 }
 
+/**
+ * Fourchette de raretés d'un combat (minimale du monde, maximale du point sinon du monde) : elle borne les ennemis et
+ * l'équipe du joueur, elle ne peut donc pas être vide.
+ */
+async function checkRarityRange(tx: Tx, min: string | null, maxes: readonly (string | null)[]) {
+  if (!min) return;
+  const order = rarityKeyOrder(await tx.rarityDefinition.findMany({ select: { key: true, sortOrder: true } }));
+  if (maxes.some((max) => max !== null && teamRarities({ minRarity: min, maxRarity: max }, order)?.length === 0)) throw new RefError("EMPTY_RARITY_RANGE");
+}
+
 function failure(e: unknown): Failure {
   if (e instanceof RefError) return { ok: false, error: e.code };
   throw e;
@@ -105,6 +117,8 @@ export async function saveStoryWorldAction(input: unknown): Promise<{ ok: true; 
     checkImages([v.backgroundUrl]);
     const id = await prisma.$transaction(async (tx) => {
       await checkRefs(tx, { rarities: [v.enemyMinRarity, v.enemyMaxRarity], universes: v.enemyUniverseIds, rewards: [v] });
+      const nodeMaxes = v.id ? await tx.storyNode.findMany({ where: { worldId: v.id }, select: { enemyMaxRarity: true } }) : [];
+      await checkRarityRange(tx, v.enemyMinRarity, [v.enemyMaxRarity, ...nodeMaxes.map((n) => n.enemyMaxRarity)]);
       const sameSlug = await tx.storyWorld.findUnique({ where: { slug: v.slug }, select: { id: true } });
       if (sameSlug && sameSlug.id !== v.id) throw new RefError("SLUG_TAKEN");
       if (v.id) {
@@ -158,7 +172,7 @@ export async function saveStoryGraphAction(input: unknown): Promise<{ ok: true }
   try {
     checkImages(v.nodes.flatMap((n) => contentImages(n.content)));
     await prisma.$transaction(async (tx) => {
-      const world = await tx.storyWorld.findUnique({ where: { id: v.worldId }, select: { id: true, imageWidth: true, imageHeight: true } });
+      const world = await tx.storyWorld.findUnique({ where: { id: v.worldId }, select: { id: true, imageWidth: true, imageHeight: true, enemyMinRarity: true } });
       if (!world) throw new RefError("NOT_FOUND");
       const graphError = validateGraph(v.nodes, v.edges, { width: world.imageWidth, height: world.imageHeight });
       if (graphError) throw new RefError(graphError);
@@ -167,6 +181,7 @@ export async function saveStoryGraphAction(input: unknown): Promise<{ ok: true }
         universes: v.nodes.flatMap((n) => n.enemyUniverseIds),
         rewards: v.nodes,
       });
+      await checkRarityRange(tx, world.enemyMinRarity, v.nodes.map((n) => n.enemyMaxRarity));
       // Orateurs du casting et cartes des boss
       const speakers = [...new Set(v.nodes.flatMap((n) => n.content.lines.flatMap((l) => (l.speakerId ? [l.speakerId] : []))))];
       const bossCards = [...new Set(v.nodes.flatMap((n) => n.bossCardIds))];
