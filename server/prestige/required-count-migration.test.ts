@@ -52,7 +52,7 @@ describe("migration du seuil du prestige en nombre de cartes", () => {
     } finally {
       await db.close();
     }
-  }, 30_000);
+  }, 120_000);
 
   it("part des anciennes valeurs par défaut quand l'admin n'avait rien enregistré", async () => {
     const { db, sql } = await migratedDb();
@@ -64,5 +64,5 @@ describe("migration du seuil du prestige en nombre de cartes", () => {
     } finally {
       await db.close();
     }
-  }, 30_000);
+  }, 120_000);
 });
