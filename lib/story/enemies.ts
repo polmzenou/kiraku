@@ -54,6 +54,18 @@ const clamp = (r: Rarity, order: readonly Rarity[], min: Rarity | null, max: Rar
 };
 
 /**
+ * Raretés permises dans l'équipe du joueur : la même fourchette que les ennemis (rareté minimale du monde, maximale
+ * du point sinon du monde), dans l'ordre des raretés. Une borne inconnue est ignorée, comme pour les ennemis ;
+ * null = aucune borne, toute carte est permise.
+ */
+export function teamRarities(plan: Pick<EnemyPlan, "minRarity" | "maxRarity">, order: readonly Rarity[]): Rarity[] | null {
+  const lo = plan.minRarity ? order.indexOf(plan.minRarity) : -1;
+  const hi = plan.maxRarity ? order.indexOf(plan.maxRarity) : -1;
+  if (lo < 0 && hi < 0) return null;
+  return order.slice(Math.max(lo, 0), hi < 0 ? order.length : hi + 1);
+}
+
+/**
  * Rareté de chaque ennemi, d'après l'équipe du joueur : un combat suit la règle du bot (montée au hasard),
  * l'élite monte toujours d'un cran, le boss vise la rareté maximale du monde (sinon un cran au-dessus).
  * Toujours bornée par la fourchette du monde.

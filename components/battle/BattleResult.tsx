@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { Link, useRouter } from "@/i18n/navigation";
 import type { EndReason, Side } from "@/lib/battle/types";
 import { requeueAction } from "@/server/actions/battle";
+import type { StoryRewardView } from "@/lib/story/view";
 import { ZeniCoin } from "../layout/ZeniCoin";
+import { RewardLine } from "../story/RewardLine";
 import { Button, buttonClasses } from "../ui/Button";
 import { useBattleError } from "./useBattleError";
 
@@ -26,6 +28,7 @@ export function BattleResult({
   onDismiss,
   requeueId,
   storySlug,
+  storyReward,
   ranked,
 }: {
   winner: Side | null;
@@ -38,6 +41,8 @@ export function BattleResult({
   requeueId?: string;
   /** Partie de l'histoire : retour à la carte du monde (le point est validé par la victoire). */
   storySlug?: string;
+  /** Partie de l'histoire : ce que la victoire rapporte (récompense découverte ici), null pour un point rejoué. */
+  storyReward?: { reward: StoryRewardView | null; worldReward: StoryRewardView | null } | null;
   /** Bilan classé (emblème, PC) sous le résultat. */
   ranked?: ReactNode;
 }) {
@@ -96,7 +101,16 @@ export function BattleResult({
         {reason && <p className="text-sm text-text-muted">{t(reason === "KO" && outcome === "LOSS" ? "reason.KO_LOSS" : `reason.${reason}`)}</p>}
         {ranked}
         {storySlug ? (
-          <p className="text-sm text-text-muted">{t(outcome === "WIN" ? "storyWin" : "storyRetry")}</p>
+          <>
+            <p className="text-sm text-text-muted">{t(outcome === "WIN" ? "storyWin" : "storyRetry")}</p>
+            {outcome === "WIN" && storyReward?.reward && <RewardLine reward={storyReward.reward} className="justify-center" />}
+            {outcome === "WIN" && storyReward?.worldReward && (
+              <>
+                <p className="text-sm font-bold">{t("storyWorldCleared")}</p>
+                <RewardLine reward={storyReward.worldReward} className="justify-center" />
+              </>
+            )}
+          </>
         ) : outcome === "WIN" && rewardZeni > 0 ? (
           <p className="flex items-center gap-2 text-lg font-bold tabular-nums text-kin">
             <ZeniCoin size={20} />

@@ -5085,8 +5085,8 @@
       "enemies": {
         "section": "Enemies",
         "universes": "Enemy universes",
-        "minRarity": "Min rarity",
-        "maxRarity": "Max rarity",
+        "minRarity": "Min rarity (enemies and player team)",
+        "maxRarity": "Max rarity (enemies and player team)",
         "mistake": "Bot mistakes (%)",
         "mistakeHint": "Empty: battle setting. Elites make half as many, bosses a quarter.",
         "nodeSection": "Step enemies",
@@ -5199,6 +5199,7 @@
         "KEY_TAKEN": "This key is already taken.",
         "UNKNOWN_REF": "A reference no longer exists (rarity, universe, booster, bundle, character or card).",
         "BAD_IMAGE": "Image refused: only images uploaded here are accepted.",
+        "EMPTY_RARITY_RANGE": "Empty rarity range: the max rarity (of the world or a step) must be at least the world's min rarity. It limits both the enemies and the player's team.",
         "EMPTY": "The map has no steps.",
         "DUPLICATE_KEY": "Two steps share the same key.",
         "UNKNOWN_NODE": "A trail links a step that no longer exists.",
@@ -7930,6 +7931,8 @@
     "team": {
       "title": "Your team",
       "hint": "Pick 3 different cards. They stay locked for the whole battle.",
+      "rarityRange": "Rarities allowed in this fight: {rarities}",
+      "notEnoughInRange": "You don't have 3 cards in the rarities allowed in this fight.",
       "slot": "Slot {n}",
       "search": "Search a card",
       "none": "No card available: open some boosters!",
@@ -8057,6 +8060,7 @@
       "BAD_TEAM": "Pick 3 different cards.",
       "NO_BOT_CARDS": "No bot available right now.",
       "STORY_LOCKED": "This story step isn't open.",
+      "STORY_RARITY": "A card in your team is outside the rarities allowed in this fight.",
       "TOO_EARLY": "Just a moment…",
       "NOT_PARTICIPANT": "This battle isn't yours.",
       "NO_SLOT": "This card has no passive slot.",
@@ -8079,6 +8083,7 @@
       "noZeni": "No Zeni for this battle.",
       "requeue": "Play again",
       "storyWin": "Step cleared: head back to the map for what comes next.",
+      "storyWorldCleared": "World complete! Completion reward:",
       "storyRetry": "Try again whenever you like: the step stays open.",
       "storyBack": "Back to the map",
       "again": "New battle",
@@ -8272,6 +8277,7 @@
       "rename": "Rename {name}",
       "delete": "Delete {name}",
       "unavailable": "Unavailable",
+      "outOfRange": "rarity not allowed",
       "unavailableHint": "A card in this deck is no longer in your collection: sold, on sale or in a battle. Replace it to play this deck again.",
       "newTitle": "New deck",
       "editTitle": "Edit deck",
@@ -9360,7 +9366,8 @@
     "map": {
       "completed": "World complete: the next chapter is open.",
       "progress": "{done, number} / {total, number} steps cleared",
-      "nodeLabel": "{title}: {kind}, {state}"
+      "nodeLabel": "{title}: {kind}, {state}",
+      "worldReward": "World completion reward"
     },
     "kinds": {
       "COMBAT": "Fight",
@@ -9386,7 +9393,6 @@
     "sheet": {
       "locked": "Clear a step that leads here first.",
       "closed": "You took the other path: this branch is closed.",
-      "reward": "Reward",
       "cleared": "Step cleared!",
       "worldCleared": "World complete! Completion reward:",
       "continue": "Continue",
@@ -9400,13 +9406,19 @@
       "chestOpened": "Chest already opened.",
       "enemiesFrom": "Enemies from",
       "anyUniverse": "Any universe",
-      "maxRarity": "Max rarity",
-      "noLimit": "No limit",
+      "allowedRarities": "Allowed rarities (your team and the enemies)",
+      "rarityAny": "All",
+      "rarityUpTo": "Up to {max}",
+      "rarityFrom": "{min} and up",
+      "rarityRange": "{min} to {max}",
       "fixedBoss": "The boss has a fixed team.",
       "replayNoReward": "Already won: you can replay it, with no reward.",
       "chooseTeam": "Choose my team",
       "guestFight": "Create an account to fight.",
       "fight": "Fight"
+    },
+    "scene": {
+      "close": "Close the dialogue"
     },
     "errors": {
       "NO_SESSION": "Sign in to move forward in the story.",
