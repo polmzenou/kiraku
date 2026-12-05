@@ -9,6 +9,7 @@ import { isFrozen } from "@/lib/account/deletion";
 import { cardViews } from "../boosters/display";
 import { parseInviteCode } from "@/lib/referral/codes";
 import { prisma } from "../db";
+import { claimDailyWith, DailyError } from "../economy/daily-core";
 import { lotDeps } from "../economy/deps";
 import { LotError, type LotGrant } from "../economy/lots";
 import { claimMissionWith, MissionError, playerMissionsWith } from "../economy/missions-core";
@@ -167,6 +168,33 @@ export async function claimAllMissionsAction(): Promise<ClaimResult> {
   forgetClaimableMission(g.user.id);
   refresh();
   return { ok: true, reward: await summarize(total) };
+}
+
+// --- Récompense quotidienne ---
+
+/** Récompense du jour : palier lu dans les réglages, série relue dans le journal, jour de l'heure du jeu ; rien du client. */
+export async function claimDailyAction(): Promise<ClaimResult> {
+  const g = await session("daily", { limit: 10, windowSeconds: MINUTE });
+  if ("error" in g) return { ok: false, error: g.error };
+  const [enabled, tiers, bonus, timeZone] = await Promise.all([getSetting("daily.enabled"), getSetting("daily.tiers"), getSetting("daily.bonus"), getSetting("game.timeZone")]);
+  if (!enabled) return { ok: false, error: "DISABLED" };
+  try {
+    // Propriété : la récompense va toujours au joueur de la session
+    const done = await claimDailyWith(prisma, { userId: g.user.id, now: new Date(), timeZone, tiers, bonus });
+    forgetClaimableMission(g.user.id);
+    refresh();
+    return { ok: true, reward: { zeni: done.zeni, boosters: done.boosters, cards: [] } };
+  } catch (e) {
+    if (e instanceof DailyError) {
+      if (e.code === "ALREADY_CLAIMED") {
+        // Prise dans un autre onglet : l'erreur et la page à jour arrivent ensemble
+        refresh();
+        return { ok: false, error: "ALREADY_CLAIMED" };
+      }
+      return { ok: false, error: e.code === "DISABLED" ? "DISABLED" : "UNAVAILABLE" };
+    }
+    return unexpected("récompense quotidienne", e);
+  }
 }
 
 // --- Boutique ---

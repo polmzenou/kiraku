@@ -6,6 +6,7 @@ import { LEDGER_PAGE, ledgerWhere, type CoinReason, type LedgerFilter } from "@/
 import { missionDotCache } from "@/lib/economy/mission-dot";
 import { prisma } from "../db";
 import { getSetting } from "../settings";
+import { dailyStatusWith } from "./daily-core";
 import { playerMissionsWith } from "./missions-core";
 
 // Lectures de l'économie pour les pages (hors transaction).
@@ -91,18 +92,26 @@ export async function ledgerTotals(userId: string, now = new Date()) {
 // En mémoire du processus, une entrée par joueur pour quelques secondes (lib/economy/mission-dot.ts) : l'en-tête
 // recalculait toutes les missions à chaque rendu (en production : 250 545 parcours de Mission et 637 282 de
 // RarityDefinition en un mois, presque 2 millions de comptes d'ouvertures par joueur).
+// La récompense quotidienne pas encore prise allume aussi la pastille : elle se réclame sur la même page.
 const missionDots = missionDotCache(async (userId) => {
-  const timeZone = await getSetting("game.timeZone");
-  return (await playerMissionsWith(prisma, userId, new Date(), timeZone)).some((m) => m.state === "CLAIMABLE");
+  const [timeZone, missionsOn, dailyOn, tiers, bonus] = await Promise.all([
+    getSetting("game.timeZone"),
+    getSetting("missions.enabled"),
+    getSetting("daily.enabled"),
+    getSetting("daily.tiers"),
+    getSetting("daily.bonus"),
+  ]);
+  const now = new Date();
+  if (dailyOn && !(await dailyStatusWith(prisma, userId, now, timeZone, { cycle: tiers.length, bonus })).claimedToday) return true;
+  return missionsOn && (await playerMissionsWith(prisma, userId, now, timeZone)).some((m) => m.state === "CLAIMABLE");
 });
 
 /**
- * Au moins une mission terminée mais pas encore réclamée (pastille de la navigation). Missions coupées,
- * joueur banni ou erreur de calcul : pas de pastille, la navigation ne doit jamais casser pour ça.
+ * Au moins une mission terminée mais pas encore réclamée, ou la récompense du jour pas encore prise (pastille de
+ * la navigation). Joueur banni ou erreur de calcul : pas de pastille, la navigation ne doit jamais casser pour ça.
  */
 export const hasClaimableMission = cache(async (userId: string): Promise<boolean> => {
   try {
-    if (!(await getSetting("missions.enabled"))) return false;
     return await missionDots.get(userId);
   } catch (e) {
     console.error("[missions] pastille impossible", e);

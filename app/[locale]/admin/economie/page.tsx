@@ -6,12 +6,14 @@ import { recentSettingLogs, requireAdminView } from "@/server/admin";
 import { economyTotals, flowsLastDay, ledgerMismatches, lotOptions } from "@/server/economy/admin-queries";
 import { marketTotals } from "@/server/market/queries";
 import { getSetting } from "@/server/settings";
+import { prisma } from "@/server/db";
+import { localize, NOT_REWARDABLE_KINDS, parseLocalized } from "@/lib/boosters/types";
 
 /** Économie : interrupteurs, parrainage, Zeni en circulation et contrôle d'intégrité du journal. */
 export default async function AdminEconomyPage() {
   const { readOnly } = await requireAdminView();
   const locale = await getLocale();
-  const [t, tReason, values, totals, mismatches, flows, lots, logs, market] = await Promise.all([
+  const [t, tReason, values, totals, mismatches, flows, lots, logs, market, boosterTypes] = await Promise.all([
     getTranslations("admin.economy"),
     getTranslations("economy.ledger.reasons"),
     Promise.all(ECONOMY_SETTING_KEYS.map((k) => getSetting(k))),
@@ -19,8 +21,10 @@ export default async function AdminEconomyPage() {
     ledgerMismatches(),
     flowsLastDay(),
     lotOptions(locale),
-    recentSettingLogs(["missions.", "shop.", "referral."]),
+    recentSettingLogs(["missions.", "daily.", "shop.", "referral."]),
     marketTotals(new Date()),
+    // Booster d'un palier de la récompense quotidienne : des boosters à ouvrir, jamais un sachet scellé ni un booster garanti
+    prisma.boosterType.findMany({ where: { kind: { notIn: [...NOT_REWARDABLE_KINDS] } }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }, { id: "asc" }], select: { slug: true, name: true } }),
   ]);
   const settings = Object.fromEntries(ECONOMY_SETTING_KEYS.map((k, i) => [k, values[i]])) as EconomySettings;
 
@@ -83,7 +87,7 @@ export default async function AdminEconomyPage() {
       </section>
 
       <ReadOnly when={readOnly}>
-        <EconomySettingsForm initial={settings} lots={lots} />
+        <EconomySettingsForm initial={settings} lots={lots} boosterTypes={boosterTypes.map((b) => ({ slug: b.slug, name: localize(parseLocalized(b.name), locale) }))} />
       </ReadOnly>
 
       <section className="flex flex-col gap-3">

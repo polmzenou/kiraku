@@ -1,10 +1,13 @@
 import type { SettingKey } from "./defaults";
 import { settingsSchemaFor, type SettingsOf } from "./form";
 
-// Réglages du panneau /admin/economie : interrupteurs des missions et de la boutique, parrainage.
+// Réglages du panneau /admin/economie : interrupteurs des missions et de la boutique, récompense quotidienne, parrainage.
 
 export const ECONOMY_SETTING_KEYS = [
   "missions.enabled",
+  "daily.enabled",
+  "daily.tiers",
+  "daily.bonus",
   "shop.enabled",
   "shop.premiumEnabled",
   "referral.enabled",
