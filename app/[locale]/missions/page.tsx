@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ClaimAllMissionsButton, ClaimMissionButton } from "@/components/economy/ClaimButton";
+import { ClaimAllMissionsButton, ClaimDailyButton, ClaimMissionButton } from "@/components/economy/ClaimButton";
 import { LotRewards } from "@/components/economy/LotRewards";
 import { MissionResetTimer } from "@/components/economy/MissionResetTimer";
+import { ZeniCoin } from "@/components/layout/ZeniCoin";
 import { GuestBootstrap } from "@/components/GuestBootstrap";
 import { PageShell } from "@/components/PageShell";
 import { SectionTitle } from "@/components/SectionTitle";
@@ -11,6 +12,7 @@ import { getRaritySeals } from "@/server/catalog/rarities";
 import { getRevealedRarities } from "@/server/catalog/queries";
 import { MISSION_PERIODS, shownProgress, type MissionMetric } from "@/lib/economy/missions";
 import { prisma } from "@/server/db";
+import { dailyStatusWith } from "@/server/economy/daily-core";
 import { lotViews } from "@/server/economy/lot-view";
 import { playerMissionsWith, type PlayerMission } from "@/server/economy/missions-core";
 import { getSetting } from "@/server/settings";
@@ -32,7 +34,7 @@ const METRIC_KANJI: Record<MissionMetric, string> = {
   ADD_FRIENDS: "友",
 };
 
-/** Missions du jour et de la semaine : progression, récompense, bouton Réclamer. */
+/** Récompense quotidienne, puis missions du jour et de la semaine : progression, récompense, bouton Réclamer. */
 export default async function MissionsPage() {
   const RARITY_SEAL = await getRaritySeals();
   const [t, tRarity, user, locale] = await Promise.all([
@@ -49,9 +51,12 @@ export default async function MissionsPage() {
     );
   }
 
-  const [enabled, timeZone] = await Promise.all([getSetting("missions.enabled"), getSetting("game.timeZone")]);
+  const [enabled, timeZone, dailyZeni] = await Promise.all([getSetting("missions.enabled"), getSetting("game.timeZone"), getSetting("daily.zeni")]);
   const now = new Date();
-  const [all, revealed] = enabled ? await Promise.all([playerMissionsWith(prisma, user.id, now, timeZone), getRevealedRarities().catch(() => null)]) : [[], null];
+  const [[all, revealed], daily] = await Promise.all([
+    enabled ? Promise.all([playerMissionsWith(prisma, user.id, now, timeZone), getRevealedRarities().catch(() => null)]) : ([[], null] as const),
+    dailyZeni > 0 ? dailyStatusWith(prisma, user.id, now, timeZone) : null,
+  ]);
   // Anti-spoil : une mission « Tire une carte <rareté> » d'une rareté sans carte sortie n'est pas montrée
   const missions = all.filter((m) => !(revealed && m.metric === "PULL_RARITY" && m.rarity && !revealed.includes(m.rarity) && m.state !== "CLAIMABLE"));
   const lots = await lotViews(
@@ -98,6 +103,51 @@ export default async function MissionsPage() {
         <div className="flex justify-end empty:hidden">
           <ClaimAllMissionsButton count={claimable} />
         </div>
+      )}
+
+      {daily && (
+        <section aria-labelledby="recompense-quotidienne" className="flex flex-col gap-3">
+          <div
+            className={`relative flex gap-3 rounded-card border bg-surface p-4 ${
+              daily.claimed ? "border-border" : "border-kin shadow-[0_0_0_1px_var(--color-kin),0_0_28px_-10px_var(--color-kin)]"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              lang="ja"
+              className={`flex size-12 shrink-0 items-center justify-center rounded-control border font-seal text-2xl ${
+                daily.claimed ? "border-border bg-surface-2 text-shu" : "border-kin bg-kin/15 text-kin"
+              }`}
+            >
+              賞
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 id="recompense-quotidienne" className="font-bold leading-snug">
+                  {t("daily.title")}
+                </h2>
+                {daily.claimed && <MissionResetTimer endsAt={daily.endsAt.getTime()} initialNow={now.getTime()} />}
+              </div>
+              <p className="text-sm text-text-muted">{t("daily.text")}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex min-h-7 items-center gap-1.5 rounded-sm border border-border bg-surface-2 px-2 text-xs font-bold text-kin tabular-nums">
+                  <ZeniCoin size={12} />
+                  {t("daily.zeni", { amount: dailyZeni })}
+                </span>
+                <ClaimDailyButton claimed={daily.claimed} />
+              </div>
+            </div>
+            {daily.claimed && (
+              <span
+                aria-hidden="true"
+                lang="ja"
+                className="pointer-events-none absolute -top-2 -right-2 flex size-10 rotate-12 items-center justify-center rounded-[4px] border-2 border-shu font-seal text-xl text-shu"
+              >
+                済
+              </span>
+            )}
+          </div>
+        </section>
       )}
 
       {MISSION_PERIODS.map((period) => {

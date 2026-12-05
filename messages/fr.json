@@ -2516,6 +2516,7 @@
       "switches": "Interrupteurs",
       "keys": {
         "missionsEnabled": "Missions actives",
+        "dailyZeni": "Récompense quotidienne (Zeni, 0 = coupée)",
         "shopEnabled": "Boutique ouverte",
         "premiumEnabled": "Packs premium (paiement par carte)",
         "referralEnabled": "Parrainage actif",
@@ -7537,6 +7538,11 @@
     "missions": {
       "title": "Missions",
       "intro": "5 missions du jour et 5 de la semaine : une sélection qui tourne, des objectifs faciles aux défis plus corsés. Les missions du jour changent à minuit et celles de la semaine le lundi, à l'heure du jeu.",
+      "daily": {
+        "title": "Récompense quotidienne",
+        "text": "À réclamer une fois par jour : une nouvelle t'attend chaque nuit à minuit, à l'heure du jeu. Chaque jour réclamé compte pour les succès de la récompense quotidienne, et les jours d'affilée pour les séries.",
+        "zeni": "{amount, number} Zeni"
+      },
       "difficulty": {
         "EASY": "Facile",
         "MEDIUM": "Intermédiaire",
@@ -7731,7 +7737,7 @@
         "FEE": "Taxe de vente",
         "DISSOLVE": "Recyclage de doublons",
         "BATTLE_WIN": "Victoire en combat",
-        "DAILY": "Bonus quotidien",
+        "DAILY": "Récompense quotidienne",
         "MISSION": "Récompense de mission",
         "REFERRAL": "Récompense de parrainage",
         "ADMIN": "Ajustement par l'équipe",

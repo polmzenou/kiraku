@@ -2516,6 +2516,7 @@
       "switches": "Switches",
       "keys": {
         "missionsEnabled": "Missions on",
+        "dailyZeni": "Daily reward (Zeni, 0 = off)",
         "shopEnabled": "Shop open",
         "premiumEnabled": "Premium packs (card payment)",
         "referralEnabled": "Referrals on",
@@ -7537,6 +7538,11 @@
     "missions": {
       "title": "Missions",
       "intro": "5 daily and 5 weekly missions: a rotating selection, from easy goals to tougher challenges. Daily missions change at midnight and weekly missions on Monday, in game time.",
+      "daily": {
+        "title": "Daily reward",
+        "text": "Claim it once a day: a new one awaits every night at midnight, in game time. Each day you claim counts toward the daily reward achievements, and days in a row toward the streaks.",
+        "zeni": "{amount, number} Zeni"
+      },
       "difficulty": {
         "EASY": "Easy",
         "MEDIUM": "Medium",
@@ -7731,7 +7737,7 @@
         "FEE": "Sales tax",
         "DISSOLVE": "Duplicate recycling",
         "BATTLE_WIN": "Battle victory",
-        "DAILY": "Daily bonus",
+        "DAILY": "Daily reward",
         "MISSION": "Mission reward",
         "REFERRAL": "Referral reward",
         "ADMIN": "Adjustment by the team",

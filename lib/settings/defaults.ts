@@ -442,6 +442,8 @@ export const SETTING_SCHEMAS = {
   "notifications.pushEnabled": z.boolean(),
   // Économie (étape 7) : interrupteurs, parrainage et paiement par carte (inerte sans fournisseur)
   "missions.enabled": z.boolean(),
+  // Récompense quotidienne (page Missions) : Zeni versés une fois par jour de jeu ; 0 = coupée
+  "daily.zeni": z.number().int().min(0).max(100_000),
   "shop.enabled": z.boolean(),
   "shop.premiumEnabled": z.boolean(),
   "referral.enabled": z.boolean(),
@@ -941,6 +943,7 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "presence.onlineSeconds": 300, // plus de deux battements : un battement manqué ne fait pas clignoter la pastille
   "notifications.pushEnabled": true,
   "missions.enabled": true,
+  "daily.zeni": 100,
   "shop.enabled": true,
   "shop.premiumEnabled": false, // jamais visible tant qu'aucun fournisseur de paiement n'est branché
   "referral.enabled": true,

@@ -70,6 +70,7 @@ export function EconomySettingsForm({ initial, lots }: { initial: EconomySetting
         <Toggle label={t("keys.shopEnabled")} checked={draft["shop.enabled"]} onChange={(v) => update("shop.enabled", v)} />
         <Toggle label={t("keys.premiumEnabled")} checked={draft["shop.premiumEnabled"]} onChange={(v) => update("shop.premiumEnabled", v)} />
         <p className="text-xs text-text-muted">{t("premiumHint")}</p>
+        <NumberField label={t("keys.dailyZeni")} min={0} max={100_000} value={draft["daily.zeni"]} onChange={(v) => update("daily.zeni", v)} />
       </fieldset>
 
       <fieldset className="grid gap-4 lacquer rounded-card p-4 sm:grid-cols-2">
