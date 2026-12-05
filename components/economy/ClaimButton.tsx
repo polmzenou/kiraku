@@ -100,9 +100,9 @@ export function ClaimMissionButton({ missionId, claimed }: { missionId: string; 
 }
 
 /** Récompense quotidienne : une fois prise, « Réclamée » jusqu'à minuit (heure du jeu). */
-export function ClaimDailyButton({ claimed }: { claimed: boolean }) {
+export function ClaimDailyButton({ claimed, label }: { claimed: boolean; label?: string }) {
   const t = useTranslations("economy.missions");
-  return <ClaimButton claim={() => claimDailyAction()} claimed={claimed} claimedLabel={t("claimed")} />;
+  return <ClaimButton claim={() => claimDailyAction()} claimed={claimed} claimedLabel={t("claimed")} label={label} />;
 }
 
 /** « Tout réclamer (3) » : reste monté après le versement pour garder le message et la révélation. */

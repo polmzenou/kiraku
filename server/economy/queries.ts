@@ -94,9 +94,15 @@ export async function ledgerTotals(userId: string, now = new Date()) {
 // RarityDefinition en un mois, presque 2 millions de comptes d'ouvertures par joueur).
 // La récompense quotidienne pas encore prise allume aussi la pastille : elle se réclame sur la même page.
 const missionDots = missionDotCache(async (userId) => {
-  const [timeZone, missionsOn, dailyZeni] = await Promise.all([getSetting("game.timeZone"), getSetting("missions.enabled"), getSetting("daily.zeni")]);
+  const [timeZone, missionsOn, dailyOn, tiers, bonus] = await Promise.all([
+    getSetting("game.timeZone"),
+    getSetting("missions.enabled"),
+    getSetting("daily.enabled"),
+    getSetting("daily.tiers"),
+    getSetting("daily.bonus"),
+  ]);
   const now = new Date();
-  if (dailyZeni > 0 && !(await dailyStatusWith(prisma, userId, now, timeZone)).claimed) return true;
+  if (dailyOn && !(await dailyStatusWith(prisma, userId, now, timeZone, { cycle: tiers.length, bonus })).claimedToday) return true;
   return missionsOn && (await playerMissionsWith(prisma, userId, now, timeZone)).some((m) => m.state === "CLAIMABLE");
 });
 

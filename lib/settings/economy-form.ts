@@ -5,7 +5,9 @@ import { settingsSchemaFor, type SettingsOf } from "./form";
 
 export const ECONOMY_SETTING_KEYS = [
   "missions.enabled",
-  "daily.zeni",
+  "daily.enabled",
+  "daily.tiers",
+  "daily.bonus",
   "shop.enabled",
   "shop.premiumEnabled",
   "referral.enabled",

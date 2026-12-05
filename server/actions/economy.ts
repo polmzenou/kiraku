@@ -172,18 +172,18 @@ export async function claimAllMissionsAction(): Promise<ClaimResult> {
 
 // --- Récompense quotidienne ---
 
-/** Récompense du jour : le montant vient des réglages, le jour de l'heure du jeu, rien du client. */
+/** Récompense du jour : palier lu dans les réglages, série relue dans le journal, jour de l'heure du jeu ; rien du client. */
 export async function claimDailyAction(): Promise<ClaimResult> {
   const g = await session("daily", { limit: 10, windowSeconds: MINUTE });
   if ("error" in g) return { ok: false, error: g.error };
-  const zeni = await getSetting("daily.zeni");
-  if (zeni <= 0) return { ok: false, error: "DISABLED" };
+  const [enabled, tiers, bonus, timeZone] = await Promise.all([getSetting("daily.enabled"), getSetting("daily.tiers"), getSetting("daily.bonus"), getSetting("game.timeZone")]);
+  if (!enabled) return { ok: false, error: "DISABLED" };
   try {
     // Propriété : la récompense va toujours au joueur de la session
-    const done = await claimDailyWith(prisma, { userId: g.user.id, now: new Date(), timeZone: await getSetting("game.timeZone"), zeni });
+    const done = await claimDailyWith(prisma, { userId: g.user.id, now: new Date(), timeZone, tiers, bonus });
     forgetClaimableMission(g.user.id);
     refresh();
-    return { ok: true, reward: { zeni: done.zeni, boosters: 0, cards: [] } };
+    return { ok: true, reward: { zeni: done.zeni, boosters: done.boosters, cards: [] } };
   } catch (e) {
     if (e instanceof DailyError) {
       if (e.code === "ALREADY_CLAIMED") {

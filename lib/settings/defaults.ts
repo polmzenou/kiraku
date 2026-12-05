@@ -8,6 +8,7 @@ import { blockedWordsSchema, freeFormatsSettingSchema, ORNAMENTS_DEFAULT, orname
 import { ORNAMENT_TEXT_MAX } from "@/lib/showcase/free/text";
 import { rotationPinSchema } from "@/lib/boosters/rotation";
 import { slugSchema } from "@/lib/boosters/types";
+import { dailyBonusSchema, dailyTiersSchema } from "@/lib/economy/daily";
 import { KEYWORDS, LEGACY_KEYWORDS, TECHNIQUES, ULTIMATES } from "@/lib/battle/types";
 import { JOIN_MODAL_DEFAULT, joinModalSchema } from "@/lib/discord/join-modal";
 import { DETECTION_SCORING_DEFAULT, detectionScoringSchema } from "@/lib/anticheat/scoring";
@@ -442,8 +443,11 @@ export const SETTING_SCHEMAS = {
   "notifications.pushEnabled": z.boolean(),
   // Économie (étape 7) : interrupteurs, parrainage et paiement par carte (inerte sans fournisseur)
   "missions.enabled": z.boolean(),
-  // Récompense quotidienne (page Missions) : Zeni versés une fois par jour de jeu ; 0 = coupée
-  "daily.zeni": z.number().int().min(0).max(100_000),
+  // Récompense quotidienne (page Missions) : un palier par jour d'affilée ; après le dernier, une série de plus et retour
+  // au jour 1 avec un bonus de Zeni par série
+  "daily.enabled": z.boolean(),
+  "daily.tiers": dailyTiersSchema,
+  "daily.bonus": dailyBonusSchema,
   "shop.enabled": z.boolean(),
   "shop.premiumEnabled": z.boolean(),
   "referral.enabled": z.boolean(),
@@ -943,7 +947,19 @@ export const SETTING_DEFAULTS: { [K in SettingKey]: SettingValue<K> } = {
   "presence.onlineSeconds": 300, // plus de deux battements : un battement manqué ne fait pas clignoter la pastille
   "notifications.pushEnabled": true,
   "missions.enabled": true,
-  "daily.zeni": 100,
+  "daily.enabled": true,
+  // Sept jours : Tout anime (standard), puis Rare, Épique et Légendaire vers la fin du cycle
+  "daily.tiers": [
+    { zeni: 100, boosters: [] },
+    { zeni: 500, boosters: [{ slug: "standard", count: 1 }] },
+    { zeni: 1_000, boosters: [{ slug: "standard", count: 5 }] },
+    { zeni: 1_250, boosters: [{ slug: "standard", count: 10 }] },
+    { zeni: 1_500, boosters: [{ slug: "standard", count: 10 }, { slug: "rare", count: 2 }] },
+    { zeni: 2_000, boosters: [{ slug: "rare", count: 5 }, { slug: "epique", count: 2 }] },
+    { zeni: 2_300, boosters: [{ slug: "epique", count: 5 }, { slug: "legendaire", count: 2 }] },
+  ],
+  // Série 1 : +10 % de Zeni, série 2 : +15 %, puis +5 % par série ; sans plafond
+  "daily.bonus": { first: 10, step: 5, max: 0 },
   "shop.enabled": true,
   "shop.premiumEnabled": false, // jamais visible tant qu'aucun fournisseur de paiement n'est branché
   "referral.enabled": true,
