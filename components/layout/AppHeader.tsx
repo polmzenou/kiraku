@@ -25,8 +25,8 @@ import { MobileMenu } from "./MobileMenu";
 import { NavLinks } from "./NavLinks";
 import { NavRail } from "./NavRail";
 import { hasExpeditionToReveal } from "@/server/expedition/status";
+import { HeaderBalance } from "./HeaderBalance";
 import { StockEnso } from "./StockEnso";
-import { ZeniCoin } from "./ZeniCoin";
 
 /**
  * En-tête fixe : logo, navigation desktop (menus groupés en haut, ou barre latérale au choix du joueur),
@@ -123,10 +123,8 @@ export async function AppHeader({ theme }: { theme: Theme }) {
                   aria-label={t("header.balance", { amount: user.coins })}
                   title={t("header.balance", { amount: user.coins })}
                 >
-                  <ZeniCoin size={16} />
-                  <span aria-hidden="true" className="whitespace-nowrap tabular-nums">
-                    {t("common.number", { value: user.coins })}
-                  </span>
+                  {/* Le chiffre attend les pièces d'une réclamation ; le libellé du lien garde le vrai solde */}
+                  <HeaderBalance coins={user.coins} />
                 </Link>
               </div>
             )}
