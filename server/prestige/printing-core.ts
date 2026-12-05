@@ -1,6 +1,8 @@
 // Numéro d'une édition gravée, dans la transaction d'ouverture (client injecté : serveur ou tests). Le compteur
 // (cardId, tirage) est créé au premier besoin avec la taille du moment, puis verrouillé ; le numéro est tiré au
 // hasard parmi ceux qui restent. Deux ouvertures qui gravent la même carte passent l'une après l'autre sur ce verrou.
+// Un numéro qui n'est plus porté (gravée recyclée, retirée ou regravée par l'équipe) revient au tirage : releaseSerials.
+// Une gravée consacrée garde le sien.
 import type { Rng } from "@/lib/rng";
 import { pickFreeSerial, type Edition } from "@/lib/prestige/printing";
 import type { Tx } from "../social/lock";
@@ -37,8 +39,8 @@ export async function takeSerial(tx: Tx, input: { cardId: string; printing: numb
 }
 
 /**
- * Prend le numéro `serial` choisi (gravure faite depuis l'admin). Null s'il est hors du tirage ou déjà sorti : un
- * numéro sorti, même recyclé ou consacré depuis, ne ressort jamais.
+ * Prend le numéro `serial` choisi (gravure faite depuis l'admin). Null s'il est hors du tirage ou encore sorti (porté
+ * par un exemplaire ou consacré).
  */
 export async function takeChosenSerial(tx: Tx, input: { cardId: string; printing: number; size: number; serial: number }): Promise<Edition | null> {
   const { cardId, printing, serial } = input;
@@ -46,4 +48,31 @@ export async function takeChosenSerial(tx: Tx, input: { cardId: string; printing
   if (!Number.isInteger(serial) || serial < 1 || serial > counter.size || counter.taken.includes(serial)) return null;
   await issue(tx, cardId, printing, serial);
   return { printing, serial, size: counter.size };
+}
+
+export type HeldEdition = { cardId: string; printing: number | null; serial: number | null };
+
+/**
+ * Rend au tirage les numéros des exemplaires gravés qui viennent de quitter le jeu (recyclés, retirés) ou de perdre
+ * leur gravure : ils pourront ressortir d'un booster. À appeler dans la même transaction, après la suppression ou la
+ * mise à jour de l'exemplaire : le déclencheur cardprinting_forward_only refuse de rendre un numéro encore porté par
+ * un exemplaire ou consacré au sanctuaire. Les compteurs sont pris par (carte, tirage) croissants, comme à l'ouverture.
+ */
+export async function releaseSerials(tx: Tx, editions: readonly HeldEdition[]): Promise<void> {
+  const byCounter = new Map<string, { cardId: string; printing: number; serials: number[] }>();
+  for (const e of editions) {
+    if (e.printing === null || e.serial === null) continue;
+    const key = `${e.cardId}:${e.printing}`;
+    const counter = byCounter.get(key) ?? { cardId: e.cardId, printing: e.printing, serials: [] };
+    counter.serials.push(e.serial);
+    byCounter.set(key, counter);
+  }
+  const counters = [...byCounter.values()].sort((a, b) => (a.cardId < b.cardId ? -1 : a.cardId > b.cardId ? 1 : a.printing - b.printing));
+  for (const { cardId, printing, serials } of counters) {
+    await tx.$executeRaw`
+      UPDATE "CardPrinting" SET
+        "taken" = ARRAY(SELECT t.n FROM unnest("taken") WITH ORDINALITY AS t(n, i) WHERE t.n <> ALL (${serials}::int[]) ORDER BY t.i)::int[],
+        "issued" = (SELECT count(*) FROM unnest("taken") AS n WHERE n <> ALL (${serials}::int[]))::int
+      WHERE "cardId" = ${cardId} AND "printing" = ${printing} AND "taken" && ${serials}::int[]`;
+  }
 }

@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { SHOWCASE_THEMES, type ShowcaseThemeId, type ThemeChoice } from "@/lib/showcase/theme-registry";
-import { conditionText } from "./condition-text";
+import { useRarities } from "@/lib/catalog/use-rarities";
+import { conditionRarities, conditionText } from "./condition-text";
 
 /** Aperçu d'un thème : la vignette de son fond vidéo (rien pour Sans décor). */
 export function ThemeThumb({ theme }: { theme: ShowcaseThemeId }) {
@@ -47,9 +48,13 @@ export function ThemePicker({
 }) {
   const t = useTranslations("showcase");
   const tRarity = useTranslations("rarity");
+  // Anti-spoil : un thème verrouillé derrière une rareté sans carte sortie (absente du registre des pages joueur)
+  // n'est pas proposé, sauf s'il est déjà posé sur la vitrine
+  const known = new Set(useRarities());
+  const shown = choices.filter((c) => c.id === current || c.state !== "locked" || conditionRarities(c.condition).every((r) => known.has(r)));
   return (
     <div role="radiogroup" aria-label={t("themeTitle")} className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-      {choices.map((choice) => {
+      {shown.map((choice) => {
         const { id } = choice;
         const owned = id === current;
         const soon = choice.state === "soon";

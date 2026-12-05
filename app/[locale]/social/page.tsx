@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { keepRevealed } from "@/server/catalog/queries";
 import { getTranslations } from "next-intl/server";
 import { DiscordPromo } from "@/components/discord/DiscordPromo";
 import { GuestBootstrap } from "@/components/GuestBootstrap";
@@ -129,7 +130,7 @@ async function SearchResults({ viewerId, q }: { viewerId: string; q: string }) {
     getSetting("trades.enabled"),
     getSetting("trades.nonFriends"),
     getSetting("trades.maxOffered"),
-    getSetting("trades.allowedRarities"),
+    getSetting("trades.allowedRarities").then(keepRevealed),
   ]);
   // Par joueur puis par appareil (une IPv6 par son /64) : on ne balaie pas les pseudos en changeant de compte
   const allowed =

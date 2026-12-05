@@ -615,13 +615,13 @@
     },
     "engraved": {
       "title": "Engraved registry",
-      "intro": "Engraved editions are numbered copies only prestige players can pull. A number that has come out never comes back, even once recycled.",
+      "intro": "Engraved editions are numbered copies only prestige players can pull. A recycled engraved copy's number goes back into its printing and can come out of a booster again; a copy consecrated to a sanctuary keeps its own.",
       "printing": "Printing {printing}",
       "counts": "{issued} of {size} pulled · {alive, plural, =0 {none in circulation} other {# in circulation}}",
       "boardLabel": "Number board of printing {printing}",
       "state": {
         "alive": "No. {serial}: in circulation",
-        "gone": "No. {serial}: pulled, then recycled",
+        "gone": "No. {serial}: pulled, no longer in play",
         "free": "No. {serial}: not pulled yet",
         "mine": "No. {serial}: yours",
         "shrine": "No. {serial}: consecrated to a sanctuary"
@@ -632,7 +632,7 @@
         "alive": "pulled",
         "mine": "yours",
         "shrine": "in a sanctuary",
-        "gone": "recycled",
+        "gone": "no longer in play",
         "free": "not pulled yet"
       },
       "inCollection": "in a collection",
@@ -1470,12 +1470,12 @@
       "randomSerial": "Random free number",
       "serialField": "Number",
       "printingInfo": "Printing {printing}: {issued, number} / {size, number} numbers issued",
-      "printingTaken": "already issued (never reissued): {list}",
+      "printingTaken": "already issued: {list}",
       "printingNew": "Printing {printing} was never opened for this card: it will hold {size, number} numbers (size set for its rarity).",
       "printingUnknown": "Open the card from the player's collection to see which numbers of its printings were already issued.",
       "serialTaken": "This number was already issued in this printing.",
       "randomOnlyHint": "Several copies: each gets a random free number. To choose the number, grant a single copy.",
-      "engravingBurnHint": "Changing or removing the engraving does not free the old number: it stays issued and will never come out again.",
+      "engravingBurnHint": "Changing or removing the engraving frees the old number: it goes back into its printing and can come out of a booster again.",
       "removeCardHint": "Free copies go first, then showcased ones, special pieces, and finally committed ones (auction cancelled and bid refunded, expedition, casino, battle). The player is notified. The discovery is kept.",
       "discoveryCount": "Number of discovered cards",
       "discoveryRange": "Minimum: {min, number} cards still owned. Maximum: {max, number} cards in the current catalog.",
@@ -1533,7 +1533,8 @@
         "USER_NETWORK_BAN": "Network ban",
         "USER_NETWORK_UNBAN": "Network ban lifted",
         "USER_NETWORK_KEEP": "Automatic ban made permanent",
-        "USER_NETWORK_AUTO": "Ban following the device"
+        "USER_NETWORK_AUTO": "Ban following the device",
+        "REFERRAL_SPONSOR_ASSIGN": "Sponsor assigned"
       },
       "errors": {
       "COPY_CHANGED": "This copy changed in the meantime. Reload the page and try again.",
@@ -1550,7 +1551,7 @@
         "LIMIT": "This value exceeds the allowed limit.",
         "CARDS_LOCKED": "The player does not own that many copies of this card.",
         "DISCOVERY_MIN": "Discoveries for cards still owned cannot be removed.",
-        "SERIAL_UNAVAILABLE": "Number unavailable: already issued (a number never comes out twice), outside the printing, or printing full.",
+        "SERIAL_UNAVAILABLE": "Number unavailable: already carried by a copy or consecrated, outside the printing, or printing full.",
         "unexpected": "Unexpected error. Refresh the page to check its state before retrying."
       },
       "anonymized": "Anonymized",
@@ -2079,7 +2080,7 @@
         "NOT_GUARANTEED": "This booster is not a guaranteed booster.",
         "EMPTY_RARITY": "No card of this rarity in the pool: nothing to guarantee.",
         "HERITAGE_CAP": "Level above the configured maximum (prestige.heritageMax).",
-        "SERIAL_UNAVAILABLE": "No card of this rarity can carry this number in this printing anymore (already issued, or beyond the printing size).",
+        "SERIAL_UNAVAILABLE": "No card of this rarity can carry this number in this printing anymore (already carried by a copy or consecrated, or beyond the printing size).",
         "unexpected": "Couldn't send for now."
       }
     },
@@ -2989,6 +2990,36 @@
           "TAKEN": "This code is already taken by another player.",
           "NOT_FOUND": "No registered player with this username.",
           "GUEST": "A guest has no custom code."
+        }
+      },
+      "assign": {
+        "title": "Assign a sponsor",
+        "intro": "For a player who could not enter a code (account registered more than {days, plural, one {# day} other {# days}} ago, forgotten link) or whose sponsor needs fixing. The entry window and the monthly cap do not apply; yourself, a guest, a banned sponsor and a cycle are still refused.",
+        "referee": "Referee (username)",
+        "sponsor": "New sponsor (username or code)",
+        "reason": "Reason (team log)",
+        "current": "Current sponsor: {name}. They will be replaced: the referral keeps its steps, and what was already paid to them stays theirs.",
+        "none": "No sponsor yet: a referral starts at step 1, counted from now.",
+        "unknown": "No registered player with this username.",
+        "submit": "Assign",
+        "created": "Referral created.",
+        "moved": "Sponsor replaced.",
+        "open": "Open the record",
+        "errors": {
+          "FORBIDDEN": "Team only.",
+          "INVALID": "Fill in the referee, the sponsor and the reason.",
+          "RATE_LIMITED": "Too many assignments in a row: wait a minute.",
+          "UNAVAILABLE": "Not possible right now: try again.",
+          "REFEREE_NOT_FOUND": "No registered player with this referee username.",
+          "SPONSOR_NOT_FOUND": "No registered player with this sponsor username or code.",
+          "DISABLED": "Referral v2 is off: turn it on in the settings.",
+          "NOT_FOUND": "Player not found.",
+          "SELF": "A player cannot be their own sponsor.",
+          "GUEST": "Both the referee and the sponsor must be registered.",
+          "SPONSOR_UNAVAILABLE": "This sponsor is banned or their account is being deleted.",
+          "CYCLE": "Not possible: the referee is already in this sponsor's line.",
+          "SAME_SPONSOR": "This is already their sponsor.",
+          "REVOKED": "This referral was revoked: handle it from its record."
         }
       },
       "ennichi": {
@@ -4114,9 +4145,22 @@
       "intensity": "Intensity",
       "speed": "Speed",
       "reactive": "React to pointer and tilt",
-      "focalX": "Horizontal framing",
-      "focalY": "Vertical framing",
+      "focalX": "Horizontal focal point",
+      "focalY": "Vertical focal point",
       "zoom": "Zoom",
+      "rotate": "Rotation",
+      "panX": "Horizontal offset",
+      "panY": "Vertical offset",
+      "mirror": "Mirror",
+      "rotateLeft": "Quarter turn left",
+      "rotateRight": "Quarter turn right",
+      "recenter": "Recenter",
+      "fineTuning": "Fine tuning",
+      "framingHint": "The uploaded image stays untouched: framing is applied on display and can be changed at any time. To frame by hand, use the preview.",
+      "framingStart": "Frame by hand",
+      "framingDone": "Done framing",
+      "framingGestures": "Drag to move, scroll or pinch to zoom, two fingers to rotate. Keyboard: arrows (Shift: further), + and − to zoom, [ and ] to rotate.",
+      "framingSurface": "Image framing: drag to move, scroll to zoom",
       "tilt": "Maximum tilt",
       "reveal": "Reveal animation",
       "flip": "Flip",
@@ -5041,8 +5085,8 @@
       "enemies": {
         "section": "Enemies",
         "universes": "Enemy universes",
-        "minRarity": "Min rarity",
-        "maxRarity": "Max rarity",
+        "minRarity": "Min rarity (enemies and player team)",
+        "maxRarity": "Max rarity (enemies and player team)",
         "mistake": "Bot mistakes (%)",
         "mistakeHint": "Empty: battle setting. Elites make half as many, bosses a quarter.",
         "nodeSection": "Step enemies",
@@ -5155,6 +5199,7 @@
         "KEY_TAKEN": "This key is already taken.",
         "UNKNOWN_REF": "A reference no longer exists (rarity, universe, booster, bundle, character or card).",
         "BAD_IMAGE": "Image refused: only images uploaded here are accepted.",
+        "EMPTY_RARITY_RANGE": "Empty rarity range: the max rarity (of the world or a step) must be at least the world's min rarity. It limits both the enemies and the player's team.",
         "EMPTY": "The map has no steps.",
         "DUPLICATE_KEY": "Two steps share the same key.",
         "UNKNOWN_NODE": "A trail links a step that no longer exists.",
@@ -5960,7 +6005,7 @@
       "heritage": "Level {level}",
       "specialBusy": "In play elsewhere (sale, battle, expedition or casino)",
       "recycleCopy": "Recycle this copy",
-      "recycleCopyEngraved": "This engraved copy disappears for good: its number will never come back.",
+      "recycleCopyEngraved": "This engraved copy disappears: its number goes back into the printing and can come out of a booster again, for any player.",
       "recycleCopyHeir": "This Prestige card disappears for good, along with its level.",
       "recycleTitle": "Recycle duplicates",
       "unitValue": "{zeni, number} Zeni per duplicate.",
@@ -7886,6 +7931,8 @@
     "team": {
       "title": "Your team",
       "hint": "Pick 3 different cards. They stay locked for the whole battle.",
+      "rarityRange": "Rarities allowed in this fight: {rarities}",
+      "notEnoughInRange": "You don't have 3 cards in the rarities allowed in this fight.",
       "slot": "Slot {n}",
       "search": "Search a card",
       "none": "No card available: open some boosters!",
@@ -8013,6 +8060,7 @@
       "BAD_TEAM": "Pick 3 different cards.",
       "NO_BOT_CARDS": "No bot available right now.",
       "STORY_LOCKED": "This story step isn't open.",
+      "STORY_RARITY": "A card in your team is outside the rarities allowed in this fight.",
       "TOO_EARLY": "Just a moment…",
       "NOT_PARTICIPANT": "This battle isn't yours.",
       "NO_SLOT": "This card has no passive slot.",
@@ -8035,6 +8083,7 @@
       "noZeni": "No Zeni for this battle.",
       "requeue": "Play again",
       "storyWin": "Step cleared: head back to the map for what comes next.",
+      "storyWorldCleared": "World complete! Completion reward:",
       "storyRetry": "Try again whenever you like: the step stays open.",
       "storyBack": "Back to the map",
       "again": "New battle",
@@ -8228,6 +8277,7 @@
       "rename": "Rename {name}",
       "delete": "Delete {name}",
       "unavailable": "Unavailable",
+      "outOfRange": "rarity not allowed",
       "unavailableHint": "A card in this deck is no longer in your collection: sold, on sale or in a battle. Replace it to play this deck again.",
       "newTitle": "New deck",
       "editTitle": "Edit deck",
@@ -9316,7 +9366,8 @@
     "map": {
       "completed": "World complete: the next chapter is open.",
       "progress": "{done, number} / {total, number} steps cleared",
-      "nodeLabel": "{title}: {kind}, {state}"
+      "nodeLabel": "{title}: {kind}, {state}",
+      "worldReward": "World completion reward"
     },
     "kinds": {
       "COMBAT": "Fight",
@@ -9342,7 +9393,6 @@
     "sheet": {
       "locked": "Clear a step that leads here first.",
       "closed": "You took the other path: this branch is closed.",
-      "reward": "Reward",
       "cleared": "Step cleared!",
       "worldCleared": "World complete! Completion reward:",
       "continue": "Continue",
@@ -9356,13 +9406,19 @@
       "chestOpened": "Chest already opened.",
       "enemiesFrom": "Enemies from",
       "anyUniverse": "Any universe",
-      "maxRarity": "Max rarity",
-      "noLimit": "No limit",
+      "allowedRarities": "Allowed rarities (your team and the enemies)",
+      "rarityAny": "All",
+      "rarityUpTo": "Up to {max}",
+      "rarityFrom": "{min} and up",
+      "rarityRange": "{min} to {max}",
       "fixedBoss": "The boss has a fixed team.",
       "replayNoReward": "Already won: you can replay it, with no reward.",
       "chooseTeam": "Choose my team",
       "guestFight": "Create an account to fight.",
       "fight": "Fight"
+    },
+    "scene": {
+      "close": "Close the dialogue"
     },
     "errors": {
       "NO_SESSION": "Sign in to move forward in the story.",

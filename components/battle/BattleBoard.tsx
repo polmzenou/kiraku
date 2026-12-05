@@ -318,6 +318,7 @@ export function BattleBoard({ view }: { view: BattleView & { setup: BattleSetup;
           onDismiss={() => setResultHidden(true)}
           requeueId={view.mode === "FRIEND" || view.mode === "STORY" ? undefined : view.id}
           storySlug={view.story?.slug}
+          storyReward={view.story}
           ranked={
             final.ranked?.sides[mySide] && view.ladder ? (
               <RankedResult

@@ -1,4 +1,4 @@
-import { EVENT_OF, VARIANT_RARITIES, type EventKind, type Rarity } from "@/lib/catalog/rarity";
+import { BASE_RARITIES, EVENT_OF, VARIANT_RARITIES, type EventKind, type Rarity } from "@/lib/catalog/rarity";
 import { eventRaritiesOf } from "./events";
 import { boostersUntilGolden, boostersUntilPity, rarityIndex, type CardPool, type DrawRules, type DuplicateGuard } from "./draw";
 import { atLeastOdds, featuredBoosterChance, rarityBoosterChance, type PoolCounts, type RarityOdds } from "./odds";
@@ -52,12 +52,18 @@ export function boosterPanelData(input: {
   const slotFloors = [...rules.slotFloors];
   const best = slotFloors.reduce((a, b) => (rarityIndex(b, RARITIES) > rarityIndex(a, RARITIES) ? b : a), slotFloors[0] ?? "COMMON");
   const featuredTotal = input.featuredCounts ? RARITIES.reduce((s, r) => s + input.featuredCounts![r], 0) : 0;
+  // Anti-spoil : la fiche ne nomme ni ne chiffre une rareté absente du pool (rareté préparée sans carte publiée)
+  const inPool = RARITIES.filter((r) => (counts[r] ?? 0) > 0);
+  const shown = new Set<string>([...BASE_RARITIES, ...inPool]);
+  const allOdds = atLeastOdds(rules.rates, slotFloors, counts);
+  const odds = Object.fromEntries(Object.entries(allOdds).filter(([r]) => shown.has(r))) as RarityOdds;
+  const guard = rules.duplicateGuard ? { ...rules.duplicateGuard, rarities: rules.duplicateGuard.rarities.filter((r) => inPool.includes(r)) } : null;
   return {
     slotFloors,
     packs: type.shape === "JUBAKO" ? boxPacks(slotFloors.length, input.rules.slotFloors.length) : null,
     best,
-    odds: atLeastOdds(rules.rates, slotFloors, counts),
-    inPool: RARITIES.filter((r) => (counts[r] ?? 0) > 0),
+    odds,
+    inPool,
     poolSize: RARITIES.reduce((s, r) => s + counts[r], 0),
     pityLeft: type.countsForPity ? boostersUntilPity(user.pityCount, rules.pityThreshold) : null,
     pityKept: type.countsForPity && !type.resetsPity,
@@ -76,7 +82,7 @@ export function boosterPanelData(input: {
             event: eventOfType(type),
           }
         : null,
-    duplicateGuard: rules.duplicateGuard ?? null,
+    duplicateGuard: guard && guard.rarities.length > 0 ? guard : null,
     price: priceFor(type, user.stock, 1),
     availability: input.availability,
   };

@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { countByRarity, type Rarity } from "@/lib/catalog/rarity";
-import { publishedFromCounts } from "@/lib/catalog/visible-rarities";
+import { publishedFromCounts, revealedRarities } from "@/lib/catalog/visible-rarities";
 import { seriesTitle } from "@/lib/catalog/display";
 import type { WikiCatalogParams, WikiFilterOptions } from "@/lib/catalog/wiki-params";
 import type { CatalogSearchIndex } from "@/lib/catalog/wiki-state";
@@ -131,6 +131,32 @@ export async function getCatalogStats() {
 export async function getPublishedRarities(): Promise<string[]> {
   const [{ byRarity }, order] = await Promise.all([getCatalogStats(), getRarities()]);
   return publishedFromCounts(order, byRarity);
+}
+
+// Raretés qui ont au moins une carte sortie (publiée ou archivée) : `_version` ne sert qu'à la clé de cache
+const loadReleasedRarities = unstable_cache(
+  async (_version: number): Promise<string[]> => {
+    void _version;
+    const groups = await prisma.card.groupBy({ by: ["rarity"], where: { status: { not: "DRAFT" } }, _count: { _all: true } });
+    return groups.filter((g) => g._count._all > 0).map((g) => g.rarity);
+  },
+  ["catalog-released-rarities"],
+  cacheOptions,
+);
+
+/**
+ * Anti-spoil : raretés visibles côté joueur, dans l'ordre du registre (lib/catalog/visible-rarities.ts). Invalidé par
+ * chaque écriture du catalogue, comme les statistiques : publier la première carte d'une rareté la révèle.
+ */
+export async function getRevealedRarities(): Promise<string[]> {
+  const [released, order] = await Promise.all([loadReleasedRarities(await getCatalogVersion()), getRarities()]);
+  return revealedRarities(order, released);
+}
+
+/** Liste de raretés d'un réglage (dons, échanges, ultimes…) réduite aux raretés révélées, pour l'affichage joueur. */
+export async function keepRevealed<T extends string>(keys: readonly T[]): Promise<T[]> {
+  const revealed = await getRevealedRarities().catch(() => null);
+  return revealed ? keys.filter((k) => revealed.includes(k)) : [...keys];
 }
 
 /** Fiche d'un personnage, y compris s'il est sorti du catalogue (des joueurs peuvent le posséder). */

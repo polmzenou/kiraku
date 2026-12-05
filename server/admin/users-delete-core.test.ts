@@ -37,7 +37,9 @@ function setup({
     },
     auction: { update: vi.fn(), updateMany: vi.fn() },
     battle: { findMany: vi.fn().mockResolvedValue(battles) },
-    userCard: { updateMany: vi.fn() },
+    // Aucune gravée : rien à rendre au tirage
+    userCard: { updateMany: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
+    consecratedCard: { findMany: vi.fn().mockResolvedValue([]) },
     coinTransaction: { createMany: vi.fn() },
     notification: { create: vi.fn().mockResolvedValue({ id: "n1" }) },
     adminLog: { create: vi.fn() },

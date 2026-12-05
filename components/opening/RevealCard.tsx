@@ -12,6 +12,7 @@ import { ArGhosts, chargeFor, GoldCracks, GoldShatter, RarityCardFx, RarityFx } 
 import { CardAura } from "./CardAura";
 import { RevealScene, XR_ECHOES, type SceneBox } from "./RevealScene";
 import { resolveAppearance } from "@/lib/catalog/appearance";
+import { artStyle } from "@/lib/catalog/framing";
 import { useRarityDefinitions } from "@/lib/catalog/use-rarities";
 import { fxTier, isTopTier } from "@/lib/catalog/tiers";
 import { BASE_RARITIES, RARITY_SEAL } from "@/lib/catalog/rarity";
@@ -220,7 +221,7 @@ export function FlipCard({ card, phase, size, reduced, compactFx: compactProp = 
       {/* Échos colorés de la carte qui fonce dans le tunnel de la XR */}
       {sceneOn && sceneKey === "XR" && !compactFx && XR_ECHOES.map((tint, i) => (
         <span key={tint} aria-hidden="true" className="rv-xr-echo" style={{ "--tint": tint, "--d": `${1450 + (i + 1) * 75}ms` } as CSSProperties}>
-          <GhostArt card={card} />
+          <GhostArt card={card} style={artStyle(visual)} />
         </span>
       ))}
       <div className={`relative ${sceneOn ? `rv-card-${sceneKey}` : charging && rank >= 3 ? "fx-tremble" : ""}`} data-front={front || undefined}>
@@ -265,7 +266,7 @@ export function FlipCard({ card, phase, size, reduced, compactFx: compactProp = 
         {charging && card.rarity === "GOLD" && <GoldCracks duration={chargeFor(card.rarity, definitions)} />}
         {front && variant === "GOLD" && <GoldShatter><FudaBack flat premium={premium} /></GoldShatter>}
         {/* Fantômes AR : l'image seule (déjà chargée), pas trois cartes complètes ; rien en effets allégés */}
-        {front && variant === "AR" && !compactFx && <ArGhosts><GhostArt card={card} /></ArGhosts>}
+        {front && variant === "AR" && !compactFx && <ArGhosts><GhostArt card={card} style={artStyle(visual)} /></ArGhosts>}
       </div>
       {barenLayer}
       {front && <CardStamps card={shown} delay={rank >= 3 ? 0.55 : 0.3} />}
@@ -275,11 +276,11 @@ export function FlipCard({ card, phase, size, reduced, compactFx: compactProp = 
 }
 
 /** Copie fantôme d'une AR : cadre et image de la carte, sans texte, effets ni inclinaison. */
-function GhostArt({ card }: { card: OpenedCardView }) {
+function GhostArt({ card, style }: { card: OpenedCardView; style: CSSProperties }) {
   return (
     <span className="absolute inset-0 overflow-hidden rounded-[14px] bg-[var(--fuda-frame,#f08ab0)]">
       <span className="absolute inset-1.5 overflow-hidden rounded-[9px]">
-        <Image src={card.imageUrl} alt="" fill sizes="(min-width: 768px) 320px, 80vw" draggable={false} className="object-cover object-top" {...spoilerImageAttrs(card.spoiler, card.spoilerKey)} />
+        <Image src={card.imageUrl} alt="" fill sizes="(min-width: 768px) 320px, 80vw" draggable={false} className="object-cover object-top" style={style} {...spoilerImageAttrs(card.spoiler, card.spoilerKey)} />
       </span>
     </span>
   );

@@ -29,14 +29,17 @@ export type StoryNodeView = {
   depth: number;
   title: string;
   state: NodeState;
-  reward: StoryRewardView;
   /** Contenu d'un dialogue ou d'une cinématique ; null tant que le point est verrouillé. */
   content: {
     lines: { speaker: StorySpeakerView | null; text: string; imageUrl: string | null }[];
     shots: { imageUrl: string | null; text: string }[];
   } | null;
-  /** Combat : d'où viennent les ennemis et jusqu'à quelle rareté. */
-  enemies: { universes: string[]; maxRarity: string | null; fixed: boolean } | null;
+  /**
+   * Combat : d'où viennent les ennemis et la fourchette de raretés, la même pour l'équipe du joueur. `allowed` liste
+   * les raretés révélées permises dans l'équipe (null = toutes) ; `minRarity` et `maxRarity` en sont les bornes
+   * affichées, null quand la fourchette ne coupe rien de ce côté.
+   */
+  enemies: { universes: string[]; minRarity: string | null; maxRarity: string | null; allowed: string[] | null; fixed: boolean } | null;
 };
 
 export type StoryEdgeView = { from: string; to: string; waypoints: [number, number][] };
@@ -49,6 +52,7 @@ export type StoryMapView = {
   lanternNodeId: string | null;
   completed: boolean;
   open: boolean;
+  /** Récompense de fin du monde : la seule annoncée d'avance (celle d'un point ne se découvre qu'une fois gagnée). */
   worldReward: StoryRewardView;
   /** Aperçu admin : monde coupé ou mode histoire éteint. */
   preview: boolean;

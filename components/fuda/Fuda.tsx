@@ -4,6 +4,7 @@ import { cardNumber } from "@/lib/catalog/display";
 import { BASE_RARITIES, RARITY_SEAL, type Rarity } from "@/lib/catalog/rarity";
 import { fxTier } from "@/lib/catalog/tiers";
 import { FudaTilt } from "./FudaTilt";
+import { artStyle as artStyleOf } from "@/lib/catalog/framing";
 import { SpectralArt } from "./SpectralArt";
 import { KinemaVideo } from "./KinemaVideo";
 import type { CSSProperties, ReactNode } from "react";
@@ -248,7 +249,7 @@ export function Fuda({
   const longest = native ? Math.max(...native.map((part) => part.length)) : 0;
   const gilded = !locked && !monochrome && visual.artTone === "gold";
   const fullArt = !locked && visual.fullArt === true;
-  const artStyle = { objectPosition: `${visual.focalX}% ${visual.focalY}%`, transform: `scale(${visual.zoom})`, transformOrigin: `${visual.focalX}% ${visual.focalY}%` };
+  const artStyle = artStyleOf(visual);
   const subtitle = (!locked && card.formName) || series || (inBattle ? rarity(card.rarity) : undefined);
   const flip = flipBank(card.name) ? " kn-flip" : "";
   // Anciennes données (copie d'un combat d'avant le mode spoiler) : champ absent = pas spoil
@@ -292,6 +293,10 @@ export function Fuda({
               focalX={visual.focalX}
               focalY={visual.focalY}
               zoom={visual.zoom}
+              mirror={visual.mirror}
+              rotate={visual.rotate}
+              panX={visual.panX}
+              panY={visual.panY}
               strength={visual.spectralStrength}
               grain={visual.spectralGrain}
               idle={visual.spectralIdle}

@@ -57,7 +57,8 @@ export default async function CollectionPage({ searchParams }: PageProps<"/[loca
     getCollectionValue(user.id),
   ]);
   const query = collectionQuery(params);
-  const counts = Object.fromEntries(RARITIES.map((r) => [r, summary.byRarity[r].unique])) as Record<Rarity, number>;
+  // Le résumé ne porte que les raretés révélées (anti-spoil) : une rareté sans carte sortie n'a ni ligne ni compteur
+  const counts = Object.fromEntries(RARITIES.flatMap((r) => (summary.byRarity[r] ? [[r, summary.byRarity[r].unique]] : []))) as Record<Rarity, number>;
 
   return (
     <PageShell>

@@ -42,11 +42,27 @@
   animation: story-fade 0.6s ease-out;
 }
 
+/* Scène de dialogue : le personnage à droite, derrière la bulle. Ses bords se fondent doucement (une image sur fond
+   opaque n'a pas d'arête nette) ; il entre en glissant à peine quand l'image change. */
+.story-figure {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(180deg, transparent, #000 14%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(180deg, transparent, #000 14%);
+  mask-composite: intersect;
+}
+@keyframes story-figure-in {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.story-figure-in {
+  animation: story-figure-in 0.45s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .story-halo, .story-flicker, .story-fade { animation: none; }
+  .story-halo, .story-flicker, .story-fade, .story-figure-in { animation: none; }
   .story-lantern { transition: none; }
 }
-:root[data-motion="reduced"] :is(.story-halo, .story-flicker, .story-fade) {
+:root[data-motion="reduced"] :is(.story-halo, .story-flicker, .story-fade, .story-figure-in) {
   animation: none;
 }
 :root[data-motion="reduced"] .story-lantern {

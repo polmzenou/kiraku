@@ -32,7 +32,7 @@ import {
   type Side,
 } from "@/lib/battle/types";
 import { rarityKeyOrder } from "@/lib/catalog/definitions";
-import { enemyRarities, type EnemyPlan } from "@/lib/story/enemies";
+import { enemyRarities, teamRarities, type EnemyPlan } from "@/lib/story/enemies";
 import { type Rarity } from "@/lib/catalog/rarity";
 import { keyedRng, mixSeed, seededRng, type Rng } from "@/lib/rng";
 import { bytesToHex } from "@/lib/sha256";
@@ -72,6 +72,8 @@ export type BattleErrorCode =
   | "NO_BOT_CARDS"
   // Mode histoire : point verrouillé, introuvable ou qui n'est pas un combat
   | "STORY_LOCKED"
+  // Mode histoire : une carte de l'équipe sort de la fourchette de raretés du combat
+  | "STORY_RARITY"
   // Atelier (server/battle/ability-shop-core.ts)
   | "NO_SLOT"
   | "ALREADY_OWNED"
@@ -768,12 +770,14 @@ export async function startBotBattleWith(db: PrismaClient, input: { userId: stri
 
 // --- Mode histoire ---
 
+const raritiesInOrder = async (tx: Tx) => rarityKeyOrder(await tx.rarityDefinition.findMany({ select: { key: true, sortOrder: true } }));
+
 /**
  * Ennemis d'un point de l'histoire : l'équipe fixe du boss si elle est complète et publiée, sinon une carte
  * par rareté voulue (lib/story/enemies.ts), prise dans les univers du monde. Rareté vide : on descend ; univers
  * sans aucune carte : on lâche le filtre plutôt que de refuser le combat.
  */
-export async function storyEnemyFighters(tx: Tx, player: readonly Rarity[], plan: EnemyPlan, ctx: Ctx): Promise<FighterSetup[]> {
+export async function storyEnemyFighters(tx: Tx, player: readonly Rarity[], plan: EnemyPlan, ctx: Ctx, order?: readonly Rarity[]): Promise<FighterSetup[]> {
   if (plan.fixedCardIds.length === TEAM_SIZE) {
     const rows = await tx.card.findMany({ where: { id: { in: plan.fixedCardIds }, status: "PUBLISHED" }, select: cardSelect });
     if (rows.length === TEAM_SIZE) {
@@ -781,7 +785,7 @@ export async function storyEnemyFighters(tx: Tx, player: readonly Rarity[], plan
       return plan.fixedCardIds.map((id) => fighterFrom(fighterCard(byId.get(id)!), ctx.rules));
     }
   }
-  const RARITIES = rarityKeyOrder(await tx.rarityDefinition.findMany({ select: { key: true, sortOrder: true } }));
+  const RARITIES = order ?? (await raritiesInOrder(tx));
   const picked: FighterSetup[] = [];
   const universes = plan.universeIds.length > 0 ? { series: { universeId: { in: plan.universeIds } } } : {};
   for (const wanted of enemyRarities(player, plan, RARITIES, ctx.random, ctx.rules.botUpgradePct)) {
@@ -821,9 +825,16 @@ export async function startStoryBattleWith(
       if (e instanceof StoryError) throw new BattleError(e.code === "NOT_FOUND" ? "NOT_FOUND" : "STORY_LOCKED");
       throw e;
     }
+    // L'équipe suit la même fourchette de raretés que les ennemis : vérifiée avant d'engager les cartes
+    const order = await raritiesInOrder(tx);
+    const allowed = teamRarities(fight.plan, order);
+    if (allowed) {
+      const cards = await tx.card.findMany({ where: { id: { in: [...input.cardIds] } }, select: { rarity: true } });
+      if (cards.some((c) => !allowed.includes(c.rarity))) throw new BattleError("STORY_RARITY");
+    }
     const team = await lockTeam(tx, input.userId, input.cardIds);
     const mine = await fightersOf(tx, team, ctx.rules);
-    const enemies = await storyEnemyFighters(tx, mine.map((f) => f.rarity), fight.plan, ctx);
+    const enemies = await storyEnemyFighters(tx, mine.map((f) => f.rarity), fight.plan, ctx, order);
     return start(
       tx,
       {

@@ -27,6 +27,9 @@ uniform vec2 uRes;
 uniform vec2 uImg;
 uniform vec2 uFocal;
 uniform float uZoom;
+uniform vec2 uPan;
+uniform float uRot;
+uniform float uMirror;
 uniform float uTime;
 uniform float uLevel;
 uniform float uStrength;
@@ -95,13 +98,20 @@ void main() {
   float wisps = turb(vec3(q * 0.0045 + 3.3, t * 0.35));
   alpha *= smoothstep(wisps - 0.1, wisps + 0.1, uPresence * 1.3 - 0.15);
 
-  // Cadrage « cover » avec point focal et zoom, comme object-position / transform de l'image
+  // Cadrage « cover » avec point focal, comme object-position / transform de l'image (lib/catalog/framing.ts) :
+  // l'inverse de translate(pan) rotate(rot) scale(±zoom, zoom) autour du point focal, la rotation en pixels
   vec2 boxUv = (src - (center - halfBox)) / (2.0 * halfBox);
-  boxUv = uFocal + (boxUv - uFocal) / uZoom;
   float boxAspect = halfBox.x / halfBox.y;
+  vec2 d = (boxUv - uPan - uFocal) * vec2(boxAspect, 1.0);
+  float rc = cos(uRot);
+  float rs = sin(uRot);
+  d = vec2(rc * d.x + rs * d.y, -rs * d.x + rc * d.y) / vec2(boxAspect, 1.0);
+  boxUv = uFocal + d / vec2(uZoom * uMirror, uZoom);
   float imgAspect = uImg.x / uImg.y;
   vec2 f = imgAspect > boxAspect ? vec2(boxAspect / imgAspect, 1.0) : vec2(1.0, imgAspect / boxAspect);
   vec2 uv = (1.0 - f) * uFocal + boxUv * f;
+  // Hors de l'image (dézoom, déplacement, rotation) : vide, comme le fond derrière l'image CSS
+  alpha *= step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
   vec2 split = offs / uRes * 0.06 + vec2(0.004 * min(amount, 1.5), 0.0);
   vec3 col = vec3(texture(uTex, uv + split).r, texture(uTex, uv).g, texture(uTex, uv - split).b);
 

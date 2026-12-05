@@ -56,8 +56,11 @@ const CONVERTED = new Set(["image/webp"]);
 /** Largeur maximale d'une illustration passée à Satori (les fuda des images font au plus ~400 px). */
 const MAX_WIDTH = 640;
 
-/** Réglages d'une illustration : teinte Gold, largeur maximale, JPEG plutôt que PNG pour une image sans transparence. */
-export type ImageOptions = { gold?: boolean; maxWidth?: number; jpeg?: boolean };
+/**
+ * Réglages d'une illustration : teinte Gold, largeur maximale, JPEG plutôt que PNG pour une image sans transparence,
+ * et orientation de la carte (miroir, rotation en degrés : cadrage de l'éditeur du catalogue, lib/catalog/framing.ts).
+ */
+export type ImageOptions = { gold?: boolean; maxWidth?: number; jpeg?: boolean; mirror?: boolean; rotate?: number };
 
 /**
  * Illustration retravaillée pour Satori : WebP converti en PNG, réduite à `maxWidth`, et teinte Gold du site appliquée
@@ -69,12 +72,16 @@ export async function processImage(body: Buffer, type: string, opts: ImageOption
   const maxWidth = opts.maxWidth ?? MAX_WIDTH;
   const width = imageWidth(body, type);
   const tooWide = width !== null && width > maxWidth;
-  if (!opts.gold && !CONVERTED.has(type) && !tooWide) return { body, type };
+  if (!opts.gold && !opts.mirror && !opts.rotate && !CONVERTED.has(type) && !tooWide) return { body, type };
   const sharp = await loadSharp();
   if (!sharp) return CONVERTED.has(type) ? null : { body, type };
   let image = sharp(body).rotate().resize({ width: maxWidth, withoutEnlargement: true });
   if (opts.gold) image = image.recomb(GOLD_TONE.matrix.map((row) => [...row]) as [[number, number, number], [number, number, number], [number, number, number]]).linear(GOLD_TONE.slope, GOLD_TONE.intercept);
-  if (opts.jpeg && !(await image.metadata()).hasAlpha) return { body: await image.jpeg({ quality: 82 }).toBuffer(), type: "image/jpeg" };
+  if (opts.mirror) image = image.flop();
+  // Une seule rotation par passe sharp (la première suit l'EXIF) : l'angle de la carte passe dans une seconde, coins
+  // transparents, donc jamais en JPEG
+  if (opts.rotate) image = sharp(await image.png().toBuffer()).rotate(opts.rotate, { background: { r: 0, g: 0, b: 0, alpha: 0 } });
+  if (opts.jpeg && !opts.rotate && !(await image.metadata()).hasAlpha) return { body: await image.jpeg({ quality: 82 }).toBuffer(), type: "image/jpeg" };
   return { body: await image.png().toBuffer(), type: "image/png" };
 }
 

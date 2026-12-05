@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { BattleSetup, Side } from "@/lib/battle/types";
 import { resolveAppearance } from "@/lib/catalog/appearance";
+import { orientTransform } from "@/lib/catalog/framing";
 import type { Banner, CutIn as CutInState } from "../stage/useDirector";
 import { spoilerImageAttrs } from "@/lib/spoiler";
 
@@ -33,8 +34,11 @@ export function CutIn({ cutin, setup, mySide }: { cutin: CutInState; setup: Batt
       <div className="cutin-band">
         <span className="cutin-lines" />
         <span className="cutin-art">
-          {/* eslint-disable-next-line @next/next/no-img-element -- image déjà chargée par la carte, recadrée au point focal */}
-          <img src={card.imageUrl} alt="" draggable={false} style={{ objectPosition: `${look.focalX}% ${look.focalY}%` }} {...spoilerImageAttrs(card.spoiler, card.universe?.key)} />
+          {/* Orientation de la fuda (miroir, rotation) sur un conteneur : l'animation du bandeau garde le transform de l'image */}
+          <span className="block size-full" style={{ transform: orientTransform(look) }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- image déjà chargée par la carte, recadrée au point focal */}
+            <img src={card.imageUrl} alt="" draggable={false} style={{ objectPosition: `${look.focalX}% ${look.focalY}%` }} {...spoilerImageAttrs(card.spoiler, card.universe?.key)} />
+          </span>
         </span>
         <span className="cutin-text">
           {ultimate && <small className="cutin-kicker">{t("board.ultimateKicker")}</small>}

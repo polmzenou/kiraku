@@ -6,6 +6,7 @@ import { BattleScreen } from "@/components/battle/BattleScreen";
 import { GuestBootstrap } from "@/components/GuestBootstrap";
 import { routing } from "@/i18n/routing";
 import { abilityRules } from "@/lib/battle/config";
+import { getRevealedRarities } from "@/server/catalog/queries";
 import { parseBoardTier } from "@/lib/battle/tiers";
 import { battleCtx, getBattleView, getDecks, sweepBattlesFor } from "@/server/battle/queries";
 import { getCurrentUser } from "@/server/user";
@@ -39,7 +40,7 @@ export default async function BattlePage({ params, searchParams }: PageProps<"/[
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <BattleScreen view={view} decks={decks} abilities={abilityRules(ctx.rules)} />
+      <BattleScreen view={view} decks={decks} abilities={abilityRules(ctx.rules, await getRevealedRarities().catch(() => null))} />
     </div>
   );
 }

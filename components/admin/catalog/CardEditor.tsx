@@ -17,6 +17,7 @@ import type { CatalogEditorOptions, LinkedCard } from "@/server/catalog/admin-qu
 import { Field, TextField, SelectField, NumberField, OptionalNumberField, inputClass } from "../fields";
 import { AppearanceFields, ImageFramingFields } from "./AppearanceFields";
 import { CardPreview } from "./CardPreview";
+import type { FrameUpdate } from "./FramingSurface";
 import { SearchPicker, type PickerValue } from "./SearchPicker";
 import { Fuda } from "@/components/fuda/Fuda";
 import { Sheet } from "@/components/ui/Sheet";
@@ -66,6 +67,8 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
   const [base, setBase] = useState<PickerValue>(context.base ? { id: context.base.id, label: context.base.name } : null);
   const dirty = JSON.stringify(draft) !== baseline || Boolean(file) || Boolean(cutoutFile) || Boolean(video);
   const update = (value: Partial<CardDraft>) => { setDraft((d) => ({ ...d, ...value })); setNotice(""); };
+  // Cadrage à la main sur l'aperçu : toujours appliqué à l'apparence la plus récente
+  const frame: FrameUpdate = (apply) => { setDraft((d) => ({ ...d, appearance: apply(d.appearance) })); setNotice(""); };
   const fileInput = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null), alert = useRef<HTMLParagraphElement>(null);
   const uploaded = useRef<{ file: File; url: string } | null>(null), uploadedCutout = useRef<{ file: File; url: string } | null>(null);
   const uploadedVideo = useRef<{ file: File; url: string } | null>(null);
@@ -316,7 +319,7 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
           <div className="flex flex-wrap gap-2">{variantRarities.map((r) => <Link key={r.key} href={`/admin/catalogue/nouvelle?variantOf=${draft.id}&rarity=${r.key}`} className="inline-flex min-h-11 items-center gap-2 rounded-control border border-border px-3 text-sm font-bold"><span className="font-seal">{r.seal}</span>{t("createVariantOf", { rarity: tr(r.key) })}</Link>)}</div>
         </section>}
       </div>
-      <div className="hidden self-start lg:sticky lg:top-4 lg:block"><CardPreview draft={previewDraft} series={seriesName} imageUrl={localImage} /></div>
+      <div className="hidden self-start lg:sticky lg:top-4 lg:block"><CardPreview draft={previewDraft} series={seriesName} imageUrl={localImage} onFrame={frame} /></div>
     </div>
     <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface p-4 shadow-lg">
       {error && <p ref={alert} tabIndex={-1} role="alert" className="w-full break-words text-sm text-shu">{error}</p>}{notice && <p role="status" className="w-full text-sm">{notice}</p>}
@@ -327,7 +330,7 @@ export function CardEditor({ scope, initial, options, context }: { scope: Catalo
       {draft.id && context.deletable && <button type="button" disabled={pending} onClick={remove} className="min-h-11 px-3 text-sm text-shu underline disabled:opacity-50">{t("delete")}</button>}
       <span className="ml-auto text-xs text-text-muted">{tr(draft.rarity)}</span>
     </div>
-    {previewOpen && <Sheet open onClose={() => setPreviewOpen(false)} title={t("preview")}><CardPreview draft={previewDraft} series={seriesName} imageUrl={localImage} /></Sheet>}
+    {previewOpen && <Sheet open onClose={() => setPreviewOpen(false)} title={t("preview")}><CardPreview draft={previewDraft} series={seriesName} imageUrl={localImage} onFrame={frame} /></Sheet>}
     </fieldset>
   </form>;
 }
