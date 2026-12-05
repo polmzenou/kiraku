@@ -13,18 +13,18 @@ vi.mock("../db", () => ({ prisma: { $queryRaw: reader.query, user: { findMany: a
 import { getTopCollectors } from "./leaderboard";
 
 // Classement des collectionneurs, sur le schéma à jour : la requête par joueur (LATERAL) rend exactement ce que
-// rendait l'ancien COUNT(DISTINCT) groupé sur toute la table, gardé ici comme référence.
+// rendait l'ancien COUNT(DISTINCT) groupé sur toute la table, gardé ici comme référence (XR à la place des Mythiques).
 const REFERENCE = (raw: boolean) => `
   SELECT u."username",
     GREATEST(COUNT(DISTINCT uc."cardId") - ${raw ? "0" : `u."leaderboardMalus"`}, 0)::int AS "uniqueCards",
-    GREATEST(COUNT(DISTINCT uc."cardId") FILTER (WHERE c."rarityKey" = 'MYTHIC') - ${raw ? "0" : `u."leaderboardMythicMalus"`}, 0)::int AS "mythics"
+    (COUNT(DISTINCT uc."cardId") FILTER (WHERE c."rarityKey" = 'XR'))::int AS "xr"
   FROM "User" u
   LEFT JOIN "UserCard" uc ON uc."ownerId" = u."id"
   LEFT JOIN "Card" c ON c."id" = uc."cardId"
   WHERE u."bannedAt" IS NULL AND u."leaderboardHiddenAt" IS NULL AND u."profileVisibility" = 'PUBLIC'
   GROUP BY u."id"
   HAVING COUNT(uc."id") > 0 OR u."prestige" > 0
-  ORDER BY u."prestige" DESC, "uniqueCards" DESC, "mythics" DESC, u."createdAt" ASC
+  ORDER BY u."prestige" DESC, "uniqueCards" DESC, "xr" DESC, u."createdAt" ASC
   LIMIT 50`;
 
 describe("classement des collectionneurs", () => {
@@ -36,7 +36,7 @@ describe("classement des collectionneurs", () => {
       await db.exec(readFileSync(resolve(root, folder, "migration.sql"), "utf8"));
     }
     await db.exec(`INSERT INTO "Series" (id,type,"titleRomaji",genres,tags) VALUES ('s','CUSTOM','Univers','{}','{}');`);
-    const cards: [string, string][] = [["c1", "COMMON"], ["c2", "COMMON"], ["l1", "LEGENDARY"], ["m1", "MYTHIC"], ["m2", "MYTHIC"], ["m3", "MYTHIC"]];
+    const cards: [string, string][] = [["c1", "COMMON"], ["c2", "COMMON"], ["l1", "LEGENDARY"], ["m1", "MYTHIC"], ["x1", "XR"], ["x2", "XR"], ["x3", "XR"]];
     for (const [id, rarity] of cards) {
       await db.query(
         `INSERT INTO "Card" (id,name,"imageUrl",favorites,"rarityKey",power,ki,"seriesId","searchText","updatedAt",origin,status)
@@ -56,23 +56,28 @@ describe("classement des collectionneurs", () => {
       { id: "gina", at: "2026-10-07", extra: `"leaderboardHiddenAt" = now()` },
       // Même total que bob sans malus : départagé par l'ancienneté
       { id: "hugo", at: "2026-10-08" },
+      { id: "ivan", at: "2026-10-09" },
     ];
     for (const u of users) {
       await db.query(`INSERT INTO "User" (id,username,"createdAt") VALUES ($1,$1,$2)`, [u.id, u.at]);
       if (u.extra) await db.exec(`UPDATE "User" SET ${u.extra} WHERE id = '${u.id}'`);
     }
     const copies: [string, string[]][] = [
-      ["alice", ["c1", "c1", "c2", "m1", "m1", "m2"]],
-      ["bob", ["c1", "m3", "m3"]],
-      ["chloe", ["c1", "c2", "l1", "m1", "m2", "m3"]],
-      ["dan", ["m1", "m2", "m3"]],
-      ["gina", ["m1"]],
-      ["hugo", ["c2", "l1"]],
+      ["alice", ["c1", "c1", "c2", "x1", "x1", "x2"]],
+      ["bob", ["c1", "x3", "x3"]],
+      ["chloe", ["c1", "c2", "l1", "x1", "x2", "x3"]],
+      ["dan", ["x1", "x2", "x3"]],
+      ["gina", ["x1"]],
+      // Une Mythique ne compte plus à part ; hugo a autant de cartes qu'ivan, qui le passe grâce à sa XR
+      ["hugo", ["c2", "m1"]],
+      ["ivan", ["c1"]],
     ];
     let n = 0;
     for (const [owner, ids] of copies) {
       for (const cardId of ids) await db.query(`INSERT INTO "UserCard" (id,"ownerId","cardId") VALUES ($1,$2,$3)`, [`copy-${n++}`, owner, cardId]);
     }
+    // Une XR gardée en carte Prestige (niveau 2) compte comme une autre
+    await db.query(`INSERT INTO "UserCard" (id,"ownerId","cardId",heritage) VALUES ('heir','ivan','x2',2)`);
     reader.query.mockImplementation(async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const query = Prisma.sql(strings, ...values);
       return (await db.query(query.text, [...query.values])).rows;
@@ -81,24 +86,26 @@ describe("classement des collectionneurs", () => {
 
   afterAll(() => db.close());
 
-  it("prestige d'abord, puis cartes distinctes et Mythiques distinctes, malus de l'admin déduits", async () => {
+  it("prestige d'abord, puis cartes distinctes et XR distinctes (cartes Prestige comprises), malus de cartes déduit", async () => {
     const top = await getTopCollectors();
-    expect(top.map(({ username, uniqueCards, mythics, rank }) => ({ username, uniqueCards, mythics, rank }))).toEqual([
-      { username: "eve", uniqueCards: 0, mythics: 0, rank: 1 },
-      { username: "alice", uniqueCards: 4, mythics: 2, rank: 2 },
-      { username: "hugo", uniqueCards: 2, mythics: 0, rank: 3 },
-      { username: "bob", uniqueCards: 1, mythics: 0, rank: 4 },
+    expect(top.map(({ username, uniqueCards, xr, rank }) => ({ username, uniqueCards, xr, rank }))).toEqual([
+      { username: "eve", uniqueCards: 0, xr: 0, rank: 1 },
+      { username: "alice", uniqueCards: 4, xr: 2, rank: 2 },
+      { username: "ivan", uniqueCards: 2, xr: 1, rank: 3 },
+      { username: "hugo", uniqueCards: 2, xr: 0, rank: 4 },
+      // L'ancien malus en Mythiques n'est plus déduit : bob garde sa XR
+      { username: "bob", uniqueCards: 1, xr: 1, rank: 5 },
     ]);
     expect(top[1].decor.frame).toBe("kinpaku");
   });
 
   it("rend les mêmes lignes que l'ancienne requête groupée, avec et sans malus", async () => {
     for (const raw of [false, true]) {
-      const expected = (await db.query<{ username: string; uniqueCards: number; mythics: number }>(REFERENCE(raw))).rows;
+      const expected = (await db.query<{ username: string; uniqueCards: number; xr: number }>(REFERENCE(raw))).rows;
       const top = await getTopCollectors(50, { raw });
-      expect(top.map(({ username, uniqueCards, mythics }) => ({ username, uniqueCards, mythics }))).toEqual(expected);
+      expect(top.map(({ username, uniqueCards, xr }) => ({ username, uniqueCards, xr }))).toEqual(expected);
     }
-    // Sans malus (rôle DEV) : bob compte ses deux cartes et sa Mythique, et passe devant hugo, plus récent
-    expect((await getTopCollectors(50, { raw: true })).map((c) => c.username)).toEqual(["eve", "alice", "bob", "hugo"]);
+    // Sans malus (rôle DEV) : bob compte ses deux cartes et sa XR, et passe devant ivan et hugo, plus récents
+    expect((await getTopCollectors(50, { raw: true })).map((c) => c.username)).toEqual(["eve", "alice", "bob", "ivan", "hugo"]);
   });
 });

@@ -154,11 +154,41 @@ export default async function AdminPrestigePage() {
         ) : (
           <ul className="flex flex-col gap-1 text-sm">
             {rebirths.map((r) => (
-              <li key={r.id} className="flex flex-wrap gap-x-3 border-t border-border py-1.5">
-                <b>#{r.globalRank}</b>
-                <span>{r.user.username}</span>
-                <span className="text-text-muted">{t("rebirths.row", { number: r.number, cards: r.uniqueCards, zeni: r.zeni })}</span>
-                <span className="text-text-muted">{format.dateTime(r.createdAt, { dateStyle: "medium", timeStyle: "short" })}</span>
+              <li key={r.id} className="border-t border-border">
+                {/* Cartes améliorées par le passage : repliées, une flèche les déplie */}
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-1.5 [&::-webkit-details-marker]:hidden">
+                    <span className="flex min-w-0 flex-1 flex-wrap gap-x-3">
+                      <b>#{r.globalRank}</b>
+                      <span>{r.user.username}</span>
+                      <span className="text-text-muted">{t("rebirths.row", { number: r.number, cards: r.uniqueCards, zeni: r.zeni })}</span>
+                      <span className="text-text-muted">{format.dateTime(r.createdAt, { dateStyle: "medium", timeStyle: "short" })}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-kin">{t("rebirths.upgrades", { count: r.heirs.length })}</span>
+                    <span aria-hidden="true" className="shrink-0 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none">⌄</span>
+                  </summary>
+                  {r.heirs.length === 0 ? (
+                    <p className="pb-2 pl-4 text-text-muted">{t("rebirths.noUpgrade")}</p>
+                  ) : (
+                    <ul className="flex flex-col gap-1 pb-2 pl-4">
+                      {r.heirs.map((h) => {
+                        const rarity = rarities.find((x) => x.key === h.rarity);
+                        const seal = h.printing !== null ? sealOf(h.printing, settings["prestige.printing.seals"]) : null;
+                        return (
+                          <li key={h.userCardId} className="flex flex-wrap items-baseline gap-x-3">
+                            <span aria-hidden="true" lang="ja" className="font-seal" style={{ color: rarity?.color }}>
+                              {rarity?.seal}
+                            </span>
+                            <span className="font-bold">{h.name}</span>
+                            <span className="text-text-muted">{rarity?.name ?? h.rarity}</span>
+                            <span className="text-kin">{t(h.heritage === 1 ? "rebirths.becamePrestige" : "rebirths.levelUp", { level: h.heritage })}</span>
+                            {h.printing !== null && <span className="text-shu">{t("rebirths.engraved", { seal: seal ?? h.printing, serial: h.serial ?? 0 })}</span>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </details>
               </li>
             ))}
           </ul>

@@ -318,7 +318,7 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
     const user = await tx.user.findUnique({ where: { id: input.userId }, select: {
       id: true, username: true, role: true, bannedAt: true, profileVisibility: true, showCollection: true,
       coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
-      ambassadorSince: true, titleId: true, frameId: true, nameColorId: true, leaderboardHiddenAt: true, leaderboardMalus: true, leaderboardMythicMalus: true,
+      ambassadorSince: true, titleId: true, frameId: true, nameColorId: true, leaderboardHiddenAt: true, leaderboardMalus: true,
       incenseUsed: true, incenseBonus: true, superIncenseUsed: true, superIncenseBonus: true, releaseSeals: true,
     } });
     if (!user) throw new AdminUserMutationError("NOT_FOUND");
@@ -616,9 +616,9 @@ async function mutateUnderLock(db: PrismaClient, adminId: string, input: Exclude
       }
       case "leaderboardMalus": {
         // Ne change que le total affiché dans le classement : la collection reste entière
-        before = { malus: user.leaderboardMalus, mythicMalus: user.leaderboardMythicMalus };
-        after = { malus: input.value, mythicMalus: input.mythics };
-        await tx.user.update({ where: { id: userId }, data: { leaderboardMalus: input.value, leaderboardMythicMalus: input.mythics } });
+        before = { malus: user.leaderboardMalus };
+        after = { malus: input.value };
+        await tx.user.update({ where: { id: userId }, data: { leaderboardMalus: input.value } });
         break;
       }
       case "sessions": {

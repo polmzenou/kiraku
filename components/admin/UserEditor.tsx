@@ -98,17 +98,13 @@ function LeaderboardForm({ hiddenSince }: { hiddenSince: Date | null }) {
   );
 }
 
-type LeaderboardMalus = { cards: number; mythics: number };
-
-/** Cartes uniques et Mythiques retirées des totaux du joueur dans le classement, sans toucher à sa collection. */
-function LeaderboardMalusForm({ initial }: { initial: LeaderboardMalus }) {
+/** Cartes uniques retirées du total du joueur dans le classement, sans toucher à sa collection. */
+function LeaderboardMalusForm({ initial }: { initial: number }) {
   const t = useTranslations("admin.users");
-  const [value, setValue] = useState(initial.cards);
-  const [mythics, setMythics] = useState(initial.mythics);
+  const [value, setValue] = useState(initial);
   return (
-    <MutationForm title={t("leaderboardMalus")} change={{ kind: "leaderboardMalus", value, mythics }}>
-      <NumberField label={t("leaderboardMalusCards")} min={0} max={MAX_ADMIN_VALUE} value={value} onChange={setValue} />
-      <NumberField label={t("leaderboardMalusMythics")} min={0} max={MAX_ADMIN_VALUE} value={mythics} onChange={setMythics} hint={t("leaderboardMalusHint")} />
+    <MutationForm title={t("leaderboardMalus")} change={{ kind: "leaderboardMalus", value }}>
+      <NumberField label={t("leaderboardMalusCards")} min={0} max={MAX_ADMIN_VALUE} value={value} onChange={setValue} hint={t("leaderboardMalusHint")} />
     </MutationForm>
   );
 }
@@ -524,7 +520,7 @@ function DiscoveryForm({ count, total, minimum }: { count: number; total: number
 }
 
 export function UserEditor({ userId, account, ambassadorSince, leaderboardHiddenAt, leaderboardMalus, self, stats, coins, incense, superIncense, boosters, discoveries, catalogTotal, ownedCatalogCards, selectedCard, selectedCopies, heritageMax, printing, prestige, sessions }: {
-  userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: LeaderboardMalus; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense; superIncense: SuperIncense;
+  userId: string; account: Account; ambassadorSince: Date | null; leaderboardHiddenAt: Date | null; leaderboardMalus: number; self: boolean; stats: Record<UserStat, number>; coins: number; incense: Incense; superIncense: SuperIncense;
   boosters: Booster[]; discoveries: number; catalogTotal: number; ownedCatalogCards: number; selectedCard: AdminCardCandidate | null; selectedCopies: Copies | null; heritageMax: number;
   printing: PrintingSettings; prestige: PrestigeCopies; sessions: number;
 }) {
@@ -540,7 +536,7 @@ export function UserEditor({ userId, account, ambassadorSince, leaderboardHidden
       <AccountForm key={JSON.stringify(account)} initial={account} self={self} />
       <AmbassadorForm key={ambassadorSince?.toISOString() ?? "none"} since={ambassadorSince} />
       <LeaderboardForm key={leaderboardHiddenAt?.toISOString() ?? "shown"} hiddenSince={leaderboardHiddenAt} />
-      <LeaderboardMalusForm key={`${leaderboardMalus.cards}:${leaderboardMalus.mythics}`} initial={leaderboardMalus} />
+      <LeaderboardMalusForm key={leaderboardMalus} initial={leaderboardMalus} />
       <BalanceForm key={coins} coins={coins} />
       <IncenseForm key={`incense:${incense.available}:${incense.bonus}`} incense={incense} />
       <SuperIncenseForm key={`superIncense:${superIncense.available}:${superIncense.bonus}`} superIncense={superIncense} />

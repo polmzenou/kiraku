@@ -1618,8 +1618,7 @@
       "showInLeaderboard": "Put back in leaderboard",
       "leaderboardMalus": "Leaderboard penalty",
       "leaderboardMalusCards": "Unique cards removed",
-      "leaderboardMalusMythics": "Mythics removed",
-      "leaderboardMalusHint": "Taken off their totals in the collector leaderboard (unique cards, then Mythics). Their collection isn't touched, and the DEV role sees totals without penalties. 0 = no penalty."
+      "leaderboardMalusHint": "Taken off their unique card total in the collector leaderboard. Their collection isn't touched, and the DEV role sees totals without penalties. 0 = no penalty."
     },
     "moduleNames": {
       "boosters": "Boosters",
@@ -5438,7 +5437,12 @@
       "rebirths": {
         "title": "Latest Prestige passes",
         "empty": "No Prestige pass yet.",
-        "row": "prestige {number} · {cards, number} cards · {zeni, number} Zeni"
+        "row": "prestige {number} · {cards, number} cards · {zeni, number} Zeni",
+        "upgrades": "{count, plural, =0 {no card upgraded} one {# card upgraded} other {# cards upgraded}}",
+        "noUpgrade": "No card upgraded on this pass.",
+        "becamePrestige": "became a Prestige card (level 1)",
+        "levelUp": "raised to level {level}",
+        "engraved": "engraved {seal} no. {serial}"
       },
       "printings": {
         "title": "Engraved editions",
@@ -7803,7 +7807,7 @@
       "subtitle": "Unique cards owned",
       "full": "Full leaderboard",
       "cards": "{count, plural, one {# card} other {# cards}}",
-      "mythics": "{count, plural, one {# Mythic} other {# Mythics}}",
+      "xr": "{count, number} XR",
       "rank": "{rank, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
       "subtitlePrestige": "Prestige, then unique cards",
       "prestige": "Prestige {roman}"
@@ -7855,9 +7859,9 @@
   "leaderboard": {
     "title": "Collectors leaderboard",
     "metaDescription": "The {count} players who own the most unique cards on Kiraku.",
-    "intro": "The {count} players with public profiles who own the most unique cards. Ties go to the most Mythics. Updated every 5 minutes.",
+    "intro": "The {count} players with public profiles who own the most unique cards. Ties go to the most XR (Prestige cards included). Updated every 5 minutes.",
     "empty": "Nobody is ranked yet.",
-    "introPrestige": "The top {count} players with public profiles, ranked by prestige first: one more Prestige pass outranks any collection. At equal prestige, the most unique cards, then the most Mythics. Updated every 5 minutes."
+    "introPrestige": "The top {count} players with public profiles, ranked by prestige first: one more Prestige pass outranks any collection. At equal prestige, the most unique cards, then the most XR (Prestige cards included). Updated every 5 minutes."
   },
   "battle": {
     "title": "Battle",

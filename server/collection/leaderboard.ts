@@ -7,9 +7,9 @@ import { decorColumns, type DecorColumns } from "../profile/decor";
 import { withoutBanned } from "../social/banned";
 
 // Classement des collectionneurs : prestige (renaissances), puis cartes uniques possédées (exemplaires en vente
-// compris), puis Mythiques uniques. Seuls les profils publics de joueurs non bannis et non retirés par l'admin y figurent,
-// moins les malus posés par l'admin (`leaderboardMalus` en cartes uniques, `leaderboardMythicMalus` en
-// Mythiques). Le rôle DEV voit les totaux bruts, sans malus. Le calcul lit les exemplaires de chaque joueur
+// compris), puis XR uniques (tous les exemplaires comptent : cartes Prestige et gravées comprises). Seuls les profils
+// publics de joueurs non bannis et non retirés par l'admin y figurent, moins le malus en cartes uniques posé par
+// l'admin (`leaderboardMalus`). Le rôle DEV voit les totaux bruts, sans malus. Le calcul lit les exemplaires de chaque joueur
 // classable : on le garde en cache quelques minutes (une entrée par vue).
 //
 // Cartes distinctes comptées joueur par joueur (sous-requête LATERAL sur l'index ownerId, cardId, déjà trié par
@@ -27,33 +27,33 @@ export type Collector = {
   image: string | null;
   isGuest: boolean;
   uniqueCards: number;
-  mythics: number;
+  /** XR distinctes possédées, quel que soit l'exemplaire (ordinaire, Prestige, gravé). */
+  xr: number;
   decor: PlayerDecor;
 };
 
 const loadTopCollectors = unstable_cache(
   async (raw: boolean): Promise<Collector[]> => {
     const malus = raw ? Prisma.sql`0` : Prisma.sql`u."leaderboardMalus"`;
-    const mythicMalus = raw ? Prisma.sql`0` : Prisma.sql`u."leaderboardMythicMalus"`;
     const rows = await prisma.$queryRaw<(Omit<Collector, "rank" | "decor"> & DecorColumns)[]>`
       SELECT u."username", u."image", u."isGuest", ${decorColumns},
         GREATEST(t.cards - ${malus}, 0)::int AS "uniqueCards",
-        GREATEST(t.mythics - ${mythicMalus}, 0)::int AS "mythics"
+        t.xr::int AS "xr"
       FROM "User" u
       CROSS JOIN LATERAL (
-        -- Mythiques : liste du catalogue lue une fois pour toute la requête (sous-requête sans corrélation)
+        -- XR : liste du catalogue lue une fois pour toute la requête (sous-requête sans corrélation)
         SELECT COUNT(*) AS cards,
-          COUNT(*) FILTER (WHERE o."cardId" IN (SELECT m.id FROM "Card" m WHERE m."rarityKey" = 'MYTHIC')) AS mythics
+          COUNT(*) FILTER (WHERE o."cardId" IN (SELECT x.id FROM "Card" x WHERE x."rarityKey" = 'XR')) AS xr
         FROM (SELECT DISTINCT uc."cardId" FROM "UserCard" uc WHERE uc."ownerId" = u."id") o
       ) t
       WHERE u."bannedAt" IS NULL AND u."leaderboardHiddenAt" IS NULL AND u."profileVisibility" = 'PUBLIC'
         -- Prestige d'abord : un joueur reparti de zéro garde sa place devant ceux qui n'ont jamais renaît
         AND (t.cards > 0 OR u."prestige" > 0)
-      ORDER BY u."prestige" DESC, "uniqueCards" DESC, "mythics" DESC, u."createdAt" ASC
+      ORDER BY u."prestige" DESC, "uniqueCards" DESC, "xr" DESC, u."createdAt" ASC
       LIMIT ${LEADERBOARD_SIZE}`;
     return rows.map(({ frameStyle, nameColor, prestige, ...r }, i) => ({ ...r, rank: i + 1, decor: decorFromColumns({ frameStyle, nameColor, prestige }) }));
   },
-  ["top-collectors-v5"],
+  ["top-collectors-v6"],
   { tags: [LEADERBOARD_TAG], revalidate: 300 },
 );
 

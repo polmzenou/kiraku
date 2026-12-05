@@ -4,7 +4,9 @@ import type { CardView } from "@/lib/boosters/view";
 import { SPECIAL_COPY } from "@/lib/collection/copies";
 import type { RebirthBoosterView } from "@/lib/prestige/cinematic";
 import { eligibilityOf } from "@/lib/prestige/eligibility";
+import { readHeirs } from "@/lib/prestige/journey";
 import { cardViews } from "../boosters/display";
+import { getRarityDefinitions } from "../catalog/rarities";
 import { prisma } from "../db";
 import { getSetting } from "../settings";
 import { rebirthBoosterView } from "./queries";
@@ -91,13 +93,42 @@ export async function prestigeBalance(input: { order: readonly string[]; publish
   };
 }
 
-/** Dernières renaissances, tous joueurs confondus. */
+/** Carte améliorée par un passage, au niveau qu'il lui a donné (photo PrestigeCycle.heirs). */
+export type RebirthHeir = { userCardId: string; name: string; rarity: string; heritage: number; printing: number | null; serial: number | null };
+
+/**
+ * Dernières renaissances, tous joueurs confondus, avec leurs cartes améliorées (de la plus haute rareté à la plus
+ * basse, puis par niveau). Une carte supprimée du catalogue depuis le passage n'est pas listée.
+ */
 export async function recentRebirths(take = 30) {
-  return prisma.prestigeCycle.findMany({
+  const cycles = await prisma.prestigeCycle.findMany({
     orderBy: { createdAt: "desc" },
     take,
-    select: { id: true, number: true, globalRank: true, uniqueCards: true, zeni: true, createdAt: true, user: { select: { username: true } } },
+    select: { id: true, number: true, globalRank: true, uniqueCards: true, zeni: true, heirs: true, createdAt: true, user: { select: { username: true } } },
   });
+  const heirsOf = cycles.map((c) => readHeirs(c.heirs));
+  const ids = [...new Set(heirsOf.flat().map((h) => h.cardId))];
+  const [cards, rarities] = await Promise.all([
+    ids.length > 0 ? prisma.card.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, rarity: true } }) : [],
+    getRarityDefinitions(),
+  ]);
+  const cardOf = new Map(cards.map((c) => [c.id, c]));
+  const orderOf = new Map(rarities.map((r) => [r.key, r.sortOrder]));
+  return cycles.map((c, i) => ({
+    id: c.id,
+    number: c.number,
+    globalRank: c.globalRank,
+    uniqueCards: c.uniqueCards,
+    zeni: c.zeni,
+    createdAt: c.createdAt,
+    user: c.user,
+    heirs: heirsOf[i]
+      .flatMap((h): RebirthHeir[] => {
+        const card = cardOf.get(h.cardId);
+        return card ? [{ userCardId: h.userCardId, name: card.name, rarity: card.rarity, heritage: h.heritage, printing: h.printing, serial: h.serial }] : [];
+      })
+      .sort((a, b) => (orderOf.get(b.rarity) ?? 0) - (orderOf.get(a.rarity) ?? 0) || b.heritage - a.heritage || a.name.localeCompare(b.name)),
+  }));
 }
 
 export type PrintingOverview = { printing: number; cards: number; issued: number; capacity: number; alive: number };

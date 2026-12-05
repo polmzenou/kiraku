@@ -136,7 +136,7 @@ export async function getAdminUserFriends(userId: string) {
 export async function getAdminUser(userId: string, locale: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: {
     id: true, username: true, email: true, emailVerified: true, isGuest: true, role: true, bannedAt: true, createdAt: true, ambassadorSince: true,
-    leaderboardHiddenAt: true, leaderboardMalus: true, leaderboardMythicMalus: true, coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
+    leaderboardHiddenAt: true, leaderboardMalus: true, coins: true, boosterStock: true, boosterAnchor: true, rankPoints: true, pityCount: true, standardCount: true, bannerPity: true,
     profileVisibility: true, showCollection: true, discordLinkedAt: true, referralCode: true,
     deletionRequestedAt: true, anonymizedAt: true, termsVersion: true, incenseUsed: true, incenseBonus: true, incenseUntil: true, releaseSeals: true,
     prestige: true, superIncenseUsed: true, superIncenseBonus: true, superIncenseUntil: true,
