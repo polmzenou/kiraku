@@ -10308,6 +10308,7 @@
         "released": "{count, plural, one {Ta carte libérée reste cessible sans prendre de place.} other {Tes # cartes libérées restent cessibles sans prendre de place.}}",
         "empty": "Tu n'as aucune carte Prestige à rendre active : améliore d'abord une carte ordinaire.",
         "pick": "Rendre {name} active",
+        "fullHint": "Toutes les places sont prises : décoche une carte pour en rendre une autre active. Les cartes non cochées dormiront jusqu'au prochain passage.",
         "next": "Voir le récapitulatif"
       },
       "recap": {
@@ -10328,6 +10329,7 @@
         "booster": "{count, plural, one {# booster {name}} other {# boosters {name}}}",
         "upgradesList": "Le détail des améliorations",
         "activesList": "Tes actives après le passage",
+        "dormantList": "{count, plural, one {La carte qui va dormir} other {Les # cartes qui vont dormir}}",
         "engraved": "gravée",
         "final": "Le passage est définitif : les cartes ordinaires recyclées ne reviennent pas. Toutes tes cartes Prestige et gravées restent à toi.",
         "hold": "Maintiens pour lancer le passage",

@@ -49,8 +49,11 @@ export function PassageActives({
   const t = useTranslations("prestige.flow");
   const count = selectedCopies.size + selectedCards.size;
   const full = count >= slots;
-  // Les actives d'aujourd'hui d'abord : elles le restent si le joueur ne change rien
-  const ordered = [...current].sort((a, b) => Number(b.tradeState === "ACTIVE") - Number(a.tradeState === "ACTIVE"));
+  // L'ordre de la présélection : ce qu'il vient d'améliorer, puis ses autres actives d'aujourd'hui, puis les dormantes
+  const rank = (c: PrestigeCopyView) => (upgradedCopies.has(c.userCardId) ? 0 : c.tradeState === "ACTIVE" ? 1 : 2);
+  const ordered = [...current].sort((a, b) => rank(a) - rank(b));
+  // Places toutes prises et des cartes encore décochées : elles dormiront, sauf à décocher une active pour elles
+  const leftOut = promoted.some((card) => !selectedCards.has(card.cardId)) || current.some((c) => !selectedCopies.has(c.userCardId));
 
   return (
     <section className="flex flex-col gap-4">
@@ -60,6 +63,7 @@ export function PassageActives({
       </div>
       <p className="text-sm text-text-muted">{t("actives.intro", { slots })}</p>
       {released > 0 && <p className="text-sm text-text-muted">{t("actives.released", { count: released })}</p>}
+      {full && leftOut && <p className="rounded-card border border-kin/45 p-3 text-sm">{t("actives.fullHint")}</p>}
 
       {promoted.length === 0 && ordered.length === 0 && <p className="lacquer rounded-card p-3 text-sm">{t("actives.empty")}</p>}
 

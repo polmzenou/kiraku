@@ -24,6 +24,7 @@ function Fact({ label, children, wide = false }: { label: string; children: Reac
  */
 export function PassageRecap({
   preview,
+  dormantNames,
   activeSlots,
   rarities,
   live,
@@ -34,6 +35,8 @@ export function PassageRecap({
   onBack,
 }: {
   preview: RebirthPreviewView;
+  /** Cartes Prestige qui dormiront après le passage (non cochées actives), pour qu'aucune ne s'endorme sans être nommée. */
+  dormantNames: readonly string[];
   activeSlots: number;
   rarities: RarityInfo[];
   /** Faux : aperçu de l'équipe, prestige coupé ; pas de bouton. */
@@ -103,6 +106,20 @@ export function PassageRecap({
             {p.actives.map((a) => (
               <li key={a.userCardId} className="truncate">
                 {a.name}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {dormantNames.length > 0 && (
+        <details className="lacquer rounded-card px-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">
+            {t("recap.dormantList", { count: dormantNames.length })}
+          </summary>
+          <ul className="flex flex-col gap-1 pb-3 text-sm">
+            {dormantNames.map((name, i) => (
+              <li key={`${i}-${name}`} className="truncate">
+                {name}
               </li>
             ))}
           </ul>

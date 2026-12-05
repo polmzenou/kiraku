@@ -116,9 +116,32 @@ describe("parcours du passage", () => {
     expect(html).toContain("Tes nouvelles cartes Prestige");
     expect(html).toContain("Nouvelle");
     expect(html).toContain("Tes 2 cartes libérées restent cessibles sans prendre de place.");
-    // L'active d'aujourd'hui passe devant la dormante ; la dormante améliorée montre son prochain niveau
-    expect(html.indexOf('data-card="Gojo"')).toBeLessThan(html.indexOf('data-card="Levi"'));
+    // Ce qu'il vient d'améliorer passe devant l'active non touchée ; la dormante améliorée montre son prochain niveau
+    expect(html.indexOf('data-card="Levi"')).toBeLessThan(html.indexOf('data-card="Gojo"'));
     expect(html).toContain("Niveau 1 → 2");
+    // Places libres : pas d'avertissement
+    expect(html).not.toContain("Toutes les places sont prises");
+  });
+
+  it("actives : places toutes prises et une carte décochée, le joueur sait quoi faire", () => {
+    const html = render(
+      createElement(PassageActives, {
+        current: [copy("Levi"), copy("Gojo", { tradeState: "ACTIVE", heritage: 2 })],
+        promoted: [view("Zoro")],
+        upgradedCopies: new Set<string>(),
+        released: 0,
+        slots: 2,
+        selectedCopies: new Set(["uc-Gojo"]),
+        selectedCards: new Set(["Zoro"]),
+        onToggleCopy: noop,
+        onToggleCard: noop,
+        feedback: null,
+        pending: false,
+        onBack: noop,
+        onNext: noop,
+      }),
+    );
+    expect(html).toContain("Toutes les places sont prises : décoche une carte pour en rendre une autre active. Les cartes non cochées dormiront jusqu&#x27;au prochain passage.");
   });
 
   it("récapitulatif : chiffres du serveur, détail replié, confirmation maintenue", () => {
@@ -138,6 +161,7 @@ describe("parcours du passage", () => {
     };
     const props: ComponentProps<typeof PassageRecap> = {
       preview,
+      dormantNames: ["Levi", "Zoro"],
       activeSlots: 20,
       rarities: [{ key: "COMMON", seal: "並", name: "Commune", color: "#ccc" }],
       live: true,
@@ -154,6 +178,10 @@ describe("parcours du passage", () => {
     expect(html).toContain("Maintiens pour lancer le passage");
     expect(html).toContain("Le détail des améliorations");
     expect(html).toContain("gravée");
+    // Les cartes qui vont dormir sont nommées avant la confirmation
+    expect(html).toContain("Les 2 cartes qui vont dormir");
+    expect(html).toContain("Zoro");
+    expect(render(createElement(PassageRecap, { ...props, dormantNames: [] }))).not.toContain("qui vont dormir");
     expect(render(createElement(PassageRecap, { ...props, live: false }))).toContain("le passage ne se lance pas d&#x27;ici");
   });
 

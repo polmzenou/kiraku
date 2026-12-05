@@ -50,13 +50,24 @@ describe("amélioration d'un exemplaire", () => {
 
 describe("actives proposées", () => {
   it("les actives actuelles d'abord, puis les nouvelles cartes Prestige", () => {
-    expect(activePreselection(["u1", "u2"], ["c1", "c2"], 3)).toEqual({ copyIds: ["u1", "u2"], cardIds: ["c1"] });
-    expect(activePreselection([], ["c1", "c2"], 20)).toEqual({ copyIds: [], cardIds: ["c1", "c2"] });
+    expect(activePreselection({ upgraded: [], promoted: ["c1", "c2"], currentActives: ["u1", "u2"] }, 3)).toEqual({ copyIds: ["u1"], cardIds: ["c1", "c2"] });
+    expect(activePreselection({ upgraded: [], promoted: ["c1", "c2"], currentActives: [] }, 20)).toEqual({ copyIds: [], cardIds: ["c1", "c2"] });
   });
 
-  it("jamais plus que les places, sans doublon", () => {
-    expect(activePreselection(["u1", "u2", "u3"], ["c1"], 2)).toEqual({ copyIds: ["u1", "u2"], cardIds: [] });
-    expect(activePreselection(["u1", "u1"], ["c1", "c1"], 5)).toEqual({ copyIds: ["u1"], cardIds: ["c1"] });
-    expect(activePreselection(["u1"], ["c1"], 0)).toEqual({ copyIds: [], cardIds: [] });
+  it("ce que le joueur vient d'améliorer passe devant ses actives non touchées (retour d'un joueur au P2)", () => {
+    // 10 actives non touchées, 9 actives montées d'un niveau, 9 nouvelles cartes Prestige, 20 places
+    const untouched = Array.from({ length: 10 }, (_, i) => `old${i}`);
+    const upgraded = Array.from({ length: 9 }, (_, i) => `up${i}`);
+    const promoted = Array.from({ length: 9 }, (_, i) => `new${i}`);
+    const pre = activePreselection({ upgraded, promoted, currentActives: [...untouched, ...upgraded] }, 20);
+    expect(pre.cardIds).toEqual(promoted);
+    expect(pre.copyIds).toEqual([...upgraded, "old0", "old1"]);
+  });
+
+  it("une dormante améliorée est proposée active ; jamais plus que les places, sans doublon", () => {
+    expect(activePreselection({ upgraded: ["d1"], promoted: [], currentActives: ["u1"] }, 1)).toEqual({ copyIds: ["d1"], cardIds: [] });
+    expect(activePreselection({ upgraded: [], promoted: ["c1"], currentActives: ["u1", "u2", "u3"] }, 2)).toEqual({ copyIds: ["u1"], cardIds: ["c1"] });
+    expect(activePreselection({ upgraded: ["u1"], promoted: ["c1", "c1"], currentActives: ["u1", "u1", "u2"] }, 5)).toEqual({ copyIds: ["u1", "u2"], cardIds: ["c1"] });
+    expect(activePreselection({ upgraded: ["u1"], promoted: ["c1"], currentActives: ["u2"] }, 0)).toEqual({ copyIds: [], cardIds: [] });
   });
 });

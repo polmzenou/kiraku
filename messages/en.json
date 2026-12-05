@@ -10308,6 +10308,7 @@
         "released": "{count, plural, one {Your released card stays tradable without taking a slot.} other {Your # released cards stay tradable without taking a slot.}}",
         "empty": "You have no Prestige card to make active: upgrade an ordinary card first.",
         "pick": "Make {name} active",
+        "fullHint": "All slots are taken: untick a card to make another one active. Unticked cards stay dormant until your next Prestige pass.",
         "next": "See the summary"
       },
       "recap": {
@@ -10328,6 +10329,7 @@
         "booster": "{count, plural, one {# {name} booster} other {# {name} boosters}}",
         "upgradesList": "Upgrade details",
         "activesList": "Your active cards after the pass",
+        "dormantList": "{count, plural, one {The card that will be dormant} other {The # cards that will be dormant}}",
         "engraved": "engraved",
         "final": "The Prestige pass is final: recycled ordinary cards don't come back. All your Prestige and engraved cards stay yours.",
         "hold": "Hold to start the Prestige pass",

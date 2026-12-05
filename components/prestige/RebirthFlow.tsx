@@ -102,6 +102,11 @@ export function RebirthFlow({
   const selection = { upgradeCopyIds: [...upgradeCopies], upgradeCardIds: [...upgradeCards.keys()], activeCopyIds: [...activeCopies], activeCardIds: [...activeCards] };
   // Cartes Prestige qui peuvent être actives : actives ou dormantes aujourd'hui, en collection (libérées et gravées non)
   const candidates = copies.filter((c) => c.printing === null && c.status === "COLLECTION" && (c.tradeState === "ACTIVE" || c.tradeState === "DORMANT"));
+  // Cartes Prestige qui dormiront après le passage, nommées au récapitulatif : celles qui ne sont pas cochées actives
+  const dormantNames = [
+    ...[...upgradeCards.values()].filter((c) => !activeCards.has(c.cardId)).map((c) => c.name),
+    ...candidates.filter((c) => !activeCopies.has(c.userCardId)).map((c) => c.card.name),
+  ];
 
   const go = (next: Step) => {
     setError(null);
@@ -121,14 +126,17 @@ export function RebirthFlow({
     set((prev) => toggled(prev, id, !activesFull));
   };
 
-  // Arrivée sur les actives : proposées d'office (actives actuelles, puis nouvelles cartes Prestige) tant que le joueur
-  // n'y a pas touché ; sinon, seules les cartes décochées à l'amélioration en sortent
+  // Arrivée sur les actives : proposées d'office (ce qu'il vient d'améliorer, puis ses autres actives) tant que le
+  // joueur n'y a pas touché ; sinon, seules les cartes décochées à l'amélioration en sortent
   const openActives = () => {
     if (activesTouched) setActiveCards((prev) => new Set([...prev].filter((id) => upgradeCards.has(id))));
     else {
       const pre = activePreselection(
-        candidates.filter((c) => c.tradeState === "ACTIVE").map((c) => c.userCardId),
-        [...upgradeCards.keys()],
+        {
+          upgraded: candidates.filter((c) => upgradeCopies.has(c.userCardId)).map((c) => c.userCardId),
+          promoted: [...upgradeCards.keys()],
+          currentActives: candidates.filter((c) => c.tradeState === "ACTIVE").map((c) => c.userCardId),
+        },
         rules.activeSlots,
       );
       setActiveCopies(new Set(pre.copyIds));
@@ -282,6 +290,7 @@ export function RebirthFlow({
   return (
     <PassageRecap
       preview={preview!}
+      dormantNames={dormantNames}
       activeSlots={rules.activeSlots}
       rarities={rarities}
       live={live}

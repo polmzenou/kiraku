@@ -49,16 +49,24 @@ export function canUpgrade(copy: { heritage: number }, rules: { heritageMax: num
 }
 
 /**
- * Actives proposées à l'arrivée sur leur étape : les actives actuelles d'abord (exemplaires), puis les cartes qui
- * deviennent Prestige à ce passage (cartes cochées), dans la limite des places.
+ * Actives proposées à l'arrivée sur leur étape, dans la limite des places : d'abord ce que le joueur vient de choisir
+ * à l'amélioration (ses cartes Prestige qui montent d'un niveau, puis les cartes qui deviennent Prestige), ensuite ses
+ * autres actives d'aujourd'hui. Une carte Prestige qu'il n'a pas touchée à ce passage est donc la première à dormir
+ * (retour d'un joueur au P2, 04/12 : ses nouvelles cartes s'endormaient derrière ses anciennes actives).
  */
-export function activePreselection(currentActives: readonly string[], promoted: readonly string[], slots: number): { copyIds: string[]; cardIds: string[] } {
+export function activePreselection(
+  input: { upgraded: readonly string[]; promoted: readonly string[]; currentActives: readonly string[] },
+  slots: number,
+): { copyIds: string[]; cardIds: string[] } {
   let left = Math.max(0, Math.trunc(slots));
   const take = (ids: readonly string[]) => {
     const out = [...new Set(ids)].slice(0, left);
     left -= out.length;
     return out;
   };
-  const copyIds = take(currentActives);
-  return { copyIds, cardIds: take(promoted) };
+  const upgraded = take(input.upgraded);
+  const cardIds = take(input.promoted);
+  const chosen = new Set(upgraded);
+  const others = take(input.currentActives.filter((id) => !chosen.has(id)));
+  return { copyIds: [...upgraded, ...others], cardIds };
 }
