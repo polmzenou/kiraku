@@ -540,14 +540,14 @@ describe("classement des collectionneurs", () => {
     expect(tx.user.update.mock.calls[0][0].data).toEqual({ leaderboardHiddenAt: null });
   });
 
-  it("pose un malus de cartes et de Mythiques sans toucher à la collection, et le journalise", async () => {
+  it("pose un malus de cartes sans toucher à la collection, et le journalise", async () => {
     const { tx, db } = setup();
-    await mutateAdminUserWith(db, "admin", { ...base, kind: "leaderboardMalus", value: 750, mythics: 12 });
-    expect(tx.user.update.mock.calls[0][0].data).toEqual({ leaderboardMalus: 750, leaderboardMythicMalus: 12 });
+    await mutateAdminUserWith(db, "admin", { ...base, kind: "leaderboardMalus", value: 750 });
+    expect(tx.user.update.mock.calls[0][0].data).toEqual({ leaderboardMalus: 750 });
     const log = tx.adminLog.create.mock.calls[0][0].data;
     expect(log.action).toBe("USER_LEADERBOARDMALUS");
-    expect(log.before).toEqual({ malus: 0, mythicMalus: 0 });
-    expect(log.after.values).toEqual({ malus: 750, mythicMalus: 12 });
+    expect(log.before).toEqual({ malus: 0 });
+    expect(log.after.values).toEqual({ malus: 750 });
   });
 });
 

@@ -57,12 +57,12 @@ export function TopCollectors({ collectors, withHeader = true }: { collectors: C
 }
 
 /**
- * Ligne d'un collectionneur sous le podium (/classement, page Social) : joueur, prestige, cartes, Mythiques et place.
+ * Ligne d'un collectionneur sous le podium (/classement, page Social) : joueur, prestige, cartes, XR et place.
  * Le prestige passe devant les cartes dans le tri : il est écrit en or, en tête du détail.
  */
 export function CollectorRow({ collector }: { collector: Collector }) {
   const t = useTranslations("home.collectors");
-  const counts = `${t("cards", { count: collector.uniqueCards })} · ${t("mythics", { count: collector.mythics })}`;
+  const counts = `${t("cards", { count: collector.uniqueCards })} · ${t("xr", { count: collector.xr })}`;
   return (
     <PlayerRow
       player={collector}
@@ -124,10 +124,10 @@ function Place({ collector }: { collector: Collector }) {
         {t("cards", { count: collector.uniqueCards })}
         <span aria-hidden="true"> · </span>
         <span className="sr-only">, </span>
-        <span aria-hidden="true" lang="ja" className="font-seal text-rarity-mythic">
-          神
+        <span aria-hidden="true" lang="ja" className="font-seal text-rarity-xr">
+          極
         </span>{" "}
-        {t("mythics", { count: collector.mythics })}
+        {t("xr", { count: collector.xr })}
       </p>
       <div
         className={`flex w-full items-center justify-center rounded-t-xl border border-b-0 bg-linear-to-b to-transparent ${place.plinth}`}

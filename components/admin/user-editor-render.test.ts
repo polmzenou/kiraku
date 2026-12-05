@@ -12,7 +12,7 @@ vi.mock("next/image", () => ({ default: "img" }));
 function render(locale: "fr" | "en", self = false, empty = false) {
   const providerProps = { locale, messages: locale === "fr" ? fr : en, timeZone: "UTC", onError: (e: Error) => { throw e; }, children: null };
   return renderToStaticMarkup(createElement(NextIntlClientProvider, providerProps, createElement(UserEditor, {
-    userId: "player", self, ambassadorSince: null, leaderboardHiddenAt: null, leaderboardMalus: { cards: 0, mythics: 0 }, account: { username: "Player", role: self ? "ADMIN" : "USER", banned: false, profileVisibility: "PUBLIC", showCollection: true },
+    userId: "player", self, ambassadorSince: null, leaderboardHiddenAt: null, leaderboardMalus: 0, account: { username: "Player", role: self ? "ADMIN" : "USER", banned: false, profileVisibility: "PUBLIC", showCollection: true },
     stats: { boosterStock: 5, rankPoints: 100, pityCount: 7, standardCount: 8 }, coins: 1000,
     incense: { available: 4, earned: 3, bonus: 2, used: 1, activeUntil: new Date("2030-01-01T12:00:00Z") },
     superIncense: { available: 1, earned: 1, bonus: 0, used: 0, activeUntil: null, eligible: true, minPrestige: 1 },

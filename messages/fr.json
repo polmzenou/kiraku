@@ -1618,8 +1618,7 @@
       "showInLeaderboard": "Remettre dans le classement",
       "leaderboardMalus": "Malus au classement",
       "leaderboardMalusCards": "Cartes uniques retirées",
-      "leaderboardMalusMythics": "Mythiques retirées",
-      "leaderboardMalusHint": "Retirées de ses totaux dans le classement des collectionneurs (cartes uniques, puis Mythiques). Sa collection n'est pas touchée, et le rôle DEV voit les totaux sans malus. 0 = aucun malus."
+      "leaderboardMalusHint": "Retirées de son total de cartes uniques dans le classement des collectionneurs. Sa collection n'est pas touchée, et le rôle DEV voit les totaux sans malus. 0 = aucun malus."
     },
     "moduleNames": {
       "boosters": "Boosters",
@@ -5438,7 +5437,12 @@
       "rebirths": {
         "title": "Derniers passages",
         "empty": "Aucun passage pour l'instant.",
-        "row": "prestige {number} · {cards, number} cartes · {zeni, number} Zeni"
+        "row": "prestige {number} · {cards, number} cartes · {zeni, number} Zeni",
+        "upgrades": "{count, plural, =0 {aucune carte améliorée} one {# carte améliorée} other {# cartes améliorées}}",
+        "noUpgrade": "Aucune carte améliorée à ce passage.",
+        "becamePrestige": "devenue carte Prestige (niveau 1)",
+        "levelUp": "montée au niveau {level}",
+        "engraved": "gravée {seal} n° {serial}"
       },
       "printings": {
         "title": "Éditions gravées",
@@ -7803,7 +7807,7 @@
       "subtitle": "Cartes uniques possédées",
       "full": "Classement complet",
       "cards": "{count, plural, one {# carte} other {# cartes}}",
-      "mythics": "{count, plural, one {# Mythique} other {# Mythiques}}",
+      "xr": "{count, number} XR",
       "rank": "{rank, selectordinal, one {#er} other {#e}}",
       "subtitlePrestige": "Prestige, puis cartes uniques",
       "prestige": "Prestige {roman}"
@@ -7855,9 +7859,9 @@
   "leaderboard": {
     "title": "Classement des collectionneurs",
     "metaDescription": "Les {count} joueurs qui possèdent le plus de cartes uniques sur Kiraku.",
-    "intro": "Les {count} joueurs aux profils publics qui possèdent le plus de cartes uniques. À égalité, le plus de Mythiques passe devant. Mis à jour toutes les 5 minutes.",
+    "intro": "Les {count} joueurs aux profils publics qui possèdent le plus de cartes uniques. À égalité, le plus de XR passe devant (cartes Prestige comprises). Mis à jour toutes les 5 minutes.",
     "empty": "Personne n’est encore classé.",
-    "introPrestige": "Les {count} joueurs aux profils publics, classés par prestige d'abord : un prestige de plus passe devant n'importe quelle collection. À prestige égal, le plus de cartes uniques, puis de Mythiques. Mis à jour toutes les 5 minutes."
+    "introPrestige": "Les {count} joueurs aux profils publics, classés par prestige d'abord : un prestige de plus passe devant n'importe quelle collection. À prestige égal, le plus de cartes uniques, puis de XR (cartes Prestige comprises). Mis à jour toutes les 5 minutes."
   },
   "battle": {
     "title": "Combat",
